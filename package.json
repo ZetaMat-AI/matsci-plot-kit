@@ -1,0 +1,59 @@
+{
+  "name": "matsci-viz-kit",
+  "version": "0.1.0",
+  "description": "Typed React charts for materials-science data: band structures, DOS, phonons, mechanics, and optical properties.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": ["**/*.css"],
+  "files": ["dist", "README.md", "docs", "LICENSE"],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build",
+    "build": "pnpm build:library && pnpm build-storybook",
+    "build:library": "vite build --mode library && tsc -p tsconfig.types.json",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "check": "pnpm typecheck && pnpm build:library && pnpm build-storybook"
+  },
+  "peerDependencies": {
+    "react": ">=18.2.0",
+    "react-dom": ">=18.2.0",
+    "recharts": ">=2.12.0",
+    "react-plotly.js": ">=2.6.0",
+    "plotly.js": ">=2.27.0"
+  },
+  "devDependencies": {
+    "@storybook/addon-docs": "^10.6.0",
+    "@storybook/react": "^10.6.0",
+    "@storybook/react-vite": "^10.6.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "@types/plotly.js": "^3.0.13",
+    "@types/react-plotly.js": "^2.6.4",
+    "plotly.js": "^4.1.0",
+    "react-plotly.js": "^4.1.0",
+    "recharts": "^3.0.0",
+    "storybook": "^10.6.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.2.2"
+  },
+  "packageManager": "pnpm@11.0.9",
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild", "es5-ext"]
+  }
+}

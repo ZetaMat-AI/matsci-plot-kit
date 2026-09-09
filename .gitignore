@@ -1,0 +1,16 @@
+.storybook-static-*
+.storybook-static-test
+storybook-static
+coverage
+playwright-report
+test-results
+debug-storybook.log
+node_modules
+dist
+.npm-cache
+.npmrc
+docs/*
+!docs/
+!docs/matsci-crystal-viewer-kit-technical-specification.md
+.env.local
+benchmark-results/**/*.log

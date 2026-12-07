@@ -291,10 +291,10 @@ function PhaseDiagram3DView({
   const engineOptions = useMemo<Omit<ThreeSceneEngineOptions, 'background'>>(
     () => ({
       fov: 34,
-      cameraPosition: isTernary ? [4.0, 2.85, 4.8] : [4.8, 3.3, 5.4],
+      cameraPosition: isTernary ? [4.85, 3.35, 5.75] : [5.2, 3.55, 5.85],
       cameraTarget: [0, isTernary ? 0.12 : 0, 0],
       minDistance: isTernary ? 1.8 : 2.2,
-      maxDistance: 10,
+      maxDistance: 12,
       enablePan: false,
       onBeforeRender: (ctx) => sceneControllerRef.current?.handleBeforeRender(ctx) ?? false,
       onAfterRender: (ctx) => sceneControllerRef.current?.handleAfterRender(ctx),

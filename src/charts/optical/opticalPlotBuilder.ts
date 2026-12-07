@@ -297,7 +297,7 @@ export function buildOpticalAnisotropyPlot({
       line: { color: theme.accent, width: 2 },
       hovertemplate: `%{y:.4f}<extra>${messages.optical.anisotropyRatio}</extra>`,
       connectgaps: false,
-      showlegend: false,
+      showlegend: true,
     },
   ];
 
@@ -339,7 +339,17 @@ export function buildOpticalAnisotropyPlot({
     margin: { t: 34, r: 18, b: 48, l: 64 },
     hovermode: 'x unified',
     dragmode: 'zoom',
-    showlegend: false,
+    showlegend: true,
+    legend: {
+      orientation: 'h',
+      x: 0,
+      y: 1.03,
+      xanchor: 'left',
+      yanchor: 'bottom',
+      bgcolor: 'transparent',
+      borderwidth: 0,
+      font: { size: 12, color: theme.inkMuted },
+    },
     xaxis: {
       showline: true,
       mirror: true,

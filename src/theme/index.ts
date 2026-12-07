@@ -2,12 +2,11 @@ export type {
   MatsciVizThemeInput,
   MatsciVizThemeOverride,
   MatsciVizThemeTokens,
-  ResolvedThemeMode,
-  ThemeMode,
   ThreeThemePalette,
 } from './types';
-export { DARK_THEME, LIGHT_THEME } from './presets';
+export { DEFAULT_THEME } from './presets';
 export {
+  createMatsciVizTheme,
   parseHexColorToNumber,
   resolveTheme,
   themeToCssVariables,

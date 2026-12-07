@@ -1,8 +1,8 @@
-import { createContext, useContext, useMemo, useSyncExternalStore } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import { clsx } from 'clsx';
 import { EN_MESSAGES } from '../i18n/locales/en';
 import { mergeMessages, resolveMessages } from '../i18n/registry';
-import { LIGHT_THEME } from '../theme/presets';
+import { DEFAULT_THEME } from '../theme/presets';
 import { resolveTheme, themeToCssVariables } from '../theme/resolveTheme';
 import type {
   MatsciVizContextValue,
@@ -12,87 +12,48 @@ import type {
 
 const DEFAULT_CONTEXT: MatsciVizContextValue = {
   locale: 'en',
-  resolvedThemeMode: 'light',
-  theme: LIGHT_THEME,
+  theme: DEFAULT_THEME,
   messages: EN_MESSAGES,
   plotly: null,
 };
 
 const MatsciVizContext = createContext<MatsciVizContextValue>(DEFAULT_CONTEXT);
 
-function subscribeSystemDarkMode(onStoreChange: () => void): () => void {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return () => {};
-  }
-  const media = window.matchMedia('(prefers-color-scheme: dark)');
-  if (typeof media.addEventListener === 'function') {
-    media.addEventListener('change', onStoreChange);
-    return () => media.removeEventListener('change', onStoreChange);
-  }
-  media.addListener(onStoreChange);
-  return () => media.removeListener(onStoreChange);
-}
-
-function getSystemDarkModeSnapshot(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return false;
-  }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches;
-}
-
-function getSystemDarkModeServerSnapshot(): boolean {
-  return false;
-}
-
-function useSystemPrefersDark(enabled: boolean): boolean {
-  const prefersDark = useSyncExternalStore(
-    subscribeSystemDarkMode,
-    getSystemDarkModeSnapshot,
-    getSystemDarkModeServerSnapshot,
-  );
-  return enabled ? prefersDark : false;
-}
-
 export function MatsciVizProvider({
-  locale = 'en',
-  theme = 'light',
+  locale,
+  theme,
   messages,
-  plotly = null,
+  plotly,
   className,
   children,
 }: MatsciVizProviderProps) {
-  const isAuto = theme === 'auto' || (typeof theme === 'object' && theme.mode === undefined);
-  const systemPrefersDark = useSystemPrefersDark(isAuto);
-
-  const resolvedTheme = useMemo(
-    () => resolveTheme(theme, systemPrefersDark),
-    [theme, systemPrefersDark],
-  );
-  const resolvedMessages = useMemo(() => resolveMessages(locale, messages), [locale, messages]);
+  const parent = useContext(MatsciVizContext);
+  const resolvedLocale = locale ?? parent.locale;
+  const resolvedTheme = useMemo(() => resolveTheme(theme, parent.theme), [theme, parent.theme]);
+  const resolvedMessages = useMemo(() => {
+    const base = locale !== undefined ? resolveMessages(locale) : parent.messages;
+    return messages ? mergeMessages(base, messages) : base;
+  }, [locale, messages, parent.messages]);
+  const resolvedPlotly = plotly !== undefined ? plotly : parent.plotly;
 
   const contextValue = useMemo<MatsciVizContextValue>(
     () => ({
-      locale,
-      resolvedThemeMode: resolvedTheme.mode,
+      locale: resolvedLocale,
       theme: resolvedTheme,
       messages: resolvedMessages,
-      plotly,
+      plotly: resolvedPlotly,
     }),
-    [locale, resolvedTheme, resolvedMessages, plotly],
+    [resolvedLocale, resolvedTheme, resolvedMessages, resolvedPlotly],
   );
 
   const customCssVars = useMemo(
-    () => (typeof theme === 'object' ? themeToCssVariables(resolvedTheme) : undefined),
+    () => (theme ? themeToCssVariables(resolvedTheme) : undefined),
     [theme, resolvedTheme],
   );
 
   return (
     <MatsciVizContext.Provider value={contextValue}>
-      <div
-        className={clsx('mvk-theme', className)}
-        data-mvk-theme={resolvedTheme.mode}
-        style={customCssVars}
-      >
+      <div className={clsx('mvk-theme', className)} style={customCssVars}>
         {children}
       </div>
     </MatsciVizContext.Provider>
@@ -101,26 +62,20 @@ export function MatsciVizProvider({
 
 export function useMatsciViz(overrides?: MatsciVizLocalOverrides): MatsciVizContextValue {
   const ctx = useContext(MatsciVizContext);
-  const needsAuto =
-    overrides?.theme === 'auto' ||
-    (typeof overrides?.theme === 'object' && overrides.theme.mode === undefined);
-  const systemPrefersDark = useSystemPrefersDark(needsAuto);
 
   return useMemo(() => {
     if (!overrides) return ctx;
     const locale = overrides.locale ?? ctx.locale;
-    const theme =
-      overrides.theme !== undefined ? resolveTheme(overrides.theme, systemPrefersDark) : ctx.theme;
+    const theme = overrides.theme ? resolveTheme(overrides.theme, ctx.theme) : ctx.theme;
     const baseMessages =
       overrides.locale !== undefined ? resolveMessages(overrides.locale) : ctx.messages;
     const messages = overrides.texts ? mergeMessages(baseMessages, overrides.texts) : baseMessages;
     const plotly = overrides.plotly !== undefined ? overrides.plotly : ctx.plotly;
     return {
       locale,
-      resolvedThemeMode: theme.mode,
       theme,
       messages,
       plotly,
     };
-  }, [ctx, overrides, systemPrefersDark]);
+  }, [ctx, overrides]);
 }

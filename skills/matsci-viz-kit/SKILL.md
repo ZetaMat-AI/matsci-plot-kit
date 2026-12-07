@@ -51,7 +51,7 @@ import { MatsciVizProvider } from '@zetamat-ai/matsci-viz-kit';
 
 export function App({ children }: { children: React.ReactNode }) {
   return (
-    <MatsciVizProvider locale="zh-CN" theme="dark">
+    <MatsciVizProvider locale="zh-CN" theme={{ primary: '#0f766e', bandPrimary: '#0f766e' }}>
       {children}
     </MatsciVizProvider>
   );
@@ -59,7 +59,7 @@ export function App({ children }: { children: React.ReactNode }) {
 ```
 
 - Built-in locales: `'en'` and `'zh-CN'`. Register extra locales with `registerLocale()` or pass per-component `texts` overrides.
-- Built-in themes: `'light'`, `'dark'`, `'auto'` (follows `prefers-color-scheme`), or pass a partial `MatsciVizThemeTokens` object.
+- Customizable theming: pass any partial `MatsciVizThemeTokens` object via `theme` (on `MatsciVizProvider` or per component, with nested provider merging) and/or override `--mvk-*` CSS variables under `.mvk-theme` / `.mvk-root` — the library ships a single `DEFAULT_THEME` and leaves light/dark/brand palettes to the host.
 - If your app bundles `plotly.js-dist-min` instead of `plotly.js`, pass `plotly={Plotly}` to `MatsciVizProvider` or individual charts.
 
 ## Data Contracts & Machine-Readable Schemas

@@ -12,12 +12,51 @@ import {
   SAMPLE_PHONON_DATA,
 } from '../demo/fixtures';
 import { ChartShell, RangeNumberInput, SegmentedControl } from '../primitives';
-import { useMatsciViz } from '../provider';
+import { MatsciVizProvider, useMatsciViz } from '../provider';
 import { buildAllJsonSchemas, type SchemaDomainKey } from '../schemas/jsonSchemas';
 import type { NumericRange } from '../sync';
-import { themeToPlotlyBaseLayout, themeToThreePalette } from '../theme';
+import {
+  type MatsciVizThemeOverride,
+  themeToPlotlyBaseLayout,
+  themeToThreePalette,
+} from '../theme';
 
-function FoundationShowcase() {
+type DemoThemeKey = 'default' | 'teal' | 'slate';
+
+const HOST_CUSTOM_THEMES: Record<DemoThemeKey, MatsciVizThemeOverride | undefined> = {
+  default: undefined,
+  teal: {
+    primary: '#0f766e',
+    primarySoft: 'rgba(15, 118, 110, 0.14)',
+    bandPrimary: '#0f766e',
+    plotBackground: '#eff7f6',
+    phaseHull: '#0f766e',
+    phaseHullFill: '#14b8a6',
+  },
+  slate: {
+    surface: '#0f1722',
+    surfaceSoft: '#172231',
+    plotBackground: '#131d2b',
+    exportBackground: '#0f1722',
+    ink: '#e7eef7',
+    inkMuted: '#98a9be',
+    border: 'rgba(226, 236, 248, 0.14)',
+    borderStrong: 'rgba(226, 236, 248, 0.26)',
+    grid: 'rgba(148, 163, 184, 0.18)',
+    axis: '#8fa3bc',
+    zeroLine: 'rgba(226, 236, 248, 0.42)',
+    primary: '#60a5fa',
+    primarySoft: 'rgba(96, 165, 250, 0.18)',
+    bandPrimary: '#60a5fa',
+    tooltipBackground: 'rgba(15, 23, 34, 0.96)',
+    tooltipBorder: 'rgba(226, 236, 248, 0.2)',
+    tooltipText: '#e7eef7',
+    phaseHull: '#60a5fa',
+    phaseHullFill: '#34d399',
+  },
+};
+
+function FoundationHostsGrid() {
   const { theme, messages } = useMatsciViz();
   const plotlyRef = useRef<PlotlyHostHandle | null>(null);
   const threeRef = useRef<ThreeHostHandle | null>(null);
@@ -108,7 +147,7 @@ function FoundationShowcase() {
   );
 
   return (
-    <div style={{ display: 'grid', gap: 20, maxWidth: 1180, margin: '0 auto' }}>
+    <>
       <div
         style={{
           display: 'grid',
@@ -157,7 +196,7 @@ function FoundationShowcase() {
 
       <ChartShell
         title="Canonical Data Schema & Fixture Inspector"
-        subtitle="Switch Language (EN / 中文) and Theme (Light / Dark) from Storybook's top toolbar."
+        subtitle="Switch Language (EN / 中文) from the Storybook toolbar, or try custom host theme tokens above."
         showControls={false}
         headerExtra={
           <SegmentedControl<SchemaDomainKey>
@@ -212,6 +251,37 @@ function FoundationShowcase() {
           </pre>
         </div>
       </ChartShell>
+    </>
+  );
+}
+
+function FoundationShowcase() {
+  const [themeKey, setThemeKey] = useState<DemoThemeKey>('default');
+
+  return (
+    <div style={{ display: 'grid', gap: 20, maxWidth: 1180, margin: '0 auto' }}>
+      <div
+        className="mvk-root"
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}
+      >
+        <strong>Host Theme Token Override Demo</strong>
+        <SegmentedControl<DemoThemeKey>
+          ariaLabel="Host custom theme tokens"
+          value={themeKey}
+          onChange={setThemeKey}
+          options={[
+            { value: 'default', label: 'Default Tokens' },
+            { value: 'teal', label: 'Custom Teal' },
+            { value: 'slate', label: 'Custom Slate' },
+          ]}
+        />
+      </div>
+
+      <MatsciVizProvider theme={HOST_CUSTOM_THEMES[themeKey]}>
+        <div style={{ display: 'grid', gap: 20 }}>
+          <FoundationHostsGrid />
+        </div>
+      </MatsciVizProvider>
     </div>
   );
 }

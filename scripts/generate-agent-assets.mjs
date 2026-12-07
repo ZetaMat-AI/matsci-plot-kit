@@ -95,7 +95,7 @@ function extractMarkedBlock(relPath, markerId) {
 function buildLlmsTxt() {
   return `# ${pkg.name}
 
-> High-performance React 19 scientific visualization toolkit for materials science built on Plotly.js and Three.js (v${pkg.version}, MIT License). Covers electronic band/DOS, phonon dispersion/DOS, mechanical 2D polar anisotropy, linear optical absorption & anisotropy, and binary/ternary/quaternary phase diagrams with built-in en/zh-CN i18n, light/dark themes, and canonical JSON Schemas.
+> High-performance React 19 scientific visualization toolkit for materials science built on Plotly.js and Three.js (v${pkg.version}, MIT License). Covers electronic band/DOS, phonon dispersion/DOS, mechanical 2D polar anisotropy, linear optical absorption & anisotropy, and binary/ternary/quaternary phase diagrams with built-in en/zh-CN i18n, fully customizable theme tokens & CSS variables, and canonical JSON Schemas.
 
 ## Install
 
@@ -136,7 +136,10 @@ import '${pkg.name}/style.css';
 
 export function App({ children }: { children: React.ReactNode }) {
   return (
-    <MatsciVizProvider locale="zh-CN" theme="dark">
+    <MatsciVizProvider
+      locale="zh-CN"
+      theme={{ primary: '#0f766e', bandPrimary: '#0f766e', plotBackground: '#f4f7f9' }}
+    >
       {children}
     </MatsciVizProvider>
   );

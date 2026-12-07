@@ -1,33 +1,26 @@
 import type { CSSProperties } from 'react';
-import { DARK_THEME, LIGHT_THEME } from './presets';
-import type {
-  MatsciVizThemeInput,
-  MatsciVizThemeTokens,
-  ResolvedThemeMode,
-  ThreeThemePalette,
-} from './types';
+import { DEFAULT_THEME } from './presets';
+import type { MatsciVizThemeOverride, MatsciVizThemeTokens, ThreeThemePalette } from './types';
 
 export function resolveTheme(
-  input: MatsciVizThemeInput | undefined,
-  systemPrefersDark = false,
+  override?: MatsciVizThemeOverride,
+  base: MatsciVizThemeTokens = DEFAULT_THEME,
 ): MatsciVizThemeTokens {
-  if (!input || input === 'light') {
-    return LIGHT_THEME;
+  if (!override) {
+    return base;
   }
-  if (input === 'dark') {
-    return DARK_THEME;
-  }
-  if (input === 'auto') {
-    return systemPrefersDark ? DARK_THEME : LIGHT_THEME;
-  }
-  const baseMode: ResolvedThemeMode = input.mode ?? (systemPrefersDark ? 'dark' : 'light');
-  const base = baseMode === 'dark' ? DARK_THEME : LIGHT_THEME;
   return {
     ...base,
-    ...input,
-    mode: baseMode,
-    seriesPalette: input.seriesPalette ?? base.seriesPalette,
+    ...override,
+    seriesPalette: override.seriesPalette ?? base.seriesPalette,
   };
+}
+
+export function createMatsciVizTheme(
+  override?: MatsciVizThemeOverride,
+  base: MatsciVizThemeTokens = DEFAULT_THEME,
+): MatsciVizThemeTokens {
+  return resolveTheme(override, base);
 }
 
 export function themeToCssVariables(theme: MatsciVizThemeTokens): CSSProperties {
@@ -92,12 +85,12 @@ export function parseHexColorToNumber(color: string, fallback = 0x172536): numbe
 
 export function themeToThreePalette(theme: MatsciVizThemeTokens): ThreeThemePalette {
   return {
-    background: parseHexColorToNumber(theme.surface, theme.mode === 'dark' ? 0x0f1722 : 0xffffff),
+    background: parseHexColorToNumber(theme.surface, 0xffffff),
     exportBackground: theme.exportBackground,
     ink: theme.ink,
-    inkHex: parseHexColorToNumber(theme.ink, theme.mode === 'dark' ? 0xe7eef7 : 0x172536),
+    inkHex: parseHexColorToNumber(theme.ink, 0x172536),
     inkMuted: theme.inkMuted,
-    gridHex: parseHexColorToNumber(theme.axis, theme.mode === 'dark' ? 0x8fa3bc : 0x475569),
+    gridHex: parseHexColorToNumber(theme.axis, 0x475569),
     stableHex: parseHexColorToNumber(theme.phaseStable, 0x1f3b5c),
     metastableHex: parseHexColorToNumber(theme.phaseMetastable, 0x5d84b3),
     otherHex: parseHexColorToNumber(theme.phaseOther, 0xc27635),

@@ -1,7 +1,6 @@
 import type { MatsciVizThemeTokens } from './types';
 
-export const LIGHT_THEME: MatsciVizThemeTokens = {
-  mode: 'light',
+export const DEFAULT_THEME: MatsciVizThemeTokens = {
   fontFamily:
     'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif',
   monoFontFamily:
@@ -43,49 +42,4 @@ export const LIGHT_THEME: MatsciVizThemeTokens = {
   phaseHull: '#1f3b5c',
   phaseHullFill: '#5eaa78',
   phaseSelection: '#0f766e',
-};
-
-export const DARK_THEME: MatsciVizThemeTokens = {
-  mode: 'dark',
-  fontFamily:
-    'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif',
-  monoFontFamily:
-    'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
-  surface: '#0f1722',
-  surfaceSoft: '#172231',
-  plotBackground: '#131d2b',
-  paperBackground: 'transparent',
-  exportBackground: '#0f1722',
-  ink: '#e7eef7',
-  inkMuted: '#98a9be',
-  border: 'rgba(226, 236, 248, 0.14)',
-  borderStrong: 'rgba(226, 236, 248, 0.26)',
-  grid: 'rgba(148, 163, 184, 0.18)',
-  axis: '#8fa3bc',
-  zeroLine: 'rgba(226, 236, 248, 0.42)',
-  primary: '#60a5fa',
-  primarySoft: 'rgba(96, 165, 250, 0.18)',
-  accent: '#2dd4bf',
-  danger: '#f87171',
-  focus: '#60a5fa',
-  tooltipBackground: 'rgba(15, 23, 34, 0.96)',
-  tooltipBorder: 'rgba(226, 236, 248, 0.2)',
-  tooltipText: '#e7eef7',
-  seriesPalette: ['#60a5fa', '#f87171', '#2dd4bf', '#c084fc', '#fbbf24', '#38bdf8', '#f472b6'],
-  bandPrimary: '#60a5fa',
-  spinUp: '#fb7185',
-  spinDown: '#60a5fa',
-  socBandA: '#fb7185',
-  socBandB: '#60a5fa',
-  bandEdgeMarker: '#c084fc',
-  bandEdgeStroke: '#0f1722',
-  dosTotal: '#cbd5e1',
-  dosTotalFill: 'rgba(203, 213, 225, 0.18)',
-  auxeticNegative: '#f87171',
-  phaseStable: '#60a5fa',
-  phaseMetastable: '#93c5fd',
-  phaseOther: '#f59e0b',
-  phaseHull: '#60a5fa',
-  phaseHullFill: '#34d399',
-  phaseSelection: '#2dd4bf',
 };

@@ -88,7 +88,7 @@ export function ChartShell({
   const showHeader = Boolean(title || subtitle || headerExtra || toolbarSlot || hasBuiltinActions);
 
   const rootStyle = useMemo<CSSProperties | undefined>(() => {
-    const customVars = typeof theme === 'object' ? themeToCssVariables(viz.theme) : undefined;
+    const customVars = theme ? themeToCssVariables(viz.theme) : undefined;
     if (!customVars && !style) return undefined;
     return { ...customVars, ...style };
   }, [theme, viz.theme, style]);
@@ -102,11 +102,7 @@ export function ChartShell({
   }, [height, isFullscreen]);
 
   return (
-    <div
-      className={clsx('mvk-root', className)}
-      data-mvk-theme={viz.resolvedThemeMode}
-      style={rootStyle}
-    >
+    <div className={clsx('mvk-root', className)} style={rootStyle}>
       <section
         data-slot="chart-shell"
         data-bare={bare ? 'true' : undefined}

@@ -2,42 +2,44 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vite-plus/test';
 import { formatMessage, registerLocale } from '../i18n';
 import { MatsciVizProvider, useMatsciViz } from '../provider';
-import { DARK_THEME, LIGHT_THEME, resolveTheme, themeToThreePalette } from '../theme';
+import { createMatsciVizTheme, DEFAULT_THEME, themeToThreePalette } from '../theme';
 
 function ContextProbe() {
-  const { locale, resolvedThemeMode, theme, messages } = useMatsciViz();
+  const { locale, theme, messages } = useMatsciViz();
   return (
     <div>
       <span data-testid="locale">{locale}</span>
-      <span data-testid="mode">{resolvedThemeMode}</span>
       <span data-testid="surface">{theme.surface}</span>
+      <span data-testid="primary">{theme.primary}</span>
       <span data-testid="band-title">{messages.electronic.bandTitle}</span>
     </div>
   );
 }
 
-describe('MatsciVizProvider, Theme & i18n', () => {
-  it('provides English light defaults when unconfigured', () => {
+describe('MatsciVizProvider, Customizable Theme & i18n', () => {
+  it('provides English and DEFAULT_THEME when unconfigured', () => {
     render(
       <MatsciVizProvider>
         <ContextProbe />
       </MatsciVizProvider>,
     );
     expect(screen.getByTestId('locale')).toHaveTextContent('en');
-    expect(screen.getByTestId('mode')).toHaveTextContent('light');
-    expect(screen.getByTestId('surface')).toHaveTextContent(LIGHT_THEME.surface);
+    expect(screen.getByTestId('surface')).toHaveTextContent(DEFAULT_THEME.surface);
+    expect(screen.getByTestId('primary')).toHaveTextContent(DEFAULT_THEME.primary);
     expect(screen.getByTestId('band-title')).toHaveTextContent('Electronic Band Structure');
   });
 
-  it('switches cleanly to zh-CN and dark theme with custom token overrides', () => {
+  it('merges partial host theme overrides cleanly across nested providers', () => {
     render(
-      <MatsciVizProvider locale="zh-CN" theme={{ mode: 'dark', surface: '#111827' }}>
-        <ContextProbe />
+      <MatsciVizProvider locale="zh-CN" theme={{ surface: '#111827', primary: '#0f766e' }}>
+        <MatsciVizProvider theme={{ primary: '#2563eb' }}>
+          <ContextProbe />
+        </MatsciVizProvider>
       </MatsciVizProvider>,
     );
     expect(screen.getByTestId('locale')).toHaveTextContent('zh-CN');
-    expect(screen.getByTestId('mode')).toHaveTextContent('dark');
     expect(screen.getByTestId('surface')).toHaveTextContent('#111827');
+    expect(screen.getByTestId('primary')).toHaveTextContent('#2563eb');
     expect(screen.getByTestId('band-title')).toHaveTextContent('电子能带结构');
   });
 
@@ -56,11 +58,14 @@ describe('MatsciVizProvider, Theme & i18n', () => {
     );
   });
 
-  it('converts semantic theme tokens into numeric Three.js palette colors', () => {
-    const dark = resolveTheme('dark');
-    expect(dark.mode).toBe('dark');
-    expect(dark.surface).toBe(DARK_THEME.surface);
-    const threePalette = themeToThreePalette(dark);
+  it('converts customized semantic theme tokens into numeric Three.js palette colors', () => {
+    const customTheme = createMatsciVizTheme({
+      surface: '#0f1722',
+      phaseStable: '#60a5fa',
+    });
+    expect(customTheme.surface).toBe('#0f1722');
+    expect(customTheme.ink).toBe(DEFAULT_THEME.ink);
+    const threePalette = themeToThreePalette(customTheme);
     expect(threePalette.background).toBe(0x0f1722);
     expect(threePalette.stableHex).toBe(0x60a5fa);
   });

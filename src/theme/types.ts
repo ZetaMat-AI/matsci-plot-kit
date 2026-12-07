@@ -1,9 +1,5 @@
 // @agent-extract-start:theme-types
-export type ThemeMode = 'light' | 'dark' | 'auto';
-export type ResolvedThemeMode = 'light' | 'dark';
-
 export interface MatsciVizThemeTokens {
-  mode: ResolvedThemeMode;
   fontFamily: string;
   monoFontFamily: string;
   surface: string;
@@ -46,7 +42,7 @@ export interface MatsciVizThemeTokens {
 }
 
 export type MatsciVizThemeOverride = Partial<MatsciVizThemeTokens>;
-export type MatsciVizThemeInput = ThemeMode | MatsciVizThemeOverride;
+export type MatsciVizThemeInput = MatsciVizThemeOverride;
 // @agent-extract-end:theme-types
 
 export interface ThreeThemePalette {

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { MatsciVizLocale, MatsciVizMessages, MatsciVizMessagesOverride } from '../i18n/types';
-import type { MatsciVizThemeInput, MatsciVizThemeTokens, ResolvedThemeMode } from '../theme/types';
+import type { MatsciVizThemeOverride, MatsciVizThemeTokens } from '../theme/types';
 
 /**
  * Minimal structural interface satisfied by Plotly.js v2.20+, v3.x, v4.x,
@@ -42,8 +42,8 @@ export interface PlotlyRuntimeLike {
 export interface MatsciVizProviderProps {
   /** Active locale ('en' | 'zh-CN' | any locale added via registerLocale). Defaults to 'en'. */
   locale?: MatsciVizLocale;
-  /** Theme preset ('light' | 'dark' | 'auto') or partial custom token override. Defaults to 'light'. */
-  theme?: MatsciVizThemeInput;
+  /** Partial theme token overrides merged onto DEFAULT_THEME (or parent Provider theme). */
+  theme?: MatsciVizThemeOverride;
   /** Partial dictionary override merged on top of the active locale. */
   messages?: MatsciVizMessagesOverride;
   /** Optional host-provided Plotly runtime (e.g., plotly.js-dist-min or custom build). */
@@ -56,7 +56,6 @@ export interface MatsciVizProviderProps {
 
 export interface MatsciVizContextValue {
   locale: MatsciVizLocale;
-  resolvedThemeMode: ResolvedThemeMode;
   theme: MatsciVizThemeTokens;
   messages: MatsciVizMessages;
   plotly: PlotlyRuntimeLike | null;
@@ -64,7 +63,7 @@ export interface MatsciVizContextValue {
 
 export interface MatsciVizLocalOverrides {
   locale?: MatsciVizLocale;
-  theme?: MatsciVizThemeInput;
+  theme?: MatsciVizThemeOverride;
   texts?: MatsciVizMessagesOverride;
   plotly?: PlotlyRuntimeLike | null;
 }

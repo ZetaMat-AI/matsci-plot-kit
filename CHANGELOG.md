@@ -2,6 +2,16 @@
 
 All notable changes to `@zetamat-ai/matsci-viz-kit` are documented in this file.
 
+## 0.1.1 - 2026-12-07
+
+- Hardened `PlotlyHost` and `ThreeHost` lifecycles: fixed `runtimeRef` initial sync, guaranteed Plotly DOM event binding after async `Plotly.react` resolves with clean unbind/purge teardown, and handled `OrbitControls` dynamic import errors.
+- Stabilized `useMatsciViz` memoization by field dependencies so fresh inline override objects no longer bust downstream memos.
+- Split volatile hover state from stable state across `EnergyRangeSyncProvider`, `OpticalSyncProvider`, and `PhaseDiagramSyncProvider`, and deduplicated equal state updates to eliminate redundant chart/toolbar re-renders on hover.
+- Decoupled 2D hover crosshairs from full `Plotly.react` redraws in Electronic, Phonon, and Optical charts via RAF-coalesced `Plotly.relayout({ shapes })`, and separated mechanical polar angle cursor rendering from curve normalization/zero-crossing splitting.
+- Eliminated triple initial geometry rebuilds, redundant hover renders, and ghost pointerleave RAFs in `PhaseDiagram3DScene`, synced DPR point sizes on resize, and removed dead code and duplicated control state across 2D/3D phase diagrams.
+- Eliminated cross-domain subpath bundle leaks (`phonon` no longer pulls `electronicPlotBuilder`; `phase-diagram-2d`/`3d`/`optical`/`mechanical` no longer pull unrelated schemas or sync providers), enforced in `pnpm check:isolation`.
+- Added lazy production-skipping schema validation thunks (`warnInvalidSchema`) and performance/leak regression tests.
+
 ## 0.1.0 - 2026-12-07
 
 - Rebuilt `@zetamat-ai/matsci-viz-kit` foundation on Vite+ (`vite-plus` / Vite 8 + Rolldown + `vp pack` / `tsdown` + Oxlint / Oxfmt + Vitest 5 + LightningCSS) with granular ESM subpath exports (`unbundle: true`) and Storybook 11.

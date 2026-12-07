@@ -1,6 +1,6 @@
 {
   "name": "@zetamat-ai/matsci-viz-kit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "High-performance React 19 scientific visualization toolkit for materials science built on Plotly.js and Three.js.",
   "keywords": [
     "band-structure",

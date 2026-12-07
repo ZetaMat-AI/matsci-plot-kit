@@ -4,6 +4,7 @@ import {
   adaptDensityOfStates,
   adaptMechanicalPolar,
   adaptOpticalSpectrum,
+  adaptPhaseDiagramPlot,
   adaptPhononDispersion,
   adaptPhononDos,
 } from '../adapters';
@@ -12,6 +13,7 @@ import {
   validateDensityOfStatesData,
   validateMechanicalPolarData,
   validateOpticalSpectrumData,
+  validatePhaseDiagramData,
   validatePhononDispersionData,
   validatePhononDosData,
 } from '../schemas';
@@ -151,5 +153,185 @@ describe('ml2ddb-cloud & pymatgen Data Adapters', () => {
     expect(adapted?.points).toHaveLength(2);
     expect(adapted?.points[0]?.wavelengthNm).toBeCloseTo(1239.84193 / 1.5, 1);
     expect(adapted?.points[1]?.anisotropyRatio).toBeCloseTo(2.0, 5);
+  });
+
+  it('adapts both ml2ddb-cloud MaterialHullPlotView and camelCase PredictionHullView with unsorted segments', () => {
+    const predictionHullResponse = {
+      hullId: 'pred-1',
+      plot: {
+        system: ['Mo', 'S'],
+        dimension: 2,
+        x_axis_element: 'S',
+        metastable_threshold_ev_per_atom: 0.05,
+        formation_energy_unit: 'eV/atom',
+        points: [
+          {
+            point_id: 'reference:Mo',
+            formula: 'Mo',
+            composition: { Mo: 1, S: 0 },
+            x_axis_atomic_fraction: 0,
+            formation_energy_per_atom: 0,
+            energy_above_hull: 0,
+            stable: true,
+            element_reference: true,
+            status: 'stable',
+          },
+          {
+            point_id: 'struct-99',
+            formula: 'MoS2',
+            composition: { Mo: 1 / 3, S: 2 / 3 },
+            x_axis_atomic_fraction: 2 / 3,
+            formation_energy_per_atom: -0.9,
+            energy_above_hull: 0,
+            stable: true,
+            status: 'stable',
+          },
+          {
+            point_id: 'reference:S',
+            formula: 'S',
+            composition: { Mo: 0, S: 1 },
+            x_axis_atomic_fraction: 1,
+            formation_energy_per_atom: 0,
+            energy_above_hull: 0,
+            stable: true,
+            element_reference: true,
+            status: 'stable',
+          },
+        ],
+        // Intentionally reversed order as returned by PredictionHullViewAssembler
+        segments: [
+          {
+            start_point_id: 'struct-99',
+            start_x: 2 / 3,
+            start_energy_per_atom: -0.9,
+            end_point_id: 'reference:S',
+            end_x: 1,
+            end_energy_per_atom: 0,
+          },
+          {
+            start_point_id: 'reference:Mo',
+            start_x: 0,
+            start_energy_per_atom: 0,
+            end_point_id: 'struct-99',
+            end_x: 2 / 3,
+            end_energy_per_atom: -0.9,
+          },
+        ],
+      },
+    };
+
+    const adapted = adaptPhaseDiagramPlot(predictionHullResponse);
+    expect(adapted).not.toBeNull();
+    expect(adapted?.dimension).toBe(2);
+    expect(validatePhaseDiagramData(adapted).valid).toBe(true);
+    if (adapted?.dimension === 2) {
+      expect(adapted.metastableThresholdMev).toBe(50);
+      expect(adapted.hullSegments?.[0]?.startX).toBe(0);
+      expect(adapted.hullSegments?.[1]?.endX).toBe(1);
+    }
+  });
+
+  it('adapts ternary and quaternary MaterialHullPlotView payloads with nested analysis metadata and boundary_facets', () => {
+    const ternaryRaw = {
+      analysis: {
+        chemical_system: { elements: ['Li', 'Fe', 'O'] },
+        metastable_threshold_ev_per_atom: 0.04,
+      },
+      dimension: 3,
+      points: [
+        {
+          point_id: 'ref:Li',
+          formula: 'Li',
+          composition: { Li: 1, Fe: 0, O: 0 },
+          formation_energy_per_atom: 0,
+          energy_above_hull: 0,
+          stable: true,
+        },
+        {
+          point_id: 'ref:Fe',
+          formula: 'Fe',
+          composition: { Li: 0, Fe: 1, O: 0 },
+          formation_energy_per_atom: 0,
+          energy_above_hull: 0,
+          stable: true,
+        },
+        {
+          point_id: 'ref:O',
+          formula: 'O',
+          composition: { Li: 0, Fe: 0, O: 1 },
+          formation_energy_per_atom: 0,
+          energy_above_hull: 0,
+          stable: true,
+        },
+        {
+          point_id: 'mat-1',
+          material_id: 'mp-1',
+          formula: 'LiFeO2',
+          composition: { Li: 0.25, Fe: 0.25, O: 0.5 },
+          formation_energy_per_atom: -1.4,
+          energy_above_hull: 0.02,
+        },
+      ],
+      facets: [{ point_ids: ['ref:Li', 'ref:Fe', 'ref:O'] }],
+    };
+
+    const adaptedTernary = adaptPhaseDiagramPlot(ternaryRaw);
+    expect(adaptedTernary?.dimension).toBe(3);
+    expect(validatePhaseDiagramData(adaptedTernary).valid).toBe(true);
+    if (adaptedTernary?.dimension === 3) {
+      expect(adaptedTernary.metastableThresholdMev).toBe(40);
+      expect(adaptedTernary.points[3]?.status).toBe('metastable');
+      expect(adaptedTernary.points[3]?.materialId).toBe('mp-1');
+      expect(adaptedTernary.hullFacets).toHaveLength(1);
+    }
+
+    const quaternaryRaw = {
+      system: ['Li', 'Mn', 'Ni', 'O'],
+      dimension: 4,
+      points: [
+        {
+          point_id: 'a',
+          formula: 'Li',
+          fractions: [1, 0, 0, 0],
+          formation_energy_per_atom: 0,
+          energy_above_hull: 0,
+          stable: true,
+        },
+        {
+          point_id: 'b',
+          formula: 'Mn',
+          fractions: [0, 1, 0, 0],
+          formation_energy_per_atom: 0,
+          energy_above_hull: 0,
+          stable: true,
+        },
+        {
+          point_id: 'c',
+          formula: 'Ni',
+          fractions: [0, 0, 1, 0],
+          formation_energy_per_atom: 0,
+          energy_above_hull: 0,
+          stable: true,
+        },
+        {
+          point_id: 'd',
+          formula: 'O',
+          fractions: [0, 0, 0, 1],
+          formation_energy_per_atom: 0,
+          energy_above_hull: 0,
+          stable: true,
+        },
+      ],
+      cells: [{ point_ids: ['a', 'b', 'c', 'd'] }],
+      boundary_facets: [{ point_ids: ['a', 'b', 'c'] }],
+    };
+
+    const adaptedQuat = adaptPhaseDiagramPlot(quaternaryRaw);
+    expect(adaptedQuat?.dimension).toBe(4);
+    expect(validatePhaseDiagramData(adaptedQuat).valid).toBe(true);
+    if (adaptedQuat?.dimension === 4) {
+      expect(adaptedQuat.hullCells).toHaveLength(1);
+      expect(adaptedQuat.boundaryFacets).toHaveLength(1);
+    }
   });
 });

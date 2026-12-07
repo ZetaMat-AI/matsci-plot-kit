@@ -13,3 +13,4 @@ export { adaptPhononDispersion, adaptPhononDos } from './adapters/phonon';
 
 export { adaptMechanicalPolar } from './adapters/mechanical';
 export { adaptOpticalSpectrum } from './adapters/optical';
+export { adaptPhaseDiagramPlot } from './adapters/phaseDiagram';

@@ -62,6 +62,14 @@ export interface OpticalSingleChartProps extends MatsciVizLocalOverrides {
 }
 // @agent-extract-end:optical-chart-props
 
+function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
+  if (typeof ref === 'function') {
+    ref(value);
+  } else if (ref && 'current' in ref) {
+    (ref as { current: T | null }).current = value;
+  }
+}
+
 function useOpticalSingleChartState(
   props: OpticalSingleChartProps,
   variant: 'absorption' | 'anisotropy',
@@ -189,10 +197,7 @@ function useOpticalSingleChartState(
   const setMergedRef = useCallback(
     (handle: PlotlyHostHandle | null) => {
       hostRef.current = handle;
-      if (typeof ref === 'function') ref(handle);
-      else if (ref && 'current' in ref) {
-        (ref as { current: PlotlyHostHandle | null }).current = handle;
-      }
+      assignRef(ref, handle);
     },
     [ref],
   );

@@ -115,14 +115,14 @@ Peer dependencies: \`react >=19 <20\`, \`react-dom >=19 <20\`, optional \`plotly
 - \`${pkg.name}/plotly\`: React 19 native \`PlotlyHost\` (no \`react-plotly.js\`, no Three.js)
 - \`${pkg.name}/three\`: React 19 native \`ThreeHost\` and \`ThreeSceneEngine\` (no Plotly)
 - \`${pkg.name}/schemas\`: Canonical TypeScript types, runtime validators, and JSON Schema builders
-- \`${pkg.name}/electronic\`: Electronic Band Structure & DOS schemas, sync context, and Plotly host
-- \`${pkg.name}/phonon\`: Phonon Dispersion & DOS schemas, sync context, and Plotly host
-- \`${pkg.name}/mechanical\`: Mechanical 2D Polar schemas, angle sync context, and Plotly host
-- \`${pkg.name}/optical\`: Linear Optical Absorption & Anisotropy schemas, sync context, and Plotly host
+- \`${pkg.name}/electronic\`: \`BandStructureChart\`, \`DensityOfStatesChart\`, \`BandDosChart\`, \`EnergyRangeSyncProvider\` (Plotly only, zero Three.js)
+- \`${pkg.name}/phonon\`: \`PhononBandChart\`, \`PhononDosChart\`, \`PhononBandDosChart\`, \`EnergyRangeSyncProvider\` (Plotly only, zero Three.js)
+- \`${pkg.name}/mechanical\`: \`MechanicalPolarChart\`, \`YoungsModulusChart\`, \`PoissonsRatioChart\`, \`ShearModulusChart\`, \`MechanicalPolarGroup\`, \`MechanicalAngleSyncProvider\` (Plotly \`scatterpolar\`, zero Three.js)
+- \`${pkg.name}/optical\`: \`AbsorptionSpectrumChart\`, \`OpticalAnisotropyChart\`, \`OpticalSpectrumGroup\`, \`OpticalSyncProvider\` (Plotly only, zero Three.js)
 - \`${pkg.name}/phase-diagram\`: Unified Binary, Ternary (2D/3D), and Quaternary (3D) Phase Diagram entry
 - \`${pkg.name}/phase-diagram/2d\`: Binary 2D & Ternary 2D Phase Diagrams (Plotly only, zero Three.js)
 - \`${pkg.name}/phase-diagram/3d\`: Ternary 3D & Quaternary 3D Phase Diagrams (Three.js only, zero Plotly)
-- \`${pkg.name}/adapters\`: Pure conversion utilities (\`deriveMechanicalPolarFromStiffness2D\`, \`computeBinaryLowerConvexHull\`, \`energyEvToWavelengthNm\`)
+- \`${pkg.name}/adapters\`: Pure conversion utilities (\`adaptBandStructure\`, \`adaptDensityOfStates\`, \`adaptPhononDispersion\`, \`adaptPhononDos\`, \`adaptMechanicalPolar\`, \`adaptOpticalSpectrum\`, \`deriveMechanicalPolarFromStiffness2D\`, \`computeBinaryLowerConvexHull\`, \`energyEvToWavelengthNm\`)
 - \`${pkg.name}/style.css\`: Scoped zero-specificity stylesheet (\`:where(.mvk-theme, .mvk-root)\`)
 - \`${pkg.name}/llms.txt\`: This concise LLM guide
 - \`${pkg.name}/SKILL.md\`: Consumer AI-agent integration skill
@@ -177,6 +177,41 @@ function buildLlmsFullTxt() {
     [
       'Phase Diagram Schema',
       extractMarkedBlock('src/schemas/phaseDiagram.ts', 'phase-diagram-schema'),
+    ],
+    [
+      'BandStructureChart Props',
+      extractMarkedBlock('src/charts/electronic/BandStructureChart.tsx', 'band-chart-props'),
+    ],
+    [
+      'DensityOfStatesChart Props',
+      extractMarkedBlock('src/charts/electronic/DensityOfStatesChart.tsx', 'dos-chart-props'),
+    ],
+    [
+      'BandDosChart Props',
+      extractMarkedBlock('src/charts/electronic/BandDosChart.tsx', 'band-dos-chart-props'),
+    ],
+    [
+      'PhononBandChart Props',
+      extractMarkedBlock('src/charts/phonon/PhononBandChart.tsx', 'phonon-band-chart-props'),
+    ],
+    [
+      'PhononDosChart Props',
+      extractMarkedBlock('src/charts/phonon/PhononDosChart.tsx', 'phonon-dos-chart-props'),
+    ],
+    [
+      'PhononBandDosChart Props',
+      extractMarkedBlock('src/charts/phonon/PhononBandDosChart.tsx', 'phonon-band-dos-chart-props'),
+    ],
+    [
+      'MechanicalPolarChart Props',
+      extractMarkedBlock(
+        'src/charts/mechanical/MechanicalPolarChart.tsx',
+        'mechanical-chart-props',
+      ),
+    ],
+    [
+      'OpticalSingleChart Props',
+      extractMarkedBlock('src/charts/optical/OpticalCharts.tsx', 'optical-chart-props'),
     ],
     [
       'PlotlyHost Props & Handle',

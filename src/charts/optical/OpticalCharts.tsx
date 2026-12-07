@@ -375,6 +375,8 @@ export interface OpticalSpectrumGroupProps extends MatsciVizLocalOverrides {
   height?: number | string;
   bare?: boolean;
   showControls?: boolean;
+  /** Show individual Export/Fullscreen buttons on each optical sub-panel. Defaults to false for flat alignment. */
+  showPanelControls?: boolean;
   defaultXUnit?: OpticalAxisUnit;
   xUnit?: OpticalAxisUnit;
   onXUnitChange?: (unit: OpticalAxisUnit) => void;
@@ -453,6 +455,7 @@ export function OpticalSpectrumGroup({
   height = 350,
   bare = false,
   showControls = true,
+  showPanelControls = false,
   defaultXUnit = 'ev',
   xUnit,
   onXUnitChange,
@@ -463,6 +466,7 @@ export function OpticalSpectrumGroup({
   className,
   style,
 }: OpticalSpectrumGroupProps) {
+  const viz = useMatsciViz({ locale, theme, texts, plotly });
   useEffect(() => {
     if (data) {
       warnInvalidSchema('OpticalSpectrumGroup', validateOpticalSpectrumData(data));
@@ -477,7 +481,7 @@ export function OpticalSpectrumGroup({
     data,
     height,
     bare,
-    showControls,
+    showControls: showPanelControls,
     showAxisControls: false,
     locale,
     theme,
@@ -490,7 +494,7 @@ export function OpticalSpectrumGroup({
       <div
         className={className}
         data-slot="optical-spectrum-group"
-        style={{ display: 'grid', gap: 14, width: '100%', ...style }}
+        style={{ display: 'grid', gap: 12, width: '100%', ...style }}
       >
         {showControls ? (
           <OpticalGroupToolbar data={data} locale={locale} theme={theme} texts={texts} />
@@ -498,12 +502,21 @@ export function OpticalSpectrumGroup({
         <div
           style={{
             display: 'grid',
-            gap: 16,
-            gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))',
+            gap: 20,
+            gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+            alignItems: 'start',
           }}
         >
-          <AbsorptionSpectrumChart {...shared} />
-          <OpticalAnisotropyChart {...shared} />
+          <AbsorptionSpectrumChart
+            {...shared}
+            bare={false}
+            title={bare ? undefined : viz.messages.optical.absorptionTitle}
+          />
+          <OpticalAnisotropyChart
+            {...shared}
+            bare={false}
+            title={bare ? undefined : viz.messages.optical.anisotropyTitle}
+          />
         </div>
       </div>
     </OpticalSyncProvider>

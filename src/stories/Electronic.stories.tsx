@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { BandDosChart, BandStructureChart, DensityOfStatesChart } from '../charts/electronic';
 import { SAMPLE_ELECTRONIC_DATA } from '../demo/fixtures';
+import { RangeNumberInput, ToolbarButton } from '../primitives';
+import { useMatsciViz } from '../provider';
 import type { BandStructureData, DensityOfStatesData } from '../schemas/electronic';
-import { EnergyRangeSyncProvider } from '../sync';
+import { EnergyRangeSyncProvider, useEnergyRangeSync } from '../sync';
 
 const SPIN_POLARIZED_BAND: BandStructureData = {
   ...SAMPLE_ELECTRONIC_DATA.band!,
@@ -66,26 +68,75 @@ export const SpinPolarizedBandAndDos: StoryObj = {
   ),
 };
 
+function LinkedIndependentElectronicDemo() {
+  const viz = useMatsciViz();
+  const sync = useEnergyRangeSync();
+  const activeRange = sync?.yRange ?? [-2.5, 4.0];
+
+  return (
+    <div className="mvk-root" style={{ maxWidth: 1120, margin: '0 auto' }}>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          marginBottom: 8,
+        }}
+      >
+        <h3 data-slot="chart-title">
+          {viz.messages.electronic.bandTitle} + {viz.messages.electronic.dosTitle}
+        </h3>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <RangeNumberInput
+            label={viz.messages.electronic.energyRange}
+            value={activeRange}
+            onCommit={(next) => sync?.setYRange(next)}
+            minPlaceholder={viz.messages.common.min}
+            maxPlaceholder={viz.messages.common.max}
+          />
+          <ToolbarButton onClick={() => sync?.resetYRange()}>
+            {viz.messages.common.resetView}
+          </ToolbarButton>
+        </div>
+      </div>
+
+      <div
+        style={{
+          display: 'grid',
+          gap: 0,
+          gridTemplateColumns: 'minmax(0, 2.2fr) minmax(240px, 1fr)',
+          alignItems: 'stretch',
+        }}
+      >
+        <BandStructureChart
+          data={SAMPLE_ELECTRONIC_DATA.band}
+          height={400}
+          bare
+          showControls={false}
+        />
+        <DensityOfStatesChart
+          data={SAMPLE_ELECTRONIC_DATA.dos}
+          height={400}
+          bare
+          showControls={false}
+          showYAxisLabels={false}
+        />
+      </div>
+
+      <div data-slot="chart-footer">
+        <span>{viz.messages.common.zoomHint}</span>
+      </div>
+    </div>
+  );
+}
+
 export const LinkedIndependentComponents: StoryObj = {
   render: () => (
-    <div style={{ maxWidth: 1120, margin: '0 auto' }}>
-      <EnergyRangeSyncProvider defaultYRange={[-2.5, 4.0]}>
-        <div
-          style={{
-            display: 'grid',
-            gap: 16,
-            gridTemplateColumns: 'minmax(0, 2fr) minmax(260px, 1fr)',
-          }}
-        >
-          <BandStructureChart data={SAMPLE_ELECTRONIC_DATA.band} height={380} />
-          <DensityOfStatesChart
-            data={SAMPLE_ELECTRONIC_DATA.dos}
-            height={380}
-            showEnergyRangeInput={false}
-          />
-        </div>
-      </EnergyRangeSyncProvider>
-    </div>
+    <EnergyRangeSyncProvider defaultYRange={[-2.5, 4.0]}>
+      <LinkedIndependentElectronicDemo />
+    </EnergyRangeSyncProvider>
   ),
 };
 

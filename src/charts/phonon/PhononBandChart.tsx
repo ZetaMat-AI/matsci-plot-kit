@@ -95,7 +95,7 @@ export function PhononBandChart({
     }
   }, [data]);
 
-  const activeUnit = controlledUnit ?? localUnit;
+  const activeUnit = controlledUnit ?? sync?.frequencyUnit ?? localUnit;
   const activeYRange =
     controlledYRange !== undefined ? controlledYRange : (sync?.yRange ?? localYRange);
   const activeHover = controlledHover !== undefined ? controlledHover : (sync?.hoverEnergy ?? null);
@@ -113,11 +113,14 @@ export function PhononBandChart({
 
   const handleUnitChange = useCallback(
     (nextUnit: PhononFrequencyUnit) => {
-      if (controlledUnit === undefined) setLocalUnit(nextUnit);
+      if (controlledUnit === undefined) {
+        if (sync) sync.setFrequencyUnit(nextUnit);
+        else setLocalUnit(nextUnit);
+      }
       commitYRange(null);
       onUnitChange?.(nextUnit);
     },
-    [commitYRange, controlledUnit, onUnitChange],
+    [commitYRange, controlledUnit, onUnitChange, sync],
   );
 
   const commitHover = useCallback(

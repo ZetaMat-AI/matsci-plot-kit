@@ -296,7 +296,7 @@ export function buildMechanicalPolarPlot({
 
   const layout: PlotlyLayout = {
     ...themeToPlotlyBaseLayout(theme),
-    margin: { t: 28, r: 34, b: stats.hasNegative ? 46 : 28, l: 34 },
+    margin: { t: 24, r: 30, b: 40, l: 30 },
     showlegend: stats.hasNegative,
     legend: stats.hasNegative
       ? {
@@ -322,6 +322,7 @@ export function buildMechanicalPolarPlot({
       radialaxis: {
         visible: true,
         range: [0, radialUpper],
+        nticks: 4,
         angle: 135,
         tickangle: 0,
         linecolor: theme.axis,

@@ -1,7 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { PhononBandChart, PhononBandDosChart, PhononDosChart } from '../charts/phonon';
+import { useMemo } from 'react';
+import {
+  computeDefaultPhononFrequencyRange,
+  PhononBandChart,
+  PhononBandDosChart,
+  PhononDosChart,
+} from '../charts/phonon';
 import { SAMPLE_PHONON_DATA } from '../demo/fixtures';
-import { EnergyRangeSyncProvider } from '../sync';
+import { SegmentedControl, ToolbarButton } from '../primitives';
+import { useMatsciViz } from '../provider';
+import type { PhononFrequencyUnit } from '../schemas/phonon';
+import { EnergyRangeSyncProvider, useEnergyRangeSync } from '../sync';
 
 const meta: Meta = {
   title: 'Phonon/Dispersion & DOS',
@@ -21,21 +30,92 @@ export const CoupledPhononBandAndDos: StoryObj = {
   ),
 };
 
+function LinkedIndependentPhononDemo() {
+  const viz = useMatsciViz();
+  const sync = useEnergyRangeSync();
+  const activeUnit: PhononFrequencyUnit = sync?.frequencyUnit ?? 'THz';
+  const sharedDefaultRange = useMemo(
+    () =>
+      computeDefaultPhononFrequencyRange(
+        SAMPLE_PHONON_DATA.dispersion,
+        SAMPLE_PHONON_DATA.dos,
+        activeUnit,
+      ),
+    [activeUnit],
+  );
+  const sharedYRange = sync?.yRange ?? sharedDefaultRange;
+
+  return (
+    <div className="mvk-root" style={{ maxWidth: 1120, margin: '0 auto' }}>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          marginBottom: 8,
+        }}
+      >
+        <h3 data-slot="chart-title">
+          {viz.messages.phonon.dispersionTitle} + {viz.messages.phonon.dosTitle}
+        </h3>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <SegmentedControl<PhononFrequencyUnit>
+            ariaLabel={viz.messages.phonon.unitLabel}
+            value={activeUnit}
+            onChange={(next) => sync?.setFrequencyUnit(next)}
+            options={[
+              { value: 'THz', label: viz.messages.phonon.unitThz },
+              { value: 'cm-1', label: viz.messages.phonon.unitCm1 },
+            ]}
+          />
+          <ToolbarButton onClick={() => sync?.setYRange(null)}>
+            {viz.messages.common.resetView}
+          </ToolbarButton>
+        </div>
+      </div>
+
+      <div
+        style={{
+          display: 'grid',
+          gap: 0,
+          gridTemplateColumns: 'minmax(0, 2.2fr) minmax(240px, 1fr)',
+          alignItems: 'stretch',
+        }}
+      >
+        <PhononBandChart
+          data={SAMPLE_PHONON_DATA.dispersion}
+          height={400}
+          bare
+          showControls={false}
+          unit={activeUnit}
+          yRange={sharedYRange}
+          onYRangeChange={(next) => sync?.setYRange(next)}
+        />
+        <PhononDosChart
+          data={SAMPLE_PHONON_DATA.dos}
+          height={400}
+          bare
+          showControls={false}
+          showYAxisLabels={false}
+          unit={activeUnit}
+          yRange={sharedYRange}
+          onYRangeChange={(next) => sync?.setYRange(next)}
+        />
+      </div>
+
+      <div data-slot="chart-footer">
+        <span>{viz.messages.common.zoomHint}</span>
+      </div>
+    </div>
+  );
+}
+
 export const LinkedIndependentPhonon: StoryObj = {
   render: () => (
-    <div style={{ maxWidth: 1120, margin: '0 auto' }}>
-      <EnergyRangeSyncProvider>
-        <div
-          style={{
-            display: 'grid',
-            gap: 16,
-            gridTemplateColumns: 'minmax(0, 2fr) minmax(260px, 1fr)',
-          }}
-        >
-          <PhononBandChart data={SAMPLE_PHONON_DATA.dispersion} height={380} />
-          <PhononDosChart data={SAMPLE_PHONON_DATA.dos} height={380} />
-        </div>
-      </EnergyRangeSyncProvider>
-    </div>
+    <EnergyRangeSyncProvider defaultFrequencyUnit="THz">
+      <LinkedIndependentPhononDemo />
+    </EnergyRangeSyncProvider>
   ),
 };

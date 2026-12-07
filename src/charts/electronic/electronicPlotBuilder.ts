@@ -175,6 +175,8 @@ export interface BuildElectronicPlotOptions {
   hiddenChannels?: ReadonlySet<ElectronicBandChannelKey>;
   showBandEdgeMarkers?: boolean;
   showFermiLine?: boolean;
+  /** Render Y-axis tick labels and axis title. Set false on a side-by-side linked DOS panel. */
+  showYAxisLabels?: boolean;
   webglThreshold?: number;
 }
 
@@ -195,6 +197,7 @@ export function buildElectronicPlot({
   hiddenChannels,
   showBandEdgeMarkers = true,
   showFermiLine = true,
+  showYAxisLabels = true,
   webglThreshold,
 }: BuildElectronicPlotOptions): BuiltElectronicPlot {
   const hasBand = Boolean(band && band.kDistances.length > 0 && band.series.length > 0);
@@ -407,9 +410,9 @@ export function buildElectronicPlot({
     ...themeToPlotlyBaseLayout(theme),
     margin: {
       t: 14,
-      r: hasDos ? 132 : 20,
+      r: hasDos ? 132 : 16,
       b: 46,
-      l: 58,
+      l: showYAxisLabels ? 58 : 10,
     },
     hovermode: 'closest',
     dragmode: 'zoom',
@@ -452,7 +455,10 @@ export function buildElectronicPlot({
       range: [activeYRange[0], activeYRange[1]],
       showgrid: true,
       gridcolor: theme.grid,
-      title: { text: messages.electronic.energyAxis, font: { size: 13, color: theme.ink } },
+      showticklabels: showYAxisLabels,
+      title: showYAxisLabels
+        ? { text: messages.electronic.energyAxis, font: { size: 13, color: theme.ink } }
+        : undefined,
     },
     ...(hasBoth
       ? {

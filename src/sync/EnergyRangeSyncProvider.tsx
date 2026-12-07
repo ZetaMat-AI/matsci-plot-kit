@@ -1,12 +1,15 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import type { PhononFrequencyUnit } from '../schemas/phonon';
 
 export type NumericRange = readonly [number, number];
 
 export interface EnergyRangeSyncContextValue {
   yRange: NumericRange | null;
   hoverEnergy: number | null;
+  frequencyUnit?: PhononFrequencyUnit;
   setYRange: (range: NumericRange | null) => void;
   setHoverEnergy: (energy: number | null) => void;
+  setFrequencyUnit: (unit: PhononFrequencyUnit) => void;
   resetYRange: () => void;
 }
 
@@ -21,6 +24,12 @@ export interface EnergyRangeSyncProviderProps {
   hoverEnergy?: number | null;
   /** Fires when pointer hovers an energy/frequency level in any linked chart. */
   onHoverEnergyChange?: (energy: number | null) => void;
+  /** Controlled shared phonon frequency unit ('THz' | 'cm-1'). */
+  frequencyUnit?: PhononFrequencyUnit;
+  /** Default initial phonon frequency unit when uncontrolled. */
+  defaultFrequencyUnit?: PhononFrequencyUnit;
+  /** Fires when any linked Phonon chart changes frequency unit. */
+  onFrequencyUnitChange?: (unit: PhononFrequencyUnit) => void;
   children: ReactNode;
 }
 
@@ -32,13 +41,20 @@ export function EnergyRangeSyncProvider({
   onYRangeChange,
   hoverEnergy: controlledHover,
   onHoverEnergyChange,
+  frequencyUnit: controlledUnit,
+  defaultFrequencyUnit,
+  onFrequencyUnitChange,
   children,
 }: EnergyRangeSyncProviderProps) {
   const [uncontrolledRange, setUncontrolledRange] = useState<NumericRange | null>(defaultYRange);
   const [uncontrolledHover, setUncontrolledHover] = useState<number | null>(null);
+  const [uncontrolledUnit, setUncontrolledUnit] = useState<PhononFrequencyUnit | undefined>(
+    defaultFrequencyUnit,
+  );
 
   const yRange = controlledRange !== undefined ? controlledRange : uncontrolledRange;
   const hoverEnergy = controlledHover !== undefined ? controlledHover : uncontrolledHover;
+  const frequencyUnit = controlledUnit !== undefined ? controlledUnit : uncontrolledUnit;
 
   const setYRange = useCallback(
     (next: NumericRange | null) => {
@@ -60,6 +76,19 @@ export function EnergyRangeSyncProvider({
     [controlledHover, onHoverEnergyChange],
   );
 
+  const setFrequencyUnit = useCallback(
+    (next: PhononFrequencyUnit) => {
+      if (controlledUnit === undefined) {
+        setUncontrolledUnit(next);
+      }
+      if (controlledRange === undefined) {
+        setUncontrolledRange(null);
+      }
+      onFrequencyUnitChange?.(next);
+    },
+    [controlledRange, controlledUnit, onFrequencyUnitChange],
+  );
+
   const resetYRange = useCallback(() => {
     setYRange(defaultYRange);
   }, [defaultYRange, setYRange]);
@@ -68,11 +97,13 @@ export function EnergyRangeSyncProvider({
     () => ({
       yRange,
       hoverEnergy,
+      frequencyUnit,
       setYRange,
       setHoverEnergy,
+      setFrequencyUnit,
       resetYRange,
     }),
-    [yRange, hoverEnergy, setYRange, setHoverEnergy, resetYRange],
+    [yRange, hoverEnergy, frequencyUnit, setYRange, setHoverEnergy, setFrequencyUnit, resetYRange],
   );
 
   return (

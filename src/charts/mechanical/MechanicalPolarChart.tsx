@@ -266,6 +266,7 @@ export interface MechanicalPolarGroupProps extends MatsciVizLocalOverrides {
   data: MechanicalPolarData | null | undefined;
   height?: number | string;
   bare?: boolean;
+  /** Show individual Export/Fullscreen buttons on each polar sub-panel. Defaults to false for clean flat layout. */
   showControls?: boolean;
   /** Automatically synchronizes hovered/pinned polar angle θ across all 3 charts. Defaults to true. */
   syncAngles?: boolean;
@@ -281,7 +282,7 @@ export function MechanicalPolarGroup({
   data,
   height = 330,
   bare = false,
-  showControls = true,
+  showControls = false,
   syncAngles = true,
   locale,
   theme,
@@ -322,8 +323,9 @@ export function MechanicalPolarGroup({
       data-slot="mechanical-polar-group"
       style={{
         display: 'grid',
-        gap: 16,
-        gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+        gap: 20,
+        gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+        alignItems: 'start',
         width: '100%',
         ...style,
       }}

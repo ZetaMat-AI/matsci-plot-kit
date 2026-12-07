@@ -36,6 +36,8 @@ export interface PhononDosChartProps extends MatsciVizLocalOverrides {
   bare?: boolean;
   showControls?: boolean;
   showUnitToggle?: boolean;
+  /** Render Y-axis ticks & title. Set false when placed flush to the right of a linked PhononBandChart. */
+  showYAxisLabels?: boolean;
   unit?: PhononFrequencyUnit;
   defaultUnit?: PhononFrequencyUnit;
   onUnitChange?: (unit: PhononFrequencyUnit) => void;
@@ -60,6 +62,7 @@ export function PhononDosChart({
   bare = false,
   showControls = true,
   showUnitToggle = true,
+  showYAxisLabels = true,
   unit: controlledUnit,
   defaultUnit,
   onUnitChange,
@@ -92,7 +95,7 @@ export function PhononDosChart({
     }
   }, [data]);
 
-  const activeUnit = controlledUnit ?? localUnit;
+  const activeUnit = controlledUnit ?? sync?.frequencyUnit ?? localUnit;
   const activeYRange =
     controlledYRange !== undefined ? controlledYRange : (sync?.yRange ?? localYRange);
   const activeHover = controlledHover !== undefined ? controlledHover : (sync?.hoverEnergy ?? null);
@@ -110,11 +113,14 @@ export function PhononDosChart({
 
   const handleUnitChange = useCallback(
     (nextUnit: PhononFrequencyUnit) => {
-      if (controlledUnit === undefined) setLocalUnit(nextUnit);
+      if (controlledUnit === undefined) {
+        if (sync) sync.setFrequencyUnit(nextUnit);
+        else setLocalUnit(nextUnit);
+      }
       commitYRange(null);
       onUnitChange?.(nextUnit);
     },
-    [commitYRange, controlledUnit, onUnitChange],
+    [commitYRange, controlledUnit, onUnitChange, sync],
   );
 
   const commitHover = useCallback(
@@ -134,8 +140,9 @@ export function PhononDosChart({
         messages: viz.messages,
         yRange: activeYRange,
         hoverFrequency: activeHover,
+        showYAxisLabels,
       }),
-    [data, activeUnit, viz.theme, viz.messages, activeYRange, activeHover],
+    [data, activeUnit, viz.theme, viz.messages, activeYRange, activeHover, showYAxisLabels],
   );
 
   const handleRelayout = useCallback(

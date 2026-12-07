@@ -114,7 +114,7 @@ export function computeVisibleOpticalYRange(
   if (min > max) return [0, 1];
   const span = Math.max(max - min, Math.abs(max) * 0.1, 0.1);
   const bottom = min >= 0 ? Math.max(0, min - span * 0.03) : min - span * 0.08;
-  const top = max + span * 0.08;
+  const top = max + span * 0.12;
   return [Number(bottom.toFixed(4)), Number(top.toFixed(4))];
 }
 
@@ -210,19 +210,18 @@ export function buildOpticalAbsorptionPlot({
 
   const layout: PlotlyLayout = {
     ...themeToPlotlyBaseLayout(theme),
-    margin: { t: 16, r: 22, b: 48, l: 64 },
+    margin: { t: 34, r: 18, b: 48, l: 64 },
     hovermode: 'x unified',
     dragmode: 'zoom',
     showlegend: true,
     legend: {
       orientation: 'h',
-      x: 0.01,
-      y: 0.99,
+      x: 0,
+      y: 1.03,
       xanchor: 'left',
-      yanchor: 'top',
-      bgcolor: theme.tooltipBackground,
-      bordercolor: theme.tooltipBorder,
-      borderwidth: 1,
+      yanchor: 'bottom',
+      bgcolor: 'transparent',
+      borderwidth: 0,
       font: { size: 12, color: theme.inkMuted },
     },
     xaxis: {
@@ -337,7 +336,7 @@ export function buildOpticalAnisotropyPlot({
 
   const layout: PlotlyLayout = {
     ...themeToPlotlyBaseLayout(theme),
-    margin: { t: 16, r: 22, b: 48, l: 64 },
+    margin: { t: 34, r: 18, b: 48, l: 64 },
     hovermode: 'x unified',
     dragmode: 'zoom',
     showlegend: false,

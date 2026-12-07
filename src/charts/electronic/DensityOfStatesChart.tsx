@@ -36,6 +36,8 @@ export interface DensityOfStatesChartProps extends MatsciVizLocalOverrides {
   showControls?: boolean;
   showEnergyRangeInput?: boolean;
   showFermiLine?: boolean;
+  /** Render Y-axis ticks & title. Set false when placed flush to the right of a linked BandStructureChart. */
+  showYAxisLabels?: boolean;
   /** Controlled Y-axis energy range [min, max] in eV. Syncs automatically with EnergyRangeSyncProvider when omitted. */
   yRange?: NumericRange | null;
   onYRangeChange?: (range: NumericRange | null) => void;
@@ -59,6 +61,7 @@ export function DensityOfStatesChart({
   showControls = true,
   showEnergyRangeInput = true,
   showFermiLine = true,
+  showYAxisLabels = true,
   yRange: controlledYRange,
   onYRangeChange,
   hoverEnergy: controlledHoverEnergy,
@@ -120,8 +123,17 @@ export function DensityOfStatesChart({
         yRange: activeYRange,
         hoverEnergy: activeHoverEnergy,
         showFermiLine,
+        showYAxisLabels,
       }),
-    [data, viz.theme, viz.messages, activeYRange, activeHoverEnergy, showFermiLine],
+    [
+      data,
+      viz.theme,
+      viz.messages,
+      activeYRange,
+      activeHoverEnergy,
+      showFermiLine,
+      showYAxisLabels,
+    ],
   );
 
   const handleRelayout = useCallback(

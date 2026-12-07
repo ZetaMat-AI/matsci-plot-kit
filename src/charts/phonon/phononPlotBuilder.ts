@@ -108,6 +108,8 @@ export interface BuildPhononPlotOptions {
   messages: MatsciVizMessages;
   yRange?: NumericRange | null;
   hoverFrequency?: number | null;
+  /** Render Y-axis tick labels and axis title. Set false on a side-by-side linked Phonon DOS panel. */
+  showYAxisLabels?: boolean;
   webglThreshold?: number;
 }
 
@@ -126,6 +128,7 @@ export function buildPhononPlot({
   messages,
   yRange,
   hoverFrequency,
+  showYAxisLabels = true,
   webglThreshold,
 }: BuildPhononPlotOptions): BuiltPhononPlot {
   const hasDispersion = Boolean(
@@ -280,9 +283,9 @@ export function buildPhononPlot({
     ...themeToPlotlyBaseLayout(theme),
     margin: {
       t: 14,
-      r: hasDos ? 132 : 20,
+      r: hasDos ? 132 : 16,
       b: 46,
-      l: 64,
+      l: showYAxisLabels ? 64 : 10,
     },
     hovermode: 'closest',
     dragmode: 'zoom',
@@ -325,7 +328,10 @@ export function buildPhononPlot({
       range: [activeYRange[0], activeYRange[1]],
       showgrid: true,
       gridcolor: theme.grid,
-      title: { text: freqAxisTitle, font: { size: 13, color: theme.ink } },
+      showticklabels: showYAxisLabels,
+      title: showYAxisLabels
+        ? { text: freqAxisTitle, font: { size: 13, color: theme.ink } }
+        : undefined,
     },
     ...(hasBoth
       ? {

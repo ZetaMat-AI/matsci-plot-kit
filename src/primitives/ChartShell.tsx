@@ -16,8 +16,10 @@ import { ToolbarButton } from './ToolbarButton';
 export interface ChartShellProps extends MatsciVizLocalOverrides {
   title?: ReactNode;
   subtitle?: ReactNode;
-  /** Strip card border/background for seamless embedding inside host containers. */
+  /** Strip outer header/footer chrome for seamless embedding inside composite layouts. */
   bare?: boolean;
+  /** Opt into a bordered card container (flat borderless layout is the default). */
+  bordered?: boolean;
   /** Show built-in interactive toolbar controls (reset / export / fullscreen). Defaults to true. */
   showControls?: boolean;
   /** Custom toolbar replacement; when provided, overrides built-in action buttons. */
@@ -45,6 +47,7 @@ export function ChartShell({
   title,
   subtitle,
   bare = false,
+  bordered = false,
   showControls = true,
   toolbarSlot,
   headerExtra,
@@ -106,6 +109,7 @@ export function ChartShell({
       <section
         data-slot="chart-shell"
         data-bare={bare ? 'true' : undefined}
+        data-bordered={bordered && !bare ? 'true' : undefined}
         data-fullscreen={isFullscreen ? 'true' : undefined}
       >
         {showHeader ? (

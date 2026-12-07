@@ -1,4 +1,4 @@
 export * from './phase-diagram-2d';
-export type { QuaternaryPhaseDiagramData } from './schemas/phaseDiagram';
-export { ThreeHost, ThreeSceneEngine } from './core/three';
-export type { ThreeHostHandle, ThreeHostProps, ThreeSceneEngineOptions } from './core/three';
+export * from './phase-diagram-3d';
+export type { PhaseDiagramProps } from './charts/phase-diagram/PhaseDiagram';
+export { PhaseDiagram } from './charts/phase-diagram/PhaseDiagram';

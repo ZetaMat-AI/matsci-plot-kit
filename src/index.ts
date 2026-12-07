@@ -11,3 +11,6 @@ export * from './charts/electronic';
 export * from './charts/phonon';
 export * from './charts/mechanical';
 export * from './charts/optical';
+export * from './charts/phase-diagram/2d';
+export * from './charts/phase-diagram/3d';
+export { PhaseDiagram, type PhaseDiagramProps } from './charts/phase-diagram/PhaseDiagram';

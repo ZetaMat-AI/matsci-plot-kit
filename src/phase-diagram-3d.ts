@@ -24,3 +24,4 @@ export {
 } from './sync/PhaseDiagramSyncProvider';
 export { ThreeHost, ThreeSceneEngine } from './core/three';
 export type { ThreeHostHandle, ThreeHostProps, ThreeSceneEngineOptions } from './core/three';
+export * from './charts/phase-diagram/3d';

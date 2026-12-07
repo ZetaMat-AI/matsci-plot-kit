@@ -15,3 +15,4 @@ export {
 } from './sync/MechanicalAngleSyncProvider';
 export { PlotlyHost } from './core/plotly';
 export type { PlotlyHostHandle, PlotlyHostProps } from './core/plotly';
+export * from './charts/mechanical';

@@ -1,0 +1,344 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import { deriveMechanicalPolarFromStiffness2D } from '../../adapters';
+import { PlotlyHost, type PlotlyHostHandle } from '../../core/plotly';
+import { ChartEmptyState, ChartShell, type MatsciVizIcons } from '../../primitives';
+import { useMatsciViz } from '../../provider/MatsciVizProvider';
+import type { MatsciVizLocalOverrides } from '../../provider/types';
+import {
+  validateMechanicalPolarData,
+  validateMechanicalPolarSeries,
+  type MechanicalPolarData,
+  type MechanicalPolarSeries,
+} from '../../schemas/mechanical';
+import { warnInvalidSchema } from '../../schemas/validation';
+import {
+  MechanicalAngleSyncProvider,
+  useMechanicalAngleSync,
+} from '../../sync/MechanicalAngleSyncProvider';
+import { buildMechanicalPolarPlot, extractHoverPolarAngle } from './mechanicalPolarBuilder';
+
+// @agent-extract-start:mechanical-chart-props
+export interface MechanicalPolarChartProps extends MatsciVizLocalOverrides {
+  data: MechanicalPolarSeries | null | undefined;
+  title?: ReactNode;
+  subtitle?: ReactNode;
+  /** Physical symbol shown in hover/readout (e.g. "E(θ)", "ν(θ)", "G(θ)"). */
+  symbol?: string;
+  /** Primary curve color override. */
+  color?: string;
+  /** Unit override (defaults to `data.unit`). */
+  unit?: string;
+  height?: number | string;
+  bare?: boolean;
+  showControls?: boolean;
+  /** Controlled active polar angle θ in degrees. Automatically syncs with MechanicalAngleSyncProvider. */
+  activeAngle?: number | null;
+  onActiveAngleChange?: (angle: number | null) => void;
+  toolbarSlot?: ReactNode;
+  headerExtra?: ReactNode;
+  icons?: Partial<MatsciVizIcons>;
+  className?: string;
+  style?: CSSProperties;
+  ref?: Ref<PlotlyHostHandle>;
+}
+// @agent-extract-end:mechanical-chart-props
+
+function formatScalar(value: number): string {
+  if (!Number.isFinite(value)) return '—';
+  const abs = Math.abs(value);
+  if (abs >= 100) return value.toFixed(1);
+  if (abs >= 1) return value.toFixed(2);
+  return value.toFixed(3);
+}
+
+export function MechanicalPolarChart({
+  data,
+  title,
+  subtitle,
+  symbol = 'f(θ)',
+  color,
+  unit,
+  height = 340,
+  bare = false,
+  showControls = true,
+  activeAngle: controlledAngle,
+  onActiveAngleChange,
+  toolbarSlot,
+  headerExtra,
+  icons,
+  locale,
+  theme,
+  texts,
+  plotly,
+  className,
+  style,
+  ref,
+}: MechanicalPolarChartProps) {
+  const viz = useMatsciViz({ locale, theme, texts, plotly });
+  const sync = useMechanicalAngleSync();
+  const hostRef = useRef<PlotlyHostHandle | null>(null);
+
+  useEffect(() => {
+    if (data) {
+      warnInvalidSchema('MechanicalPolarChart', validateMechanicalPolarSeries(data));
+    }
+  }, [data]);
+
+  const effectiveAngle =
+    controlledAngle !== undefined
+      ? controlledAngle
+      : (sync?.activeAngle ?? sync?.pinnedAngle ?? null);
+
+  const curveColor = color ?? viz.theme.primary;
+  const built = useMemo(
+    () =>
+      buildMechanicalPolarPlot({
+        series: data,
+        symbol,
+        color: curveColor,
+        unit,
+        theme: viz.theme,
+        messages: viz.messages,
+        activeAngle: effectiveAngle,
+      }),
+    [data, symbol, curveColor, unit, viz.theme, viz.messages, effectiveAngle],
+  );
+
+  const handleHover = useCallback(
+    (event: Record<string, unknown>) => {
+      const angle = extractHoverPolarAngle(event);
+      if (angle === null) return;
+      if (controlledAngle === undefined) sync?.setActiveAngle(angle);
+      onActiveAngleChange?.(angle);
+    },
+    [controlledAngle, onActiveAngleChange, sync],
+  );
+
+  const handleUnhover = useCallback(() => {
+    if (controlledAngle === undefined) sync?.setActiveAngle(null);
+    onActiveAngleChange?.(null);
+  }, [controlledAngle, onActiveAngleChange, sync]);
+
+  const handleClick = useCallback(
+    (event: Record<string, unknown>) => {
+      const angle = extractHoverPolarAngle(event);
+      if (angle === null || !sync) return;
+      const next =
+        sync.pinnedAngle !== null && Math.abs(sync.pinnedAngle - angle) < 1 ? null : angle;
+      sync.setPinnedAngle(next);
+    },
+    [sync],
+  );
+
+  const setMergedRef = useCallback(
+    (handle: PlotlyHostHandle | null) => {
+      hostRef.current = handle;
+      if (typeof ref === 'function') ref(handle);
+      else if (ref && 'current' in ref) {
+        (ref as { current: PlotlyHostHandle | null }).current = handle;
+      }
+    },
+    [ref],
+  );
+
+  const stats = built.normalized?.stats ?? null;
+  const resolvedUnit = unit ?? data?.unit ?? '';
+  const unitSuffix = resolvedUnit ? ` ${resolvedUnit}` : '';
+
+  const footerNode = stats ? (
+    <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', gap: 8 }}>
+      <span>
+        {stats.isIsotropic
+          ? `${viz.messages.mechanical.isotropic}: ${formatScalar(stats.max)}${unitSuffix}`
+          : `${viz.messages.mechanical.minValue}: ${formatScalar(stats.min)}${unitSuffix} · ${viz.messages.mechanical.maxValue}: ${formatScalar(stats.max)}${unitSuffix}`}
+      </span>
+      {effectiveAngle !== null && built.activeValue !== null ? (
+        <span style={{ fontFamily: viz.theme.monoFontFamily }}>
+          {`${viz.messages.mechanical.angleLabel} = ${Math.round(effectiveAngle)}° · ${symbol} = ${formatScalar(built.activeValue)}${unitSuffix}`}
+        </span>
+      ) : null}
+    </div>
+  ) : undefined;
+
+  return (
+    <ChartShell
+      title={title}
+      subtitle={subtitle}
+      bare={bare}
+      height={height}
+      showControls={showControls}
+      toolbarSlot={toolbarSlot}
+      headerExtra={headerExtra}
+      icons={icons}
+      locale={locale}
+      theme={theme}
+      texts={texts}
+      plotly={plotly}
+      className={className}
+      style={style}
+      onResetView={
+        stats
+          ? () => {
+              sync?.setPinnedAngle(null);
+              sync?.setActiveAngle(null);
+              void hostRef.current?.resetZoom();
+            }
+          : undefined
+      }
+      onExportPng={
+        stats
+          ? () => void hostRef.current?.exportPng({ filename: 'mechanical-polar.png' })
+          : undefined
+      }
+      onExportSvg={
+        stats
+          ? () => void hostRef.current?.exportSvg({ filename: 'mechanical-polar.svg' })
+          : undefined
+      }
+      footer={footerNode}
+    >
+      {stats ? (
+        <PlotlyHost
+          ref={setMergedRef}
+          data={built.traces}
+          layout={built.layout}
+          modules={built.modules}
+          plotly={viz.plotly}
+          onHover={handleHover}
+          onUnhover={handleUnhover}
+          onClick={handleClick}
+        />
+      ) : (
+        <ChartEmptyState />
+      )}
+    </ChartShell>
+  );
+}
+
+export function YoungsModulusChart(props: MechanicalPolarChartProps) {
+  const viz = useMatsciViz({ locale: props.locale, theme: props.theme, texts: props.texts });
+  return (
+    <MechanicalPolarChart
+      {...props}
+      title={props.title ?? (props.bare ? undefined : viz.messages.mechanical.youngsModulus)}
+      symbol={props.symbol ?? 'E(θ)'}
+      color={props.color ?? viz.theme.seriesPalette[1] ?? '#dc2626'}
+      unit={props.unit ?? props.data?.unit ?? 'N/m'}
+    />
+  );
+}
+
+export function PoissonsRatioChart(props: MechanicalPolarChartProps) {
+  const viz = useMatsciViz({ locale: props.locale, theme: props.theme, texts: props.texts });
+  return (
+    <MechanicalPolarChart
+      {...props}
+      title={props.title ?? (props.bare ? undefined : viz.messages.mechanical.poissonsRatio)}
+      symbol={props.symbol ?? 'ν(θ)'}
+      color={props.color ?? viz.theme.seriesPalette[0] ?? '#2563eb'}
+      unit={props.unit ?? props.data?.unit ?? ''}
+    />
+  );
+}
+
+export function ShearModulusChart(props: MechanicalPolarChartProps) {
+  const viz = useMatsciViz({ locale: props.locale, theme: props.theme, texts: props.texts });
+  return (
+    <MechanicalPolarChart
+      {...props}
+      title={props.title ?? (props.bare ? undefined : viz.messages.mechanical.shearModulus)}
+      symbol={props.symbol ?? 'G(θ)'}
+      color={props.color ?? viz.theme.seriesPalette[2] ?? '#0f766e'}
+      unit={props.unit ?? props.data?.unit ?? 'N/m'}
+    />
+  );
+}
+
+export interface MechanicalPolarGroupProps extends MatsciVizLocalOverrides {
+  data: MechanicalPolarData | null | undefined;
+  height?: number | string;
+  bare?: boolean;
+  showControls?: boolean;
+  /** Automatically synchronizes hovered/pinned polar angle θ across all 3 charts. Defaults to true. */
+  syncAngles?: boolean;
+  className?: string;
+  style?: CSSProperties;
+}
+
+/**
+ * Responsive 3-panel mechanical anisotropy composite (Young's modulus, Poisson's ratio, Shear modulus)
+ * with synchronized angle θ cursor and automatic fallback derivation from 2D stiffness tensor C_ij.
+ */
+export function MechanicalPolarGroup({
+  data,
+  height = 330,
+  bare = false,
+  showControls = true,
+  syncAngles = true,
+  locale,
+  theme,
+  texts,
+  plotly,
+  className,
+  style,
+}: MechanicalPolarGroupProps) {
+  useEffect(() => {
+    if (data) {
+      warnInvalidSchema('MechanicalPolarGroup', validateMechanicalPolarData(data));
+    }
+  }, [data]);
+
+  const resolvedData = useMemo<MechanicalPolarData | null>(() => {
+    if (!data) return null;
+    if (data.youngsModulus || data.poissonsRatio || data.shearModulus) {
+      return data;
+    }
+    if (data.stiffnessTensor) {
+      return deriveMechanicalPolarFromStiffness2D(data.stiffnessTensor);
+    }
+    return null;
+  }, [data]);
+
+  const hasAny = Boolean(
+    resolvedData?.youngsModulus || resolvedData?.poissonsRatio || resolvedData?.shearModulus,
+  );
+
+  if (!hasAny || !resolvedData) {
+    return <ChartEmptyState className={className} />;
+  }
+
+  const sharedProps = { height, bare, showControls, locale, theme, texts, plotly };
+  const grid = (
+    <div
+      className={className}
+      data-slot="mechanical-polar-group"
+      style={{
+        display: 'grid',
+        gap: 16,
+        gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+        width: '100%',
+        ...style,
+      }}
+    >
+      {resolvedData.youngsModulus ? (
+        <YoungsModulusChart {...sharedProps} data={resolvedData.youngsModulus} />
+      ) : null}
+      {resolvedData.poissonsRatio ? (
+        <PoissonsRatioChart {...sharedProps} data={resolvedData.poissonsRatio} />
+      ) : null}
+      {resolvedData.shearModulus ? (
+        <ShearModulusChart {...sharedProps} data={resolvedData.shearModulus} />
+      ) : null}
+    </div>
+  );
+
+  return syncAngles ? <MechanicalAngleSyncProvider>{grid}</MechanicalAngleSyncProvider> : grid;
+}

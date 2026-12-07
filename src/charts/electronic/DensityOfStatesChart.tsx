@@ -8,7 +8,10 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { assignRef } from '../../core/domUtils';
 import { PlotlyHost, type PlotlyHostHandle } from '../../core/plotly';
+import { extractHoverYValue, extractRelayoutYRange } from '../../core/plotly/plotlyEvents';
+import { usePlotlyHoverShape } from '../../core/plotly/usePlotlyHoverShape';
 import {
   ChartEmptyState,
   ChartShell,
@@ -20,11 +23,7 @@ import type { MatsciVizLocalOverrides } from '../../provider/types';
 import { validateDensityOfStatesData, type DensityOfStatesData } from '../../schemas/electronic';
 import { warnInvalidSchema } from '../../schemas/validation';
 import { useEnergyRangeSync, type NumericRange } from '../../sync/EnergyRangeSyncProvider';
-import {
-  buildElectronicPlot,
-  extractHoverYValue,
-  extractRelayoutYRange,
-} from './electronicPlotBuilder';
+import { buildElectronicPlot } from './electronicPlotBuilder';
 
 // @agent-extract-start:dos-chart-props
 export interface DensityOfStatesChartProps extends MatsciVizLocalOverrides {
@@ -84,7 +83,7 @@ export function DensityOfStatesChart({
 
   useEffect(() => {
     if (data) {
-      warnInvalidSchema('DensityOfStatesChart', validateDensityOfStatesData(data));
+      warnInvalidSchema('DensityOfStatesChart', () => validateDensityOfStatesData(data));
     }
   }, [data]);
 
@@ -121,19 +120,18 @@ export function DensityOfStatesChart({
         theme: viz.theme,
         messages: viz.messages,
         yRange: activeYRange,
-        hoverEnergy: activeHoverEnergy,
         showFermiLine,
         showYAxisLabels,
       }),
-    [
-      data,
-      viz.theme,
-      viz.messages,
-      activeYRange,
-      activeHoverEnergy,
-      showFermiLine,
-      showYAxisLabels,
-    ],
+    [data, viz.theme, viz.messages, activeYRange, showFermiLine, showYAxisLabels],
+  );
+
+  const hasData = Boolean(data && data.energies.length > 0 && data.series.length > 0);
+  usePlotlyHoverShape(
+    hostRef,
+    built.baseShapes,
+    { axis: 'y', value: activeHoverEnergy, color: viz.theme.accent },
+    hasData,
   );
 
   const handleRelayout = useCallback(
@@ -160,15 +158,11 @@ export function DensityOfStatesChart({
   const setMergedRef = useCallback(
     (handle: PlotlyHostHandle | null) => {
       hostRef.current = handle;
-      if (typeof ref === 'function') ref(handle);
-      else if (ref && 'current' in ref) {
-        (ref as { current: PlotlyHostHandle | null }).current = handle;
-      }
+      assignRef(ref, handle);
     },
     [ref],
   );
 
-  const hasData = Boolean(data && data.energies.length > 0 && data.series.length > 0);
   const displayedRange = activeYRange ?? built.defaultYRange;
 
   return (

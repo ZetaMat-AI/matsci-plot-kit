@@ -6,6 +6,8 @@ import {
   type PlotlyTrace,
   type PlotlyTraceModule,
 } from '../../core/plotly';
+import { computeP98Extent } from '../../core/plotly/plotlyEvents';
+import { createHoverCrosshairShape } from '../../core/plotly/usePlotlyHoverShape';
 import { formatMessage } from '../../i18n/registry';
 import type { MatsciVizMessages } from '../../i18n/types';
 import {
@@ -94,10 +96,7 @@ export function computeVisiblePhononDosXRange(
     }
   }
   if (values.length === 0) return [0, 1];
-  values.sort((a, b) => a - b);
-  const p98 = values[Math.min(values.length - 1, Math.floor(values.length * 0.98))];
-  const peak = Math.max(p98, values[values.length - 1] * 0.65, 0.1);
-  return [0, Number((peak * 1.08).toFixed(4))];
+  return [0, computeP98Extent(values)];
 }
 
 export interface BuildPhononPlotOptions {
@@ -116,6 +115,7 @@ export interface BuildPhononPlotOptions {
 export interface BuiltPhononPlot {
   traces: PlotlyTrace[];
   layout: PlotlyLayout;
+  baseShapes: Record<string, unknown>[];
   modules: PlotlyTraceModule[];
   defaultYRange: NumericRange;
 }
@@ -216,10 +216,10 @@ export function buildPhononPlot({
   const dosXRange = hasDos ? computeVisiblePhononDosXRange(dos, unit, activeYRange) : [0, 1];
   const hasImaginary = activeYRange[0] < -1e-6;
 
-  const shapes: Array<Record<string, unknown>> = [];
+  const baseShapes: Array<Record<string, unknown>> = [];
   if (hasDispersion) {
     for (const tick of ticks) {
-      shapes.push({
+      baseShapes.push({
         type: 'line',
         xref: 'x',
         yref: 'paper',
@@ -234,7 +234,7 @@ export function buildPhononPlot({
     }
   }
   if (hasImaginary) {
-    shapes.push({
+    baseShapes.push({
       type: 'line',
       xref: 'paper',
       yref: 'y',
@@ -247,19 +247,10 @@ export function buildPhononPlot({
       layer: 'below',
     });
   }
-  if (typeof hoverFrequency === 'number' && Number.isFinite(hoverFrequency)) {
-    shapes.push({
-      type: 'line',
-      xref: 'paper',
-      yref: 'y',
-      x0: 0,
-      x1: 1,
-      y0: hoverFrequency,
-      y1: hoverFrequency,
-      line: { color: theme.accent, width: 1.2, dash: 'dot' },
-      layer: 'above',
-    });
-  }
+  const shapes =
+    typeof hoverFrequency === 'number' && Number.isFinite(hoverFrequency)
+      ? [...baseShapes, createHoverCrosshairShape('y', hoverFrequency, theme.accent, 1.2)]
+      : baseShapes;
 
   const baseAxis = {
     showline: true,
@@ -361,6 +352,7 @@ export function buildPhononPlot({
   return {
     traces,
     layout,
+    baseShapes,
     modules: usesWebGL ? ['scatter', 'scattergl'] : ['scatter'],
     defaultYRange,
   };

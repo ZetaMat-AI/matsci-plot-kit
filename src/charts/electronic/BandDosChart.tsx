@@ -8,7 +8,9 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { assignRef } from '../../core/domUtils';
 import { PlotlyHost, type PlotlyHostHandle } from '../../core/plotly';
+import { extractRelayoutYRange } from '../../core/plotly/plotlyEvents';
 import {
   ChartEmptyState,
   ChartShell,
@@ -24,10 +26,10 @@ import {
   type DensityOfStatesData,
 } from '../../schemas/electronic';
 import { warnInvalidSchema } from '../../schemas/validation';
-import { useEnergyRangeSync, type NumericRange } from '../../sync/EnergyRangeSyncProvider';
+import { useEnergyRangeStableSync, type NumericRange } from '../../sync/EnergyRangeSyncProvider';
+import { ElectronicBandLegendChips } from './ElectronicBandLegendChips';
 import {
   buildElectronicPlot,
-  extractRelayoutYRange,
   getElectronicBandLegendItems,
   type ElectronicBandChannelKey,
 } from './electronicPlotBuilder';
@@ -86,7 +88,7 @@ export function BandDosChart({
   ref,
 }: BandDosChartProps) {
   const viz = useMatsciViz({ locale, theme, texts, plotly });
-  const sync = useEnergyRangeSync();
+  const sync = useEnergyRangeStableSync();
   const hostRef = useRef<PlotlyHostHandle | null>(null);
   const [localYRange, setLocalYRange] = useState<NumericRange | null>(null);
   const [hiddenChannels, setHiddenChannels] = useState<ReadonlySet<ElectronicBandChannelKey>>(
@@ -94,8 +96,8 @@ export function BandDosChart({
   );
 
   useEffect(() => {
-    if (band) warnInvalidSchema('BandDosChart(band)', validateBandStructureData(band));
-    if (dos) warnInvalidSchema('BandDosChart(dos)', validateDensityOfStatesData(dos));
+    if (band) warnInvalidSchema('BandDosChart(band)', () => validateBandStructureData(band));
+    if (dos) warnInvalidSchema('BandDosChart(dos)', () => validateDensityOfStatesData(dos));
   }, [band, dos]);
 
   const activeYRange =
@@ -164,10 +166,7 @@ export function BandDosChart({
   const setMergedRef = useCallback(
     (handle: PlotlyHostHandle | null) => {
       hostRef.current = handle;
-      if (typeof ref === 'function') ref(handle);
-      else if (ref && 'current' in ref) {
-        (ref as { current: PlotlyHostHandle | null }).current = handle;
-      }
+      assignRef(ref, handle);
     },
     [ref],
   );
@@ -215,32 +214,12 @@ export function BandDosChart({
       }
       headerExtra={
         <>
-          {hasBand && legendItems.length > 1 ? (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
-              {legendItems.map((item) => {
-                const isHidden = hiddenChannels.has(item.key);
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    data-slot="legend-chip"
-                    data-active={isHidden ? 'false' : 'true'}
-                    aria-pressed={!isHidden}
-                    onClick={() => toggleChannel(item.key)}
-                  >
-                    <span
-                      aria-hidden="true"
-                      style={{
-                        width: 12,
-                        height: 0,
-                        borderTop: `2px ${item.dashed ? 'dashed' : 'solid'} ${item.color}`,
-                      }}
-                    />
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
+          {hasBand ? (
+            <ElectronicBandLegendChips
+              items={legendItems}
+              hiddenChannels={hiddenChannels}
+              onToggle={toggleChannel}
+            />
           ) : null}
           {hasData && showControls && showEnergyRangeInput ? (
             <RangeNumberInput

@@ -8,7 +8,9 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { assignRef } from '../../core/domUtils';
 import { PlotlyHost, type PlotlyHostHandle } from '../../core/plotly';
+import { extractRelayoutYRange } from '../../core/plotly/plotlyEvents';
 import {
   ChartEmptyState,
   ChartShell,
@@ -25,8 +27,7 @@ import {
   type PhononFrequencyUnit,
 } from '../../schemas/phonon';
 import { warnInvalidSchema } from '../../schemas/validation';
-import { useEnergyRangeSync, type NumericRange } from '../../sync/EnergyRangeSyncProvider';
-import { extractRelayoutYRange } from '../electronic/electronicPlotBuilder';
+import { useEnergyRangeStableSync, type NumericRange } from '../../sync/EnergyRangeSyncProvider';
 import { buildPhononPlot } from './phononPlotBuilder';
 
 // @agent-extract-start:phonon-band-dos-chart-props
@@ -85,7 +86,7 @@ export function PhononBandDosChart({
   ref,
 }: PhononBandDosChartProps) {
   const viz = useMatsciViz({ locale, theme, texts, plotly });
-  const sync = useEnergyRangeSync();
+  const sync = useEnergyRangeStableSync();
   const hostRef = useRef<PlotlyHostHandle | null>(null);
   const [localUnit, setLocalUnit] = useState<PhononFrequencyUnit>(
     () => defaultUnit ?? dispersion?.unit ?? dos?.unit ?? 'THz',
@@ -94,11 +95,13 @@ export function PhononBandDosChart({
 
   useEffect(() => {
     if (dispersion)
-      warnInvalidSchema('PhononBandDosChart(dispersion)', validatePhononDispersionData(dispersion));
-    if (dos) warnInvalidSchema('PhononBandDosChart(dos)', validatePhononDosData(dos));
+      warnInvalidSchema('PhononBandDosChart(dispersion)', () =>
+        validatePhononDispersionData(dispersion),
+      );
+    if (dos) warnInvalidSchema('PhononBandDosChart(dos)', () => validatePhononDosData(dos));
   }, [dispersion, dos]);
 
-  const activeUnit = controlledUnit ?? localUnit;
+  const activeUnit = controlledUnit ?? sync?.frequencyUnit ?? localUnit;
   const activeYRange =
     controlledYRange !== undefined ? controlledYRange : (sync?.yRange ?? localYRange);
 
@@ -115,11 +118,19 @@ export function PhononBandDosChart({
 
   const handleUnitChange = useCallback(
     (nextUnit: PhononFrequencyUnit) => {
-      if (controlledUnit === undefined) setLocalUnit(nextUnit);
-      commitYRange(null);
+      if (controlledUnit === undefined) {
+        if (sync) {
+          sync.setFrequencyUnit(nextUnit);
+        } else {
+          setLocalUnit(nextUnit);
+          commitYRange(null);
+        }
+      } else {
+        commitYRange(null);
+      }
       onUnitChange?.(nextUnit);
     },
-    [commitYRange, controlledUnit, onUnitChange],
+    [commitYRange, controlledUnit, onUnitChange, sync],
   );
 
   const built = useMemo(
@@ -148,10 +159,7 @@ export function PhononBandDosChart({
   const setMergedRef = useCallback(
     (handle: PlotlyHostHandle | null) => {
       hostRef.current = handle;
-      if (typeof ref === 'function') ref(handle);
-      else if (ref && 'current' in ref) {
-        (ref as { current: PlotlyHostHandle | null }).current = handle;
-      }
+      assignRef(ref, handle);
     },
     [ref],
   );

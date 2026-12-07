@@ -7,8 +7,10 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { deriveMechanicalPolarFromStiffness2D } from '../../adapters';
+import { deriveMechanicalPolarFromStiffness2D } from '../../adapters/math';
+import { assignRef } from '../../core/domUtils';
 import { PlotlyHost, type PlotlyHostHandle } from '../../core/plotly';
+import { extractHoverPolarAngle } from '../../core/plotly/plotlyEvents';
 import { ChartEmptyState, ChartShell, type MatsciVizIcons } from '../../primitives';
 import { useMatsciViz } from '../../provider/MatsciVizProvider';
 import type { MatsciVizLocalOverrides } from '../../provider/types';
@@ -23,7 +25,10 @@ import {
   MechanicalAngleSyncProvider,
   useMechanicalAngleSync,
 } from '../../sync/MechanicalAngleSyncProvider';
-import { buildMechanicalPolarPlot, extractHoverPolarAngle } from './mechanicalPolarBuilder';
+import {
+  buildMechanicalAngleCursorTrace,
+  buildMechanicalPolarPlot,
+} from './mechanicalPolarBuilder';
 
 // @agent-extract-start:mechanical-chart-props
 export interface MechanicalPolarChartProps extends MatsciVizLocalOverrides {
@@ -88,7 +93,7 @@ export function MechanicalPolarChart({
 
   useEffect(() => {
     if (data) {
-      warnInvalidSchema('MechanicalPolarChart', validateMechanicalPolarSeries(data));
+      warnInvalidSchema('MechanicalPolarChart', () => validateMechanicalPolarSeries(data));
     }
   }, [data]);
 
@@ -98,7 +103,8 @@ export function MechanicalPolarChart({
       : (sync?.activeAngle ?? sync?.pinnedAngle ?? null);
 
   const curveColor = color ?? viz.theme.primary;
-  const built = useMemo(
+  // Memoize expensive normalization & signed-curve zero-crossing split independently of hovered angle
+  const baseBuilt = useMemo(
     () =>
       buildMechanicalPolarPlot({
         series: data,
@@ -107,10 +113,26 @@ export function MechanicalPolarChart({
         unit,
         theme: viz.theme,
         messages: viz.messages,
-        activeAngle: effectiveAngle,
+        activeAngle: null,
       }),
-    [data, symbol, curveColor, unit, viz.theme, viz.messages, effectiveAngle],
+    [data, symbol, curveColor, unit, viz.theme, viz.messages],
   );
+
+  const cursorOverlay = useMemo(() => {
+    if (!baseBuilt.normalized || typeof effectiveAngle !== 'number') return null;
+    return buildMechanicalAngleCursorTrace(
+      baseBuilt.normalized,
+      effectiveAngle,
+      curveColor,
+      viz.theme,
+    );
+  }, [baseBuilt.normalized, effectiveAngle, curveColor, viz.theme]);
+
+  const traces = useMemo(
+    () => (cursorOverlay ? [...baseBuilt.traces, cursorOverlay.trace] : baseBuilt.traces),
+    [baseBuilt.traces, cursorOverlay],
+  );
+  const activeValue = cursorOverlay?.value ?? null;
 
   const handleHover = useCallback(
     (event: Record<string, unknown>) => {
@@ -141,15 +163,12 @@ export function MechanicalPolarChart({
   const setMergedRef = useCallback(
     (handle: PlotlyHostHandle | null) => {
       hostRef.current = handle;
-      if (typeof ref === 'function') ref(handle);
-      else if (ref && 'current' in ref) {
-        (ref as { current: PlotlyHostHandle | null }).current = handle;
-      }
+      assignRef(ref, handle);
     },
     [ref],
   );
 
-  const stats = built.normalized?.stats ?? null;
+  const stats = baseBuilt.normalized?.stats ?? null;
   const resolvedUnit = unit ?? data?.unit ?? '';
   const unitSuffix = resolvedUnit ? ` ${resolvedUnit}` : '';
 
@@ -160,9 +179,9 @@ export function MechanicalPolarChart({
           ? `${viz.messages.mechanical.isotropic}: ${formatScalar(stats.max)}${unitSuffix}`
           : `${viz.messages.mechanical.minValue}: ${formatScalar(stats.min)}${unitSuffix} · ${viz.messages.mechanical.maxValue}: ${formatScalar(stats.max)}${unitSuffix}`}
       </span>
-      {effectiveAngle !== null && built.activeValue !== null ? (
+      {effectiveAngle !== null && activeValue !== null ? (
         <span style={{ fontFamily: viz.theme.monoFontFamily }}>
-          {`${viz.messages.mechanical.angleLabel} = ${Math.round(effectiveAngle)}° · ${symbol} = ${formatScalar(built.activeValue)}${unitSuffix}`}
+          {`${viz.messages.mechanical.angleLabel} = ${Math.round(effectiveAngle)}° · ${symbol} = ${formatScalar(activeValue)}${unitSuffix}`}
         </span>
       ) : null}
     </div>
@@ -208,9 +227,9 @@ export function MechanicalPolarChart({
       {stats ? (
         <PlotlyHost
           ref={setMergedRef}
-          data={built.traces}
-          layout={built.layout}
-          modules={built.modules}
+          data={traces}
+          layout={baseBuilt.layout}
+          modules={baseBuilt.modules}
           plotly={viz.plotly}
           onHover={handleHover}
           onUnhover={handleUnhover}
@@ -293,7 +312,7 @@ export function MechanicalPolarGroup({
 }: MechanicalPolarGroupProps) {
   useEffect(() => {
     if (data) {
-      warnInvalidSchema('MechanicalPolarGroup', validateMechanicalPolarData(data));
+      warnInvalidSchema('MechanicalPolarGroup', () => validateMechanicalPolarData(data));
     }
   }, [data]);
 

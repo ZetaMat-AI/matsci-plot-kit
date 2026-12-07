@@ -8,7 +8,10 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { assignRef } from '../../core/domUtils';
 import { PlotlyHost, type PlotlyHostHandle } from '../../core/plotly';
+import { extractHoverYValue, extractRelayoutYRange } from '../../core/plotly/plotlyEvents';
+import { usePlotlyHoverShape } from '../../core/plotly/usePlotlyHoverShape';
 import {
   ChartEmptyState,
   ChartShell,
@@ -20,10 +23,9 @@ import type { MatsciVizLocalOverrides } from '../../provider/types';
 import { validateBandStructureData, type BandStructureData } from '../../schemas/electronic';
 import { warnInvalidSchema } from '../../schemas/validation';
 import { useEnergyRangeSync, type NumericRange } from '../../sync/EnergyRangeSyncProvider';
+import { ElectronicBandLegendChips } from './ElectronicBandLegendChips';
 import {
   buildElectronicPlot,
-  extractHoverYValue,
-  extractRelayoutYRange,
   getElectronicBandLegendItems,
   type ElectronicBandChannelKey,
 } from './electronicPlotBuilder';
@@ -91,7 +93,7 @@ export function BandStructureChart({
 
   useEffect(() => {
     if (data) {
-      warnInvalidSchema('BandStructureChart', validateBandStructureData(data));
+      warnInvalidSchema('BandStructureChart', () => validateBandStructureData(data));
     }
   }, [data]);
 
@@ -128,7 +130,6 @@ export function BandStructureChart({
         theme: viz.theme,
         messages: viz.messages,
         yRange: activeYRange,
-        hoverEnergy: activeHoverEnergy,
         hiddenChannels,
         showBandEdgeMarkers,
         showFermiLine,
@@ -139,12 +140,19 @@ export function BandStructureChart({
       viz.theme,
       viz.messages,
       activeYRange,
-      activeHoverEnergy,
       hiddenChannels,
       showBandEdgeMarkers,
       showFermiLine,
       webglThreshold,
     ],
+  );
+
+  const hasData = Boolean(data && data.kDistances.length > 0 && data.series.length > 0);
+  usePlotlyHoverShape(
+    hostRef,
+    built.baseShapes,
+    { axis: 'y', value: activeHoverEnergy, color: viz.theme.accent },
+    hasData,
   );
 
   const legendItems = useMemo(
@@ -185,15 +193,11 @@ export function BandStructureChart({
   const setMergedRef = useCallback(
     (handle: PlotlyHostHandle | null) => {
       hostRef.current = handle;
-      if (typeof ref === 'function') ref(handle);
-      else if (ref && 'current' in ref) {
-        (ref as { current: PlotlyHostHandle | null }).current = handle;
-      }
+      assignRef(ref, handle);
     },
     [ref],
   );
 
-  const hasData = Boolean(data && data.kDistances.length > 0 && data.series.length > 0);
   const displayedRange = activeYRange ?? built.defaultYRange;
 
   return (
@@ -231,32 +235,12 @@ export function BandStructureChart({
       }
       headerExtra={
         <>
-          {hasData && legendItems.length > 1 ? (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
-              {legendItems.map((item) => {
-                const isHidden = hiddenChannels.has(item.key);
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    data-slot="legend-chip"
-                    data-active={isHidden ? 'false' : 'true'}
-                    aria-pressed={!isHidden}
-                    onClick={() => toggleChannel(item.key)}
-                  >
-                    <span
-                      aria-hidden="true"
-                      style={{
-                        width: 12,
-                        height: 0,
-                        borderTop: `2px ${item.dashed ? 'dashed' : 'solid'} ${item.color}`,
-                      }}
-                    />
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
+          {hasData ? (
+            <ElectronicBandLegendChips
+              items={legendItems}
+              hiddenChannels={hiddenChannels}
+              onToggle={toggleChannel}
+            />
           ) : null}
           {hasData && showControls && showEnergyRangeInput ? (
             <RangeNumberInput

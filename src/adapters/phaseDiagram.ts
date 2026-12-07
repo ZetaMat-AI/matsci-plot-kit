@@ -61,6 +61,58 @@ function extractFractions(record: UnknownRecord, elements: readonly string[]): n
   return elements.map(() => 0);
 }
 
+interface CommonPhasePointFields {
+  id: string;
+  materialId?: string;
+  formula: string;
+  formationEnergy: number;
+  energyAboveHull: number;
+  status: PhaseStabilityStatus;
+  spaceGroup?: string;
+  elementReference: boolean;
+  hullVertex: boolean;
+}
+
+function extractCommonPhasePointFields(
+  item: UnknownRecord,
+  thresholdEv: number,
+): CommonPhasePointFields | null {
+  const id =
+    typeof item.point_id === 'string' ? item.point_id : typeof item.id === 'string' ? item.id : '';
+  if (!id) return null;
+
+  const formationEnergy =
+    toFiniteNumber(item.formation_energy_per_atom) ?? toFiniteNumber(item.formationEnergy);
+  if (formationEnergy === null) return null;
+
+  const energyAboveHull =
+    toFiniteNumber(item.energy_above_hull) ?? toFiniteNumber(item.energyAboveHull) ?? 0;
+  const materialId =
+    typeof item.material_id === 'string' && item.material_id
+      ? item.material_id
+      : typeof item.materialId === 'string' && item.materialId
+        ? item.materialId
+        : undefined;
+  const formula =
+    typeof item.formula === 'string' && item.formula
+      ? item.formula
+      : typeof item.reference_element === 'string'
+        ? item.reference_element
+        : id;
+
+  return {
+    id,
+    materialId,
+    formula,
+    formationEnergy,
+    energyAboveHull: Math.max(0, energyAboveHull),
+    status: resolvePhaseStatus(item.status, item.stable, energyAboveHull, thresholdEv),
+    spaceGroup: typeof item.space_group === 'string' ? item.space_group : undefined,
+    elementReference: Boolean(item.element_reference ?? item.elementReference),
+    hullVertex: Boolean(item.hull_vertex ?? item.hullVertex),
+  };
+}
+
 /**
  * Adapts BOTH `ml2ddb-cloud` `MaterialHullPlotView` (`/materials/hull-analyses/{id}/plot`)
  * AND `PredictionHullView` / `PredictionHullPlotView` (`/materials/prediction/hulls/{id}/result`)
@@ -89,12 +141,11 @@ export function adaptPhaseDiagramPlot(raw: unknown): PhaseDiagramData | null {
   }
 
   const analysisRecord = isPlainRecord(plot.analysis) ? plot.analysis : null;
+  const rawThresholdMev = toFiniteNumber(plot.metastableThresholdMev);
   const thresholdEv =
     toFiniteNumber(plot.metastable_threshold_ev_per_atom) ??
     (analysisRecord ? toFiniteNumber(analysisRecord.metastable_threshold_ev_per_atom) : null) ??
-    (toFiniteNumber(plot.metastableThresholdMev) !== null
-      ? (toFiniteNumber(plot.metastableThresholdMev) as number) / 1000
-      : 0.05);
+    (rawThresholdMev !== null ? rawThresholdMev / 1000 : 0.05);
   const metastableThresholdMev = Number((thresholdEv * 1000).toFixed(3));
   const energyUnit =
     typeof plot.formation_energy_unit === 'string'
@@ -118,48 +169,18 @@ export function adaptPhaseDiagramPlot(raw: unknown): PhaseDiagramData | null {
     const points: BinaryPhasePoint[] = [];
     for (const item of rawPoints) {
       if (!isPlainRecord(item)) continue;
-      const id =
-        typeof item.point_id === 'string'
-          ? item.point_id
-          : typeof item.id === 'string'
-            ? item.id
-            : '';
-      if (!id) continue;
+      const common = extractCommonPhasePointFields(item, thresholdEv);
+      if (!common) continue;
       const compMap = isPlainRecord(item.composition) ? item.composition : null;
       const composition =
         toFiniteNumber(item.x_axis_atomic_fraction) ??
         toFiniteNumber(item.composition) ??
         (compMap ? toFiniteNumber(compMap[xAxisElement]) : null);
-      const formationEnergy =
-        toFiniteNumber(item.formation_energy_per_atom) ?? toFiniteNumber(item.formationEnergy);
-      const energyAboveHull =
-        toFiniteNumber(item.energy_above_hull) ?? toFiniteNumber(item.energyAboveHull) ?? 0;
-      if (composition === null || formationEnergy === null) continue;
-
-      const materialId =
-        typeof item.material_id === 'string' && item.material_id
-          ? item.material_id
-          : typeof item.materialId === 'string' && item.materialId
-            ? item.materialId
-            : undefined;
-      const formula =
-        typeof item.formula === 'string' && item.formula
-          ? item.formula
-          : typeof item.reference_element === 'string'
-            ? item.reference_element
-            : id;
+      if (composition === null) continue;
 
       points.push({
-        id,
-        materialId,
-        formula,
+        ...common,
         composition,
-        formationEnergy,
-        energyAboveHull: Math.max(0, energyAboveHull),
-        status: resolvePhaseStatus(item.status, item.stable, energyAboveHull, thresholdEv),
-        spaceGroup: typeof item.space_group === 'string' ? item.space_group : undefined,
-        elementReference: Boolean(item.element_reference ?? item.elementReference),
-        hullVertex: Boolean(item.hull_vertex ?? item.hullVertex),
       });
     }
 
@@ -225,44 +246,12 @@ export function adaptPhaseDiagramPlot(raw: unknown): PhaseDiagramData | null {
   const points: MulticomponentPhasePoint[] = [];
   for (const item of rawPoints) {
     if (!isPlainRecord(item)) continue;
-    const id =
-      typeof item.point_id === 'string'
-        ? item.point_id
-        : typeof item.id === 'string'
-          ? item.id
-          : '';
-    if (!id) continue;
-    const formationEnergy =
-      toFiniteNumber(item.formation_energy_per_atom) ?? toFiniteNumber(item.formationEnergy);
-    const energyAboveHull =
-      toFiniteNumber(item.energy_above_hull) ?? toFiniteNumber(item.energyAboveHull) ?? 0;
-    if (formationEnergy === null) continue;
-
-    const fractions = extractFractions(item, elements);
-    const materialId =
-      typeof item.material_id === 'string' && item.material_id
-        ? item.material_id
-        : typeof item.materialId === 'string' && item.materialId
-          ? item.materialId
-          : undefined;
-    const formula =
-      typeof item.formula === 'string' && item.formula
-        ? item.formula
-        : typeof item.reference_element === 'string'
-          ? item.reference_element
-          : id;
+    const common = extractCommonPhasePointFields(item, thresholdEv);
+    if (!common) continue;
 
     points.push({
-      id,
-      materialId,
-      formula,
-      fractions,
-      formationEnergy,
-      energyAboveHull: Math.max(0, energyAboveHull),
-      status: resolvePhaseStatus(item.status, item.stable, energyAboveHull, thresholdEv),
-      spaceGroup: typeof item.space_group === 'string' ? item.space_group : undefined,
-      elementReference: Boolean(item.element_reference ?? item.elementReference),
-      hullVertex: Boolean(item.hull_vertex ?? item.hullVertex),
+      ...common,
+      fractions: extractFractions(item, elements),
     });
   }
 

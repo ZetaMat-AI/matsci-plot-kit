@@ -4,6 +4,7 @@ import {
   type PlotlyTrace,
   type PlotlyTraceModule,
 } from '../../core/plotly';
+import { createHoverCrosshairShape } from '../../core/plotly/usePlotlyHoverShape';
 import type { MatsciVizMessages } from '../../i18n/types';
 import { EV_NM_CONVERSION_CONSTANT, type OpticalSpectrumData } from '../../schemas/optical';
 import type { NumericRange } from '../../sync/EnergyRangeSyncProvider';
@@ -31,11 +32,21 @@ export interface PreparedOpticalSeries {
   defaultXRange: NumericRange;
 }
 
+const preparedOpticalCache = new WeakMap<
+  OpticalSpectrumData,
+  Partial<Record<OpticalAxisUnit, PreparedOpticalSeries | null>>
+>();
+
 export function prepareOpticalPoints(
   data: OpticalSpectrumData | null | undefined,
   unit: OpticalAxisUnit,
 ): PreparedOpticalSeries | null {
   if (!data || data.points.length === 0) return null;
+
+  let byUnit = preparedOpticalCache.get(data);
+  if (byUnit && unit in byUnit) {
+    return byUnit[unit] ?? null;
+  }
 
   const projected: PreparedOpticalPoint[] = [];
   for (const pt of data.points) {
@@ -68,7 +79,14 @@ export function prepareOpticalPoints(
     });
   }
 
-  if (projected.length === 0) return null;
+  if (projected.length === 0) {
+    if (!byUnit) {
+      byUnit = {};
+      preparedOpticalCache.set(data, byUnit);
+    }
+    byUnit[unit] = null;
+    return null;
+  }
   projected.sort((a, b) => a.x - b.x);
 
   const minX = projected[0].x;
@@ -89,7 +107,13 @@ export function prepareOpticalPoints(
     }
   }
 
-  return { points: projected, fullXRange, defaultXRange };
+  const result: PreparedOpticalSeries = { points: projected, fullXRange, defaultXRange };
+  if (!byUnit) {
+    byUnit = {};
+    preparedOpticalCache.set(data, byUnit);
+  }
+  byUnit[unit] = result;
+  return result;
 }
 
 export function computeVisibleOpticalYRange(
@@ -131,8 +155,63 @@ export interface BuildOpticalPlotOptions {
 export interface BuiltOpticalPlot {
   traces: PlotlyTrace[];
   layout: PlotlyLayout;
+  baseShapes: Record<string, unknown>[];
   modules: PlotlyTraceModule[];
   prepared: PreparedOpticalSeries | null;
+}
+
+function buildOpticalCommonLayout(
+  unit: OpticalAxisUnit,
+  activeXRange: NumericRange,
+  yRange: NumericRange,
+  yAxisTitle: string,
+  shapes: Record<string, unknown>[],
+  theme: MatsciVizThemeTokens,
+  messages: MatsciVizMessages,
+): PlotlyLayout {
+  return {
+    ...themeToPlotlyBaseLayout(theme),
+    margin: { t: 34, r: 18, b: 48, l: 64 },
+    hovermode: 'x unified',
+    dragmode: 'zoom',
+    showlegend: true,
+    legend: {
+      orientation: 'h',
+      x: 0,
+      y: 1.03,
+      xanchor: 'left',
+      yanchor: 'bottom',
+      bgcolor: 'transparent',
+      borderwidth: 0,
+      font: { size: 12, color: theme.inkMuted },
+    },
+    xaxis: {
+      showline: true,
+      mirror: true,
+      linecolor: theme.axis,
+      gridcolor: theme.grid,
+      tickfont: { color: theme.inkMuted, size: 12 },
+      hoverformat: unit === 'nm' ? '.1f' : '.3f',
+      range: [activeXRange[0], activeXRange[1]],
+      title: {
+        text: unit === 'nm' ? messages.optical.wavelengthAxis : messages.optical.photonEnergyAxis,
+        font: { size: 13, color: theme.ink },
+      },
+    },
+    yaxis: {
+      showline: true,
+      mirror: true,
+      linecolor: theme.axis,
+      gridcolor: theme.grid,
+      tickfont: { color: theme.inkMuted, size: 12 },
+      range: [yRange[0], yRange[1]],
+      title: {
+        text: yAxisTitle,
+        font: { size: 13, color: theme.ink },
+      },
+    },
+    shapes,
+  };
 }
 
 export function buildOpticalAbsorptionPlot({
@@ -149,6 +228,7 @@ export function buildOpticalAbsorptionPlot({
     return {
       traces: [],
       layout: themeToPlotlyBaseLayout(theme),
+      baseShapes: [],
       modules: ['scatter'],
       prepared: null,
     };
@@ -160,7 +240,6 @@ export function buildOpticalAbsorptionPlot({
   const ysY = prepared.points.map((pt) => pt.absorbY);
   const useGl = shouldUseScatterGl(xs.length * 2, webglThreshold);
   const traceType = useGl ? 'scattergl' : 'scatter';
-  const unitSuffix = unit === 'nm' ? ' nm' : ' eV';
 
   const traces: PlotlyTrace[] = [
     {
@@ -193,70 +272,24 @@ export function buildOpticalAbsorptionPlot({
     ? `${messages.optical.absorptionAxis} (${data.absorptionUnit})`
     : messages.optical.absorptionAxis;
 
-  const shapes: Array<Record<string, unknown>> = [];
-  if (typeof hoverX === 'number' && Number.isFinite(hoverX)) {
-    shapes.push({
-      type: 'line',
-      xref: 'x',
-      yref: 'paper',
-      x0: hoverX,
-      x1: hoverX,
-      y0: 0,
-      y1: 1,
-      line: { color: theme.accent, width: 1.25, dash: 'dot' },
-      layer: 'above',
-    });
-  }
-
-  const layout: PlotlyLayout = {
-    ...themeToPlotlyBaseLayout(theme),
-    margin: { t: 34, r: 18, b: 48, l: 64 },
-    hovermode: 'x unified',
-    dragmode: 'zoom',
-    showlegend: true,
-    legend: {
-      orientation: 'h',
-      x: 0,
-      y: 1.03,
-      xanchor: 'left',
-      yanchor: 'bottom',
-      bgcolor: 'transparent',
-      borderwidth: 0,
-      font: { size: 12, color: theme.inkMuted },
-    },
-    xaxis: {
-      showline: true,
-      mirror: true,
-      linecolor: theme.axis,
-      gridcolor: theme.grid,
-      tickfont: { color: theme.inkMuted, size: 12 },
-      ticksuffix: unit === 'nm' ? '' : undefined,
-      hoverformat: unit === 'nm' ? '.1f' : '.3f',
-      range: [activeXRange[0], activeXRange[1]],
-      title: {
-        text: unit === 'nm' ? messages.optical.wavelengthAxis : messages.optical.photonEnergyAxis,
-        font: { size: 13, color: theme.ink },
-      },
-    },
-    yaxis: {
-      showline: true,
-      mirror: true,
-      linecolor: theme.axis,
-      gridcolor: theme.grid,
-      tickfont: { color: theme.inkMuted, size: 12 },
-      range: [yRange[0], yRange[1]],
-      title: {
-        text: yAxisTitle,
-        font: { size: 13, color: theme.ink },
-      },
-    },
-    shapes,
-    meta: { unitSuffix },
-  };
+  const baseShapes: Record<string, unknown>[] = [];
+  const shapes =
+    typeof hoverX === 'number' && Number.isFinite(hoverX)
+      ? [createHoverCrosshairShape('x', hoverX, theme.accent, 1.25)]
+      : baseShapes;
 
   return {
     traces,
-    layout,
+    layout: buildOpticalCommonLayout(
+      unit,
+      activeXRange,
+      yRange,
+      yAxisTitle,
+      shapes,
+      theme,
+      messages,
+    ),
+    baseShapes,
     modules: useGl ? ['scatter', 'scattergl'] : ['scatter'],
     prepared,
   };
@@ -276,6 +309,7 @@ export function buildOpticalAnisotropyPlot({
     return {
       traces: [],
       layout: themeToPlotlyBaseLayout(theme),
+      baseShapes: [],
       modules: ['scatter'],
       prepared: null,
     };
@@ -305,7 +339,7 @@ export function buildOpticalAnisotropyPlot({
     pt.anisotropyRatio,
   ]);
 
-  const shapes: Array<Record<string, unknown>> = [
+  const baseShapes: Record<string, unknown>[] = [
     {
       type: 'line',
       xref: 'paper',
@@ -319,104 +353,26 @@ export function buildOpticalAnisotropyPlot({
       layer: 'below',
     },
   ];
-
-  if (typeof hoverX === 'number' && Number.isFinite(hoverX)) {
-    shapes.push({
-      type: 'line',
-      xref: 'x',
-      yref: 'paper',
-      x0: hoverX,
-      x1: hoverX,
-      y0: 0,
-      y1: 1,
-      line: { color: theme.accent, width: 1.25, dash: 'dot' },
-      layer: 'above',
-    });
-  }
-
-  const layout: PlotlyLayout = {
-    ...themeToPlotlyBaseLayout(theme),
-    margin: { t: 34, r: 18, b: 48, l: 64 },
-    hovermode: 'x unified',
-    dragmode: 'zoom',
-    showlegend: true,
-    legend: {
-      orientation: 'h',
-      x: 0,
-      y: 1.03,
-      xanchor: 'left',
-      yanchor: 'bottom',
-      bgcolor: 'transparent',
-      borderwidth: 0,
-      font: { size: 12, color: theme.inkMuted },
-    },
-    xaxis: {
-      showline: true,
-      mirror: true,
-      linecolor: theme.axis,
-      gridcolor: theme.grid,
-      tickfont: { color: theme.inkMuted, size: 12 },
-      hoverformat: unit === 'nm' ? '.1f' : '.3f',
-      range: [activeXRange[0], activeXRange[1]],
-      title: {
-        text: unit === 'nm' ? messages.optical.wavelengthAxis : messages.optical.photonEnergyAxis,
-        font: { size: 13, color: theme.ink },
-      },
-    },
-    yaxis: {
-      showline: true,
-      mirror: true,
-      linecolor: theme.axis,
-      gridcolor: theme.grid,
-      tickfont: { color: theme.inkMuted, size: 12 },
-      range: [yRange[0], yRange[1]],
-      title: {
-        text: messages.optical.anisotropyAxis,
-        font: { size: 13, color: theme.ink },
-      },
-    },
-    shapes,
-  };
+  const shapes =
+    typeof hoverX === 'number' && Number.isFinite(hoverX)
+      ? [...baseShapes, createHoverCrosshairShape('x', hoverX, theme.accent, 1.25)]
+      : baseShapes;
 
   return {
     traces,
-    layout,
+    layout: buildOpticalCommonLayout(
+      unit,
+      activeXRange,
+      yRange,
+      messages.optical.anisotropyAxis,
+      shapes,
+      theme,
+      messages,
+    ),
+    baseShapes,
     modules: useGl ? ['scatter', 'scattergl'] : ['scatter'],
     prepared,
   };
 }
 
-export function extractRelayoutXRange(
-  event: Readonly<Record<string, unknown>>,
-): NumericRange | 'reset' | null {
-  if (event['xaxis.autorange'] === true) return 'reset';
-  const nested = event.xaxis;
-  if (nested && typeof nested === 'object' && 'range' in nested) {
-    const range = (nested as { range?: unknown }).range;
-    if (Array.isArray(range) && range.length >= 2) {
-      const min = Number(range[0]);
-      const max = Number(range[1]);
-      if (Number.isFinite(min) && Number.isFinite(max) && min < max) {
-        return [min, max];
-      }
-    }
-  }
-  const r0 = event['xaxis.range[0]'];
-  const r1 = event['xaxis.range[1]'];
-  if (r0 !== undefined && r1 !== undefined) {
-    const min = Number(r0);
-    const max = Number(r1);
-    if (Number.isFinite(min) && Number.isFinite(max) && min < max) {
-      return [min, max];
-    }
-  }
-  return null;
-}
-
-export function extractHoverXValue(event: Readonly<Record<string, unknown>>): number | null {
-  const points = event.points;
-  if (!Array.isArray(points) || points.length === 0) return null;
-  const first = points[0] as { x?: unknown } | undefined;
-  const value = typeof first?.x === 'number' ? first.x : Number(first?.x);
-  return Number.isFinite(value) ? value : null;
-}
+export { extractHoverXValue, extractRelayoutXRange } from '../../core/plotly/plotlyEvents';

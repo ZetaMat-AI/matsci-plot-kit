@@ -157,11 +157,7 @@ export function adaptPhononDos(
   if (series.length === 0) return null;
 
   const unit =
-    options.unit ??
-    detectPhononUnit(
-      unwrapped.frequency_unit ?? inner.frequency_unit,
-      inner.frequency_thz ? 'THz' : 'THz',
-    );
+    options.unit ?? detectPhononUnit(unwrapped.frequency_unit ?? inner.frequency_unit, 'THz');
 
   return {
     frequencies,

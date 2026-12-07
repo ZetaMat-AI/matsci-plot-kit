@@ -6,6 +6,8 @@ import {
   type PlotlyTrace,
   type PlotlyTraceModule,
 } from '../../core/plotly';
+import { computeP98Extent } from '../../core/plotly/plotlyEvents';
+import { createHoverCrosshairShape } from '../../core/plotly/usePlotlyHoverShape';
 import type { MatsciVizMessages } from '../../i18n/types';
 import type { BandSeries, BandStructureData, DensityOfStatesData } from '../../schemas/electronic';
 import type { NumericRange } from '../../sync/EnergyRangeSyncProvider';
@@ -158,10 +160,7 @@ export function computeVisibleDosXRange(
   }
 
   if (absValues.length === 0) return [0, 1];
-  absValues.sort((a, b) => a - b);
-  const p98Index = Math.min(absValues.length - 1, Math.floor(absValues.length * 0.98));
-  const peak = Math.max(absValues[p98Index], absValues[absValues.length - 1] * 0.65, 0.1);
-  const extent = Number((peak * 1.08).toFixed(4));
+  const extent = computeP98Extent(absValues);
   return hasNegative ? [-extent, extent] : [0, extent];
 }
 
@@ -183,6 +182,7 @@ export interface BuildElectronicPlotOptions {
 export interface BuiltElectronicPlot {
   traces: PlotlyTrace[];
   layout: PlotlyLayout;
+  baseShapes: Record<string, unknown>[];
   modules: PlotlyTraceModule[];
   defaultYRange: NumericRange;
 }
@@ -333,10 +333,10 @@ export function buildElectronicPlot({
   const ticks = band?.highSymmetryTicks ?? [];
   const dosXRange = hasDos ? computeVisibleDosXRange(dos, activeYRange) : [0, 1];
 
-  const shapes: Array<Record<string, unknown>> = [];
+  const baseShapes: Array<Record<string, unknown>> = [];
   if (hasBand) {
     for (const tick of ticks) {
-      shapes.push({
+      baseShapes.push({
         type: 'line',
         xref: 'x',
         yref: 'paper',
@@ -351,7 +351,7 @@ export function buildElectronicPlot({
     }
   }
   if (showFermiLine) {
-    shapes.push({
+    baseShapes.push({
       type: 'line',
       xref: 'paper',
       yref: 'y',
@@ -363,7 +363,7 @@ export function buildElectronicPlot({
       layer: 'below',
     });
     if (hasBoth) {
-      shapes.push({
+      baseShapes.push({
         type: 'line',
         xref: 'paper',
         yref: 'y2',
@@ -376,19 +376,10 @@ export function buildElectronicPlot({
       });
     }
   }
-  if (typeof hoverEnergy === 'number' && Number.isFinite(hoverEnergy)) {
-    shapes.push({
-      type: 'line',
-      xref: 'paper',
-      yref: 'y',
-      x0: 0,
-      x1: 1,
-      y0: hoverEnergy,
-      y1: hoverEnergy,
-      line: { color: theme.accent, width: 1.2, dash: 'dot' },
-      layer: 'above',
-    });
-  }
+  const shapes =
+    typeof hoverEnergy === 'number' && Number.isFinite(hoverEnergy)
+      ? [...baseShapes, createHoverCrosshairShape('y', hoverEnergy, theme.accent, 1.2)]
+      : baseShapes;
 
   const baseAxis = {
     showline: true,
@@ -488,49 +479,13 @@ export function buildElectronicPlot({
   return {
     traces,
     layout,
+    baseShapes,
     modules: usesWebGL ? ['scatter', 'scattergl'] : ['scatter'],
     defaultYRange,
   };
 }
 
-export function extractRelayoutYRange(
-  event: Readonly<Record<string, unknown>>,
-): NumericRange | 'reset' | null {
-  if (event['yaxis.autorange'] === true || event['yaxis2.autorange'] === true) {
-    return 'reset';
-  }
-  for (const axis of ['yaxis', 'yaxis2'] as const) {
-    const nested = event[axis];
-    if (nested && typeof nested === 'object' && 'range' in nested) {
-      const range = (nested as { range?: unknown }).range;
-      if (Array.isArray(range) && range.length >= 2) {
-        const min = Number(range[0]);
-        const max = Number(range[1]);
-        if (Number.isFinite(min) && Number.isFinite(max) && min < max) {
-          return [min, max];
-        }
-      }
-    }
-    const r0 = event[`${axis}.range[0]`];
-    const r1 = event[`${axis}.range[1]`];
-    if (r0 !== undefined && r1 !== undefined) {
-      const min = Number(r0);
-      const max = Number(r1);
-      if (Number.isFinite(min) && Number.isFinite(max) && min < max) {
-        return [min, max];
-      }
-    }
-  }
-  return null;
-}
-
-export function extractHoverYValue(event: Readonly<Record<string, unknown>>): number | null {
-  const points = event.points;
-  if (!Array.isArray(points) || points.length === 0) return null;
-  const first = points[0] as { y?: unknown } | undefined;
-  const value = typeof first?.y === 'number' ? first.y : Number(first?.y);
-  return Number.isFinite(value) ? value : null;
-}
+export { extractHoverYValue, extractRelayoutYRange } from '../../core/plotly/plotlyEvents';
 
 function getChannelStyle(
   channel: ElectronicBandChannelKey,

@@ -8,7 +8,10 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { assignRef } from '../../core/domUtils';
 import { PlotlyHost, type PlotlyHostHandle } from '../../core/plotly';
+import { extractHoverYValue, extractRelayoutYRange } from '../../core/plotly/plotlyEvents';
+import { usePlotlyHoverShape } from '../../core/plotly/usePlotlyHoverShape';
 import {
   ChartEmptyState,
   ChartShell,
@@ -24,7 +27,6 @@ import {
 } from '../../schemas/phonon';
 import { warnInvalidSchema } from '../../schemas/validation';
 import { useEnergyRangeSync, type NumericRange } from '../../sync/EnergyRangeSyncProvider';
-import { extractHoverYValue, extractRelayoutYRange } from '../electronic/electronicPlotBuilder';
 import { buildPhononPlot } from './phononPlotBuilder';
 
 // @agent-extract-start:phonon-band-chart-props
@@ -91,7 +93,7 @@ export function PhononBandChart({
 
   useEffect(() => {
     if (data) {
-      warnInvalidSchema('PhononBandChart', validatePhononDispersionData(data));
+      warnInvalidSchema('PhononBandChart', () => validatePhononDispersionData(data));
     }
   }, [data]);
 
@@ -114,10 +116,15 @@ export function PhononBandChart({
   const handleUnitChange = useCallback(
     (nextUnit: PhononFrequencyUnit) => {
       if (controlledUnit === undefined) {
-        if (sync) sync.setFrequencyUnit(nextUnit);
-        else setLocalUnit(nextUnit);
+        if (sync) {
+          sync.setFrequencyUnit(nextUnit);
+        } else {
+          setLocalUnit(nextUnit);
+          commitYRange(null);
+        }
+      } else {
+        commitYRange(null);
       }
-      commitYRange(null);
       onUnitChange?.(nextUnit);
     },
     [commitYRange, controlledUnit, onUnitChange, sync],
@@ -139,10 +146,17 @@ export function PhononBandChart({
         theme: viz.theme,
         messages: viz.messages,
         yRange: activeYRange,
-        hoverFrequency: activeHover,
         webglThreshold,
       }),
-    [data, activeUnit, viz.theme, viz.messages, activeYRange, activeHover, webglThreshold],
+    [data, activeUnit, viz.theme, viz.messages, activeYRange, webglThreshold],
+  );
+
+  const hasData = Boolean(data && data.qDistances.length > 0 && data.branches.length > 0);
+  usePlotlyHoverShape(
+    hostRef,
+    built.baseShapes,
+    { axis: 'y', value: activeHover, color: viz.theme.accent },
+    hasData,
   );
 
   const handleRelayout = useCallback(
@@ -162,18 +176,17 @@ export function PhononBandChart({
     [commitHover],
   );
 
+  const handleUnhover = useCallback(() => {
+    commitHover(null);
+  }, [commitHover]);
+
   const setMergedRef = useCallback(
     (handle: PlotlyHostHandle | null) => {
       hostRef.current = handle;
-      if (typeof ref === 'function') ref(handle);
-      else if (ref && 'current' in ref) {
-        (ref as { current: PlotlyHostHandle | null }).current = handle;
-      }
+      assignRef(ref, handle);
     },
     [ref],
   );
-
-  const hasData = Boolean(data && data.qDistances.length > 0 && data.branches.length > 0);
 
   return (
     <ChartShell
@@ -236,7 +249,7 @@ export function PhononBandChart({
           onRelayout={handleRelayout}
           onDoubleClick={() => commitYRange(null)}
           onHover={sync || onHoverFrequencyChange ? handleHover : undefined}
-          onUnhover={sync || onHoverFrequencyChange ? () => commitHover(null) : undefined}
+          onUnhover={sync || onHoverFrequencyChange ? handleUnhover : undefined}
         />
       ) : (
         <ChartEmptyState />

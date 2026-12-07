@@ -8,7 +8,10 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { assignRef } from '../../core/domUtils';
 import { PlotlyHost, type PlotlyHostHandle } from '../../core/plotly';
+import { extractHoverXValue, extractRelayoutXRange } from '../../core/plotly/plotlyEvents';
+import { usePlotlyHoverShape } from '../../core/plotly/usePlotlyHoverShape';
 import {
   ChartEmptyState,
   ChartShell,
@@ -24,14 +27,13 @@ import { warnInvalidSchema } from '../../schemas/validation';
 import type { NumericRange } from '../../sync/EnergyRangeSyncProvider';
 import {
   OpticalSyncProvider,
+  useOpticalStableSync,
   useOpticalSync,
   type OpticalAxisUnit,
 } from '../../sync/OpticalSyncProvider';
 import {
   buildOpticalAbsorptionPlot,
   buildOpticalAnisotropyPlot,
-  extractHoverXValue,
-  extractRelayoutXRange,
   prepareOpticalPoints,
 } from './opticalPlotBuilder';
 
@@ -61,14 +63,6 @@ export interface OpticalSingleChartProps extends MatsciVizLocalOverrides {
   ref?: Ref<PlotlyHostHandle>;
 }
 // @agent-extract-end:optical-chart-props
-
-function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
-  if (typeof ref === 'function') {
-    ref(value);
-  } else if (ref && 'current' in ref) {
-    (ref as { current: T | null }).current = value;
-  }
-}
 
 function useOpticalSingleChartState(
   props: OpticalSingleChartProps,
@@ -101,7 +95,7 @@ function useOpticalSingleChartState(
     if (data) {
       warnInvalidSchema(
         variant === 'absorption' ? 'AbsorptionSpectrumChart' : 'OpticalAnisotropyChart',
-        validateOpticalSpectrumData(data),
+        () => validateOpticalSpectrumData(data),
       );
     }
   }, [data, variant]);
@@ -153,7 +147,6 @@ function useOpticalSingleChartState(
             theme: viz.theme,
             messages: viz.messages,
             xRange: activeXRange,
-            hoverX: activeHoverX,
             webglThreshold,
           })
         : buildOpticalAnisotropyPlot({
@@ -162,19 +155,17 @@ function useOpticalSingleChartState(
             theme: viz.theme,
             messages: viz.messages,
             xRange: activeXRange,
-            hoverX: activeHoverX,
             webglThreshold,
           }),
-    [
-      variant,
-      data,
-      activeUnit,
-      viz.theme,
-      viz.messages,
-      activeXRange,
-      activeHoverX,
-      webglThreshold,
-    ],
+    [variant, data, activeUnit, viz.theme, viz.messages, activeXRange, webglThreshold],
+  );
+
+  const hasData = Boolean(built.prepared && built.traces.length > 0);
+  usePlotlyHoverShape(
+    hostRef,
+    built.baseShapes,
+    { axis: 'x', value: activeHoverX, color: viz.theme.accent, width: 1.25 },
+    hasData,
   );
 
   const handleRelayout = useCallback(
@@ -194,6 +185,10 @@ function useOpticalSingleChartState(
     [commitHoverX],
   );
 
+  const handleUnhover = useCallback(() => {
+    commitHoverX(null);
+  }, [commitHoverX]);
+
   const setMergedRef = useCallback(
     (handle: PlotlyHostHandle | null) => {
       hostRef.current = handle;
@@ -207,13 +202,14 @@ function useOpticalSingleChartState(
     sync,
     hostRef,
     built,
+    hasData,
     activeUnit,
     activeXRange,
     commitUnit,
     commitRange,
-    commitHoverX,
     handleRelayout,
     handleHover,
+    handleUnhover,
     setMergedRef,
   };
 }
@@ -245,19 +241,9 @@ function OpticalSingleChartView({
   } = props;
 
   const state = useOpticalSingleChartState(props, variant);
-  const {
-    viz,
-    sync,
-    hostRef,
-    built,
-    activeUnit,
-    activeXRange,
-    commitUnit,
-    commitRange,
-    commitHoverX,
-  } = state;
+  const { viz, sync, hostRef, built, hasData, activeUnit, activeXRange, commitUnit, commitRange } =
+    state;
   const prepared = built.prepared;
-  const hasData = Boolean(prepared && built.traces.length > 0);
   const displayedRange = activeXRange ?? prepared?.defaultXRange ?? [0, 10];
   const isFullRange = Boolean(
     prepared &&
@@ -353,7 +339,7 @@ function OpticalSingleChartView({
           onRelayout={state.handleRelayout}
           onDoubleClick={() => commitRange(null)}
           onHover={sync || onHoverXChange ? state.handleHover : undefined}
-          onUnhover={sync || onHoverXChange ? () => commitHoverX(null) : undefined}
+          onUnhover={sync || onHoverXChange ? state.handleUnhover : undefined}
         />
       ) : (
         <ChartEmptyState />
@@ -396,7 +382,7 @@ function OpticalGroupToolbar({
   texts?: OpticalSpectrumGroupProps['texts'];
 }) {
   const viz = useMatsciViz({ locale, theme, texts });
-  const sync = useOpticalSync();
+  const sync = useOpticalStableSync();
   const unit = sync?.xUnit ?? 'ev';
   const prepared = useMemo(() => prepareOpticalPoints(data, unit), [data, unit]);
   if (!sync || !prepared) return null;
@@ -469,7 +455,7 @@ export function OpticalSpectrumGroup({
   const viz = useMatsciViz({ locale, theme, texts, plotly });
   useEffect(() => {
     if (data) {
-      warnInvalidSchema('OpticalSpectrumGroup', validateOpticalSpectrumData(data));
+      warnInvalidSchema('OpticalSpectrumGroup', () => validateOpticalSpectrumData(data));
     }
   }, [data]);
 

@@ -1,7 +1,7 @@
 import type { PlotlyLayout, PlotlyTrace, PlotlyTraceModule } from '../../core/plotly';
 import type { MatsciVizMessages } from '../../i18n/types';
 import type { MechanicalPolarPoint, MechanicalPolarSeries } from '../../schemas/mechanical';
-import { themeToPlotlyBaseLayout } from '../../theme/resolveTheme';
+import { hexToRgba, themeToPlotlyBaseLayout } from '../../theme/resolveTheme';
 import type { MatsciVizThemeTokens } from '../../theme/types';
 
 export interface MechanicalPolarStats {
@@ -168,14 +168,36 @@ export function splitSignedPolarCurves(
   return { posR, posTheta, posSigned, negR, negTheta, negSigned };
 }
 
-function hexToRgba(hex: string, alpha: number): string {
-  const match = /^#([0-9a-fA-F]{6})$/.exec(hex.trim());
-  if (!match) return `rgba(31, 59, 92, ${alpha})`;
-  const int = Number.parseInt(match[1], 16);
-  const r = (int >> 16) & 255;
-  const g = (int >> 8) & 255;
-  const b = int & 255;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+export function buildMechanicalAngleCursorTrace(
+  normalized: NormalizedMechanicalPolar,
+  activeAngle: number,
+  color: string,
+  theme: MatsciVizThemeTokens,
+): { trace: PlotlyTrace; value: number } | null {
+  if (!Number.isFinite(activeAngle)) return null;
+  const value = interpolatePolarValueAtAngle(normalized, activeAngle);
+  if (value === null) return null;
+  const displayAngle = ((activeAngle % 360) + 360) % 360;
+  const absVal = Math.abs(value);
+  const markerColor = value < 0 ? theme.auxeticNegative : color;
+  return {
+    value,
+    trace: {
+      type: 'scatterpolar',
+      mode: 'lines+markers',
+      name: '',
+      r: [0, absVal],
+      theta: [displayAngle, displayAngle],
+      line: { color: theme.accent, width: 1.5, dash: 'dot' },
+      marker: {
+        size: [0, 8],
+        color: [theme.accent, markerColor],
+        line: { color: theme.surface, width: 2 },
+      },
+      hoverinfo: 'skip',
+      showlegend: false,
+    },
+  };
 }
 
 export interface BuildMechanicalPolarPlotOptions {
@@ -269,26 +291,10 @@ export function buildMechanicalPolarPlot({
 
   let activeValue: number | null = null;
   if (typeof activeAngle === 'number' && Number.isFinite(activeAngle)) {
-    activeValue = interpolatePolarValueAtAngle(normalized, activeAngle);
-    if (activeValue !== null) {
-      const displayAngle = ((activeAngle % 360) + 360) % 360;
-      const absVal = Math.abs(activeValue);
-      const markerColor = activeValue < 0 ? theme.auxeticNegative : color;
-      traces.push({
-        type: 'scatterpolar',
-        mode: 'lines+markers',
-        name: '',
-        r: [0, absVal],
-        theta: [displayAngle, displayAngle],
-        line: { color: theme.accent, width: 1.5, dash: 'dot' },
-        marker: {
-          size: [0, 8],
-          color: [theme.accent, markerColor],
-          line: { color: theme.surface, width: 2 },
-        },
-        hoverinfo: 'skip',
-        showlegend: false,
-      });
+    const cursor = buildMechanicalAngleCursorTrace(normalized, activeAngle, color, theme);
+    if (cursor) {
+      activeValue = cursor.value;
+      traces.push(cursor.trace);
     }
   }
 
@@ -341,10 +347,4 @@ export function buildMechanicalPolarPlot({
   };
 }
 
-export function extractHoverPolarAngle(event: Readonly<Record<string, unknown>>): number | null {
-  const points = event.points;
-  if (!Array.isArray(points) || points.length === 0) return null;
-  const first = points[0] as { theta?: unknown } | undefined;
-  const theta = typeof first?.theta === 'number' ? first.theta : Number(first?.theta);
-  return Number.isFinite(theta) ? ((theta % 360) + 360) % 360 : null;
-}
+export { extractHoverPolarAngle } from '../../core/plotly/plotlyEvents';

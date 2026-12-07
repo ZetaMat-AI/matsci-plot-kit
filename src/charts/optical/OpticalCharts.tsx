@@ -1,0 +1,506 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import { PlotlyHost, type PlotlyHostHandle } from '../../core/plotly';
+import {
+  ChartEmptyState,
+  ChartShell,
+  RangeNumberInput,
+  SegmentedControl,
+  ToolbarButton,
+  type MatsciVizIcons,
+} from '../../primitives';
+import { useMatsciViz } from '../../provider/MatsciVizProvider';
+import type { MatsciVizLocalOverrides } from '../../provider/types';
+import { validateOpticalSpectrumData, type OpticalSpectrumData } from '../../schemas/optical';
+import { warnInvalidSchema } from '../../schemas/validation';
+import type { NumericRange } from '../../sync/EnergyRangeSyncProvider';
+import {
+  OpticalSyncProvider,
+  useOpticalSync,
+  type OpticalAxisUnit,
+} from '../../sync/OpticalSyncProvider';
+import {
+  buildOpticalAbsorptionPlot,
+  buildOpticalAnisotropyPlot,
+  extractHoverXValue,
+  extractRelayoutXRange,
+  prepareOpticalPoints,
+} from './opticalPlotBuilder';
+
+// @agent-extract-start:optical-chart-props
+export interface OpticalSingleChartProps extends MatsciVizLocalOverrides {
+  data: OpticalSpectrumData | null | undefined;
+  title?: ReactNode;
+  subtitle?: ReactNode;
+  height?: number | string;
+  bare?: boolean;
+  showControls?: boolean;
+  showAxisControls?: boolean;
+  /** Controlled horizontal axis unit ('ev' | 'nm'). Syncs automatically with OpticalSyncProvider. */
+  xUnit?: OpticalAxisUnit;
+  defaultXUnit?: OpticalAxisUnit;
+  onXUnitChange?: (unit: OpticalAxisUnit) => void;
+  xRange?: NumericRange | null;
+  onXRangeChange?: (range: NumericRange | null) => void;
+  hoverX?: number | null;
+  onHoverXChange?: (value: number | null) => void;
+  webglThreshold?: number;
+  toolbarSlot?: ReactNode;
+  headerExtra?: ReactNode;
+  icons?: Partial<MatsciVizIcons>;
+  className?: string;
+  style?: CSSProperties;
+  ref?: Ref<PlotlyHostHandle>;
+}
+// @agent-extract-end:optical-chart-props
+
+function useOpticalSingleChartState(
+  props: OpticalSingleChartProps,
+  variant: 'absorption' | 'anisotropy',
+) {
+  const {
+    data,
+    xUnit: controlledUnit,
+    defaultXUnit = 'ev',
+    onXUnitChange,
+    xRange: controlledRange,
+    onXRangeChange,
+    hoverX: controlledHover,
+    onHoverXChange,
+    webglThreshold,
+    locale,
+    theme,
+    texts,
+    plotly,
+    ref,
+  } = props;
+
+  const viz = useMatsciViz({ locale, theme, texts, plotly });
+  const sync = useOpticalSync();
+  const hostRef = useRef<PlotlyHostHandle | null>(null);
+  const [localUnit, setLocalUnit] = useState<OpticalAxisUnit>(defaultXUnit);
+  const [localRange, setLocalRange] = useState<NumericRange | null>(null);
+
+  useEffect(() => {
+    if (data) {
+      warnInvalidSchema(
+        variant === 'absorption' ? 'AbsorptionSpectrumChart' : 'OpticalAnisotropyChart',
+        validateOpticalSpectrumData(data),
+      );
+    }
+  }, [data, variant]);
+
+  const activeUnit = controlledUnit ?? sync?.xUnit ?? localUnit;
+  const activeXRange =
+    controlledRange !== undefined ? controlledRange : (sync?.xRange ?? localRange);
+  const activeHoverX = controlledHover !== undefined ? controlledHover : (sync?.hoverX ?? null);
+
+  const commitUnit = useCallback(
+    (next: OpticalAxisUnit) => {
+      if (controlledUnit === undefined) {
+        if (sync) sync.setXUnit(next);
+        else {
+          setLocalUnit(next);
+          setLocalRange(null);
+        }
+      }
+      onXUnitChange?.(next);
+    },
+    [controlledUnit, onXUnitChange, sync],
+  );
+
+  const commitRange = useCallback(
+    (next: NumericRange | null) => {
+      if (controlledRange === undefined) {
+        if (sync) sync.setXRange(next);
+        else setLocalRange(next);
+      }
+      onXRangeChange?.(next);
+    },
+    [controlledRange, onXRangeChange, sync],
+  );
+
+  const commitHoverX = useCallback(
+    (next: number | null) => {
+      if (controlledHover === undefined) sync?.setHoverX(next);
+      onHoverXChange?.(next);
+    },
+    [controlledHover, onHoverXChange, sync],
+  );
+
+  const built = useMemo(
+    () =>
+      variant === 'absorption'
+        ? buildOpticalAbsorptionPlot({
+            data,
+            unit: activeUnit,
+            theme: viz.theme,
+            messages: viz.messages,
+            xRange: activeXRange,
+            hoverX: activeHoverX,
+            webglThreshold,
+          })
+        : buildOpticalAnisotropyPlot({
+            data,
+            unit: activeUnit,
+            theme: viz.theme,
+            messages: viz.messages,
+            xRange: activeXRange,
+            hoverX: activeHoverX,
+            webglThreshold,
+          }),
+    [
+      variant,
+      data,
+      activeUnit,
+      viz.theme,
+      viz.messages,
+      activeXRange,
+      activeHoverX,
+      webglThreshold,
+    ],
+  );
+
+  const handleRelayout = useCallback(
+    (event: Record<string, unknown>) => {
+      const parsed = extractRelayoutXRange(event);
+      if (parsed === 'reset') commitRange(null);
+      else if (parsed) commitRange(parsed);
+    },
+    [commitRange],
+  );
+
+  const handleHover = useCallback(
+    (event: Record<string, unknown>) => {
+      const x = extractHoverXValue(event);
+      if (x !== null) commitHoverX(x);
+    },
+    [commitHoverX],
+  );
+
+  const setMergedRef = useCallback(
+    (handle: PlotlyHostHandle | null) => {
+      hostRef.current = handle;
+      if (typeof ref === 'function') ref(handle);
+      else if (ref && 'current' in ref) {
+        (ref as { current: PlotlyHostHandle | null }).current = handle;
+      }
+    },
+    [ref],
+  );
+
+  return {
+    viz,
+    sync,
+    hostRef,
+    built,
+    activeUnit,
+    activeXRange,
+    commitUnit,
+    commitRange,
+    commitHoverX,
+    handleRelayout,
+    handleHover,
+    setMergedRef,
+  };
+}
+
+function OpticalSingleChartView({
+  props,
+  variant,
+}: {
+  props: OpticalSingleChartProps;
+  variant: 'absorption' | 'anisotropy';
+}) {
+  const {
+    title,
+    subtitle,
+    height = 360,
+    bare = false,
+    showControls = true,
+    showAxisControls = true,
+    toolbarSlot,
+    headerExtra,
+    icons,
+    locale,
+    theme,
+    texts,
+    plotly,
+    className,
+    style,
+    onHoverXChange,
+  } = props;
+
+  const state = useOpticalSingleChartState(props, variant);
+  const {
+    viz,
+    sync,
+    hostRef,
+    built,
+    activeUnit,
+    activeXRange,
+    commitUnit,
+    commitRange,
+    commitHoverX,
+  } = state;
+  const prepared = built.prepared;
+  const hasData = Boolean(prepared && built.traces.length > 0);
+  const displayedRange = activeXRange ?? prepared?.defaultXRange ?? [0, 10];
+  const isFullRange = Boolean(
+    prepared &&
+    Math.abs(displayedRange[0] - prepared.fullXRange[0]) < 1e-3 &&
+    Math.abs(displayedRange[1] - prepared.fullXRange[1]) < 1e-3,
+  );
+
+  const defaultTitle =
+    variant === 'absorption'
+      ? viz.messages.optical.absorptionTitle
+      : viz.messages.optical.anisotropyTitle;
+  const exportBase = variant === 'absorption' ? 'optical-absorption' : 'optical-anisotropy';
+
+  return (
+    <ChartShell
+      title={title ?? (bare ? undefined : defaultTitle)}
+      subtitle={subtitle}
+      bare={bare}
+      height={height}
+      showControls={showControls}
+      toolbarSlot={toolbarSlot}
+      icons={icons}
+      locale={locale}
+      theme={theme}
+      texts={texts}
+      plotly={plotly}
+      className={className}
+      style={style}
+      onResetView={
+        hasData
+          ? () => {
+              commitRange(null);
+              void hostRef.current?.resetZoom();
+            }
+          : undefined
+      }
+      onExportPng={
+        hasData
+          ? () => void hostRef.current?.exportPng({ filename: `${exportBase}.png` })
+          : undefined
+      }
+      onExportSvg={
+        hasData
+          ? () => void hostRef.current?.exportSvg({ filename: `${exportBase}.svg` })
+          : undefined
+      }
+      headerExtra={
+        <>
+          {hasData && showControls && showAxisControls ? (
+            <>
+              <SegmentedControl<OpticalAxisUnit>
+                ariaLabel={viz.messages.optical.horizontalAxis}
+                value={activeUnit}
+                onChange={commitUnit}
+                options={[
+                  { value: 'ev', label: 'eV' },
+                  { value: 'nm', label: 'nm' },
+                ]}
+              />
+              <RangeNumberInput
+                label={
+                  activeUnit === 'nm'
+                    ? viz.messages.optical.wavelengthRange
+                    : viz.messages.optical.energyRange
+                }
+                value={displayedRange}
+                onCommit={commitRange}
+                step={activeUnit === 'nm' ? 50 : 0.5}
+                minPlaceholder={viz.messages.common.min}
+                maxPlaceholder={viz.messages.common.max}
+              />
+              {prepared ? (
+                <ToolbarButton
+                  onClick={() => commitRange(isFullRange ? null : prepared.fullXRange)}
+                >
+                  {isFullRange ? viz.messages.common.defaultRange : viz.messages.common.fullRange}
+                </ToolbarButton>
+              ) : null}
+            </>
+          ) : null}
+          {headerExtra}
+        </>
+      }
+      footer={hasData && !bare ? <span>{viz.messages.common.zoomHint}</span> : undefined}
+    >
+      {hasData ? (
+        <PlotlyHost
+          ref={state.setMergedRef}
+          data={built.traces}
+          layout={built.layout}
+          modules={built.modules}
+          plotly={viz.plotly}
+          onRelayout={state.handleRelayout}
+          onDoubleClick={() => commitRange(null)}
+          onHover={sync || onHoverXChange ? state.handleHover : undefined}
+          onUnhover={sync || onHoverXChange ? () => commitHoverX(null) : undefined}
+        />
+      ) : (
+        <ChartEmptyState />
+      )}
+    </ChartShell>
+  );
+}
+
+export function AbsorptionSpectrumChart(props: OpticalSingleChartProps) {
+  return <OpticalSingleChartView props={props} variant="absorption" />;
+}
+
+export function OpticalAnisotropyChart(props: OpticalSingleChartProps) {
+  return <OpticalSingleChartView props={props} variant="anisotropy" />;
+}
+
+export interface OpticalSpectrumGroupProps extends MatsciVizLocalOverrides {
+  data: OpticalSpectrumData | null | undefined;
+  height?: number | string;
+  bare?: boolean;
+  showControls?: boolean;
+  defaultXUnit?: OpticalAxisUnit;
+  xUnit?: OpticalAxisUnit;
+  onXUnitChange?: (unit: OpticalAxisUnit) => void;
+  className?: string;
+  style?: CSSProperties;
+}
+
+function OpticalGroupToolbar({
+  data,
+  locale,
+  theme,
+  texts,
+}: {
+  data: OpticalSpectrumData;
+  locale?: OpticalSpectrumGroupProps['locale'];
+  theme?: OpticalSpectrumGroupProps['theme'];
+  texts?: OpticalSpectrumGroupProps['texts'];
+}) {
+  const viz = useMatsciViz({ locale, theme, texts });
+  const sync = useOpticalSync();
+  const unit = sync?.xUnit ?? 'ev';
+  const prepared = useMemo(() => prepareOpticalPoints(data, unit), [data, unit]);
+  if (!sync || !prepared) return null;
+
+  const displayedRange = sync.xRange ?? prepared.defaultXRange;
+  const isFullRange =
+    Math.abs(displayedRange[0] - prepared.fullXRange[0]) < 1e-3 &&
+    Math.abs(displayedRange[1] - prepared.fullXRange[1]) < 1e-3;
+
+  return (
+    <div
+      className="mvk-root"
+      data-slot="optical-group-toolbar"
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 10,
+      }}
+    >
+      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <SegmentedControl<OpticalAxisUnit>
+          ariaLabel={viz.messages.optical.horizontalAxis}
+          value={unit}
+          onChange={sync.setXUnit}
+          options={[
+            { value: 'ev', label: 'eV' },
+            { value: 'nm', label: 'nm' },
+          ]}
+        />
+        <RangeNumberInput
+          label={
+            unit === 'nm' ? viz.messages.optical.wavelengthRange : viz.messages.optical.energyRange
+          }
+          value={displayedRange}
+          onCommit={sync.setXRange}
+          step={unit === 'nm' ? 50 : 0.5}
+          minPlaceholder={viz.messages.common.min}
+          maxPlaceholder={viz.messages.common.max}
+        />
+        <ToolbarButton onClick={() => sync.setXRange(isFullRange ? null : prepared.fullXRange)}>
+          {isFullRange ? viz.messages.common.defaultRange : viz.messages.common.fullRange}
+        </ToolbarButton>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Linked 2-panel Linear Optical composite synchronizing `eV <-> nm` units, X-axis box zoom
+ * (with automatic visible Y-axis rescaling on both plots), and vertical hover crosshair.
+ */
+export function OpticalSpectrumGroup({
+  data,
+  height = 350,
+  bare = false,
+  showControls = true,
+  defaultXUnit = 'ev',
+  xUnit,
+  onXUnitChange,
+  locale,
+  theme,
+  texts,
+  plotly,
+  className,
+  style,
+}: OpticalSpectrumGroupProps) {
+  useEffect(() => {
+    if (data) {
+      warnInvalidSchema('OpticalSpectrumGroup', validateOpticalSpectrumData(data));
+    }
+  }, [data]);
+
+  if (!data || data.points.length === 0) {
+    return <ChartEmptyState className={className} />;
+  }
+
+  const shared = {
+    data,
+    height,
+    bare,
+    showControls,
+    showAxisControls: false,
+    locale,
+    theme,
+    texts,
+    plotly,
+  };
+
+  return (
+    <OpticalSyncProvider defaultXUnit={defaultXUnit} xUnit={xUnit} onXUnitChange={onXUnitChange}>
+      <div
+        className={className}
+        data-slot="optical-spectrum-group"
+        style={{ display: 'grid', gap: 14, width: '100%', ...style }}
+      >
+        {showControls ? (
+          <OpticalGroupToolbar data={data} locale={locale} theme={theme} texts={texts} />
+        ) : null}
+        <div
+          style={{
+            display: 'grid',
+            gap: 16,
+            gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))',
+          }}
+        >
+          <AbsorptionSpectrumChart {...shared} />
+          <OpticalAnisotropyChart {...shared} />
+        </div>
+      </div>
+    </OpticalSyncProvider>
+  );
+}

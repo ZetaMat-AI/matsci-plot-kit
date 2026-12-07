@@ -8,3 +8,4 @@ export type {
 export { OpticalSyncProvider, useOpticalSync } from './sync/OpticalSyncProvider';
 export { PlotlyHost } from './core/plotly';
 export type { PlotlyHostHandle, PlotlyHostProps } from './core/plotly';
+export * from './charts/optical';

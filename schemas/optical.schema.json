@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zetamat-ai.github.io/matsci-viz-kit/schemas/optical.schema.json",
+  "title": "MatSci Viz Kit — Linear Optical Absorption & Anisotropy Schema",
+  "type": "object",
+  "required": [
+    "points"
+  ],
+  "properties": {
+    "points": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/OpticalSpectrumPoint"
+      }
+    },
+    "absorptionUnit": {
+      "type": "string"
+    },
+    "energyUnit": {
+      "const": "eV"
+    },
+    "wavelengthUnit": {
+      "const": "nm"
+    }
+  },
+  "$defs": {
+    "OpticalSpectrumPoint": {
+      "type": "object",
+      "required": [
+        "energyEv",
+        "absorbX",
+        "absorbY"
+      ],
+      "properties": {
+        "energyEv": {
+          "type": "number"
+        },
+        "wavelengthNm": {
+          "type": "number"
+        },
+        "absorbX": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "absorbY": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "anisotropyRatio": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

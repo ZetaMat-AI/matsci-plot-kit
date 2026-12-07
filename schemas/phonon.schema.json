@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zetamat-ai.github.io/matsci-viz-kit/schemas/phonon.schema.json",
+  "title": "MatSci Viz Kit — Phonon Dispersion & DOS Schema",
+  "type": "object",
+  "properties": {
+    "dispersion": {
+      "$ref": "#/$defs/PhononDispersionData"
+    },
+    "dos": {
+      "$ref": "#/$defs/PhononDosData"
+    }
+  },
+  "$defs": {
+    "HighSymmetryTick": {
+      "type": "object",
+      "required": [
+        "position",
+        "label"
+      ],
+      "properties": {
+        "position": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "PhononFrequencyUnit": {
+      "type": "string",
+      "enum": [
+        "THz",
+        "cm-1"
+      ]
+    },
+    "PhononBranchSeries": {
+      "type": "object",
+      "required": [
+        "id",
+        "values"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "label": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        }
+      }
+    },
+    "PhononDispersionData": {
+      "type": "object",
+      "required": [
+        "qDistances",
+        "branches",
+        "unit"
+      ],
+      "properties": {
+        "qDistances": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number"
+          }
+        },
+        "branches": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/PhononBranchSeries"
+          }
+        },
+        "highSymmetryTicks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HighSymmetryTick"
+          }
+        },
+        "breakIndices": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "unit": {
+          "$ref": "#/$defs/PhononFrequencyUnit"
+        }
+      }
+    },
+    "PhononDosSeries": {
+      "type": "object",
+      "required": [
+        "id",
+        "values"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "isTotal": {
+          "type": "boolean"
+        },
+        "color": {
+          "type": "string"
+        },
+        "fillColor": {
+          "type": "string"
+        }
+      }
+    },
+    "PhononDosData": {
+      "type": "object",
+      "required": [
+        "frequencies",
+        "series",
+        "unit"
+      ],
+      "properties": {
+        "frequencies": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number"
+          }
+        },
+        "series": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/PhononDosSeries"
+          }
+        },
+        "unit": {
+          "$ref": "#/$defs/PhononFrequencyUnit"
+        },
+        "densityUnit": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

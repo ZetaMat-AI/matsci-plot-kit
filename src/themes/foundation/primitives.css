@@ -148,6 +148,7 @@
 :where(.mvk-root [data-slot='segmented']) {
   display: inline-flex;
   align-items: center;
+  margin: 0;
   padding: 2px;
   border-radius: var(--mvk-radius-sm);
   border: 1px solid var(--mvk-border);

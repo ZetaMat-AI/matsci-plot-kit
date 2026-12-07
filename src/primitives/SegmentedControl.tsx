@@ -22,7 +22,7 @@ export function SegmentedControl<T extends string>({
   className,
 }: SegmentedControlProps<T>) {
   return (
-    <div role="group" aria-label={ariaLabel} data-slot="segmented" className={clsx(className)}>
+    <fieldset aria-label={ariaLabel} data-slot="segmented" className={clsx(className)}>
       {options.map((option) => {
         const isActive = option.value === value;
         return (
@@ -43,6 +43,6 @@ export function SegmentedControl<T extends string>({
           </button>
         );
       })}
-    </div>
+    </fieldset>
   );
 }

@@ -1,0 +1,300 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zetamat-ai.github.io/matsci-viz-kit/schemas/phase-diagram.schema.json",
+  "title": "MatSci Viz Kit — Binary, Ternary & Quaternary Phase Diagram Schema",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/BinaryPhaseDiagramData"
+    },
+    {
+      "$ref": "#/$defs/TernaryPhaseDiagramData"
+    },
+    {
+      "$ref": "#/$defs/QuaternaryPhaseDiagramData"
+    }
+  ],
+  "$defs": {
+    "PhaseStabilityStatus": {
+      "type": "string",
+      "enum": [
+        "stable",
+        "metastable",
+        "other"
+      ]
+    },
+    "BinaryPhasePoint": {
+      "type": "object",
+      "required": [
+        "id",
+        "formula",
+        "composition",
+        "formationEnergy",
+        "energyAboveHull",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "materialId": {
+          "type": "string"
+        },
+        "formula": {
+          "type": "string"
+        },
+        "composition": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "formationEnergy": {
+          "type": "number"
+        },
+        "energyAboveHull": {
+          "type": "number",
+          "minimum": 0
+        },
+        "status": {
+          "$ref": "#/$defs/PhaseStabilityStatus"
+        },
+        "spaceGroup": {
+          "type": "string"
+        },
+        "elementReference": {
+          "type": "boolean"
+        },
+        "hullVertex": {
+          "type": "boolean"
+        }
+      }
+    },
+    "BinaryHullSegment": {
+      "type": "object",
+      "required": [
+        "startPointId",
+        "startX",
+        "startEnergy",
+        "endPointId",
+        "endX",
+        "endEnergy"
+      ],
+      "properties": {
+        "startPointId": {
+          "type": "string"
+        },
+        "startX": {
+          "type": "number"
+        },
+        "startEnergy": {
+          "type": "number"
+        },
+        "endPointId": {
+          "type": "string"
+        },
+        "endX": {
+          "type": "number"
+        },
+        "endEnergy": {
+          "type": "number"
+        }
+      }
+    },
+    "BinaryPhaseDiagramData": {
+      "type": "object",
+      "required": [
+        "dimension",
+        "elements",
+        "points"
+      ],
+      "properties": {
+        "dimension": {
+          "const": 2
+        },
+        "elements": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "string"
+          }
+        },
+        "xAxisElement": {
+          "type": "string"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BinaryPhasePoint"
+          }
+        },
+        "hullSegments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BinaryHullSegment"
+          }
+        },
+        "metastableThresholdMev": {
+          "type": "number",
+          "minimum": 0
+        },
+        "energyUnit": {
+          "type": "string"
+        }
+      }
+    },
+    "MulticomponentPhasePoint": {
+      "type": "object",
+      "required": [
+        "id",
+        "formula",
+        "fractions",
+        "formationEnergy",
+        "energyAboveHull",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "materialId": {
+          "type": "string"
+        },
+        "formula": {
+          "type": "string"
+        },
+        "fractions": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 4,
+          "items": {
+            "type": "number"
+          }
+        },
+        "formationEnergy": {
+          "type": "number"
+        },
+        "energyAboveHull": {
+          "type": "number",
+          "minimum": 0
+        },
+        "status": {
+          "$ref": "#/$defs/PhaseStabilityStatus"
+        },
+        "spaceGroup": {
+          "type": "string"
+        },
+        "elementReference": {
+          "type": "boolean"
+        },
+        "hullVertex": {
+          "type": "boolean"
+        }
+      }
+    },
+    "PhaseHullFacet": {
+      "type": "object",
+      "required": [
+        "pointIds"
+      ],
+      "properties": {
+        "pointIds": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "TernaryPhaseDiagramData": {
+      "type": "object",
+      "required": [
+        "dimension",
+        "elements",
+        "points",
+        "hullFacets"
+      ],
+      "properties": {
+        "dimension": {
+          "const": 3
+        },
+        "elements": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "string"
+          }
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MulticomponentPhasePoint"
+          }
+        },
+        "hullFacets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PhaseHullFacet"
+          }
+        },
+        "metastableThresholdMev": {
+          "type": "number",
+          "minimum": 0
+        },
+        "energyUnit": {
+          "type": "string"
+        }
+      }
+    },
+    "QuaternaryPhaseDiagramData": {
+      "type": "object",
+      "required": [
+        "dimension",
+        "elements",
+        "points",
+        "hullCells"
+      ],
+      "properties": {
+        "dimension": {
+          "const": 4
+        },
+        "elements": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "string"
+          }
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MulticomponentPhasePoint"
+          }
+        },
+        "hullCells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PhaseHullFacet"
+          }
+        },
+        "boundaryFacets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PhaseHullFacet"
+          }
+        },
+        "metastableThresholdMev": {
+          "type": "number",
+          "minimum": 0
+        },
+        "energyUnit": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

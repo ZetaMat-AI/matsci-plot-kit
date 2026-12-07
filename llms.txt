@@ -1,0 +1,66 @@
+# @zetamat-ai/matsci-viz-kit
+
+> High-performance React 19 scientific visualization toolkit for materials science built on Plotly.js and Three.js (v0.1.0, MIT License). Covers electronic band/DOS, phonon dispersion/DOS, mechanical 2D polar anisotropy, linear optical absorption & anisotropy, and binary/ternary/quaternary phase diagrams with built-in en/zh-CN i18n, light/dark themes, and canonical JSON Schemas.
+
+## Install
+
+```bash
+pnpm add @zetamat-ai/matsci-viz-kit
+# Install only the rendering peer(s) you use:
+pnpm add plotly.js
+pnpm add three
+```
+
+Peer dependencies: `react >=19 <20`, `react-dom >=19 <20`, optional `plotly.js >=2.20.0 <5.0.0`, optional `three >=0.152.0 <0.195.0`.
+
+## Subpath Exports
+
+- `@zetamat-ai/matsci-viz-kit`: Full package root export
+- `@zetamat-ai/matsci-viz-kit/core`: Framework-agnostic schemas, theme tokens, i18n, Plotly loader, and `ThreeSceneEngine`
+- `@zetamat-ai/matsci-viz-kit/plotly`: React 19 native `PlotlyHost` (no `react-plotly.js`, no Three.js)
+- `@zetamat-ai/matsci-viz-kit/three`: React 19 native `ThreeHost` and `ThreeSceneEngine` (no Plotly)
+- `@zetamat-ai/matsci-viz-kit/schemas`: Canonical TypeScript types, runtime validators, and JSON Schema builders
+- `@zetamat-ai/matsci-viz-kit/electronic`: Electronic Band Structure & DOS schemas, sync context, and Plotly host
+- `@zetamat-ai/matsci-viz-kit/phonon`: Phonon Dispersion & DOS schemas, sync context, and Plotly host
+- `@zetamat-ai/matsci-viz-kit/mechanical`: Mechanical 2D Polar schemas, angle sync context, and Plotly host
+- `@zetamat-ai/matsci-viz-kit/optical`: Linear Optical Absorption & Anisotropy schemas, sync context, and Plotly host
+- `@zetamat-ai/matsci-viz-kit/phase-diagram`: Unified Binary, Ternary (2D/3D), and Quaternary (3D) Phase Diagram entry
+- `@zetamat-ai/matsci-viz-kit/phase-diagram/2d`: Binary 2D & Ternary 2D Phase Diagrams (Plotly only, zero Three.js)
+- `@zetamat-ai/matsci-viz-kit/phase-diagram/3d`: Ternary 3D & Quaternary 3D Phase Diagrams (Three.js only, zero Plotly)
+- `@zetamat-ai/matsci-viz-kit/adapters`: Pure conversion utilities (`deriveMechanicalPolarFromStiffness2D`, `computeBinaryLowerConvexHull`, `energyEvToWavelengthNm`)
+- `@zetamat-ai/matsci-viz-kit/style.css`: Scoped zero-specificity stylesheet (`:where(.mvk-theme, .mvk-root)`)
+- `@zetamat-ai/matsci-viz-kit/llms.txt`: This concise LLM guide
+- `@zetamat-ai/matsci-viz-kit/SKILL.md`: Consumer AI-agent integration skill
+- `@zetamat-ai/matsci-viz-kit/schemas/all.schema.json`: Combined JSON Schema Draft 2020-12 catalog
+
+## Minimal Provider Example
+
+```tsx
+import { MatsciVizProvider } from '@zetamat-ai/matsci-viz-kit';
+import '@zetamat-ai/matsci-viz-kit/style.css';
+
+export function App({ children }: { children: React.ReactNode }) {
+  return (
+    <MatsciVizProvider locale="zh-CN" theme="dark">
+      {children}
+    </MatsciVizProvider>
+  );
+}
+```
+
+## AI Agent & Machine-Readable Resources
+
+- [Full LLM Context (llms-full.txt)](https://zetamat-ai.github.io/matsci-viz-kit/llms-full.txt): Complete TypeScript interfaces, canonical data schemas, theming, i18n, and README in a single file
+- [Combined Data Schema (all.schema.json)](https://zetamat-ai.github.io/matsci-viz-kit/schemas/all.schema.json): JSON Schema Draft 2020-12 catalog for all chart domains
+- [Electronic Schema](https://zetamat-ai.github.io/matsci-viz-kit/schemas/electronic.schema.json)
+- [Phonon Schema](https://zetamat-ai.github.io/matsci-viz-kit/schemas/phonon.schema.json)
+- [Mechanical Schema](https://zetamat-ai.github.io/matsci-viz-kit/schemas/mechanical.schema.json)
+- [Optical Schema](https://zetamat-ai.github.io/matsci-viz-kit/schemas/optical.schema.json)
+- [Phase Diagram Schema](https://zetamat-ai.github.io/matsci-viz-kit/schemas/phase-diagram.schema.json)
+- [Release Feed (rss.xml)](https://zetamat-ai.github.io/matsci-viz-kit/rss.xml)
+
+## Links
+
+- [GitHub Repository](https://github.com/ZetaMat-AI/matsci-viz-kit)
+- [npm Package](https://www.npmjs.com/package/@zetamat-ai/matsci-viz-kit)
+- [Companion Package: @zetamat-ai/matsci-crystal-viewer-kit](https://github.com/ZetaMat-AI/matsci-crystal-viewer-kit)

@@ -15,7 +15,7 @@
     "isolatedModules": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    "types": ["vite/client", "vite-plus/test/globals", "@testing-library/jest-dom", "node"]
+    "types": ["vite/client", "vite-plus/test/globals", "@testing-library/jest-dom/vitest", "node"]
   },
   "include": ["src", ".storybook"],
   "references": [{ "path": "./tsconfig.node.json" }]

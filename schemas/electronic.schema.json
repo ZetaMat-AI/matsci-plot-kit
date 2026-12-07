@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zetamat-ai.github.io/matsci-viz-kit/schemas/electronic.schema.json",
+  "title": "MatSci Viz Kit — Electronic Band Structure & DOS Schema",
+  "type": "object",
+  "properties": {
+    "band": {
+      "$ref": "#/$defs/BandStructureData"
+    },
+    "dos": {
+      "$ref": "#/$defs/DensityOfStatesData"
+    }
+  },
+  "$defs": {
+    "HighSymmetryTick": {
+      "type": "object",
+      "required": [
+        "position",
+        "label"
+      ],
+      "properties": {
+        "position": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "BandSeries": {
+      "type": "object",
+      "required": [
+        "id",
+        "values"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "spin": {
+          "enum": [
+            "up",
+            "down",
+            null
+          ]
+        },
+        "socGroup": {
+          "enum": [
+            "bandA",
+            "bandB",
+            null
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        }
+      }
+    },
+    "BandEdgeMarker": {
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "kind"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "kind": {
+          "enum": [
+            "vbm",
+            "cbm",
+            "custom"
+          ]
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "BandStructureData": {
+      "type": "object",
+      "required": [
+        "kDistances",
+        "series"
+      ],
+      "properties": {
+        "kDistances": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number"
+          }
+        },
+        "series": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/BandSeries"
+          }
+        },
+        "highSymmetryTicks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HighSymmetryTick"
+          }
+        },
+        "breakIndices": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "markers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BandEdgeMarker"
+          }
+        },
+        "fermiEnergy": {
+          "type": "number"
+        },
+        "bandGap": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "spinPolarized": {
+          "type": "boolean"
+        },
+        "socSplit": {
+          "type": "boolean"
+        },
+        "energyUnit": {
+          "const": "eV"
+        }
+      }
+    },
+    "DosSeries": {
+      "type": "object",
+      "required": [
+        "id",
+        "values"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "spin": {
+          "enum": [
+            "up",
+            "down",
+            null
+          ]
+        },
+        "isTotal": {
+          "type": "boolean"
+        },
+        "color": {
+          "type": "string"
+        },
+        "fillColor": {
+          "type": "string"
+        }
+      }
+    },
+    "DensityOfStatesData": {
+      "type": "object",
+      "required": [
+        "energies",
+        "series"
+      ],
+      "properties": {
+        "energies": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number"
+          }
+        },
+        "series": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/DosSeries"
+          }
+        },
+        "fermiEnergy": {
+          "type": "number"
+        },
+        "spinPolarized": {
+          "type": "boolean"
+        },
+        "energyUnit": {
+          "const": "eV"
+        },
+        "densityUnit": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

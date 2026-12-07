@@ -1,0 +1,277 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const cwd = process.cwd();
+const pkg = JSON.parse(fs.readFileSync(path.join(cwd, 'package.json'), 'utf8'));
+const readmeEn = fs.existsSync(path.join(cwd, 'README.md'))
+  ? fs.readFileSync(path.join(cwd, 'README.md'), 'utf8')
+  : '';
+const changelog = fs.existsSync(path.join(cwd, 'CHANGELOG.md'))
+  ? fs.readFileSync(path.join(cwd, 'CHANGELOG.md'), 'utf8')
+  : '';
+
+const SITE_BASE = 'https://zetamat-ai.github.io/matsci-viz-kit';
+const REPO_URL = 'https://github.com/ZetaMat-AI/matsci-viz-kit';
+const NPM_URL = `https://www.npmjs.com/package/${pkg.name}`;
+
+const args = process.argv.slice(2);
+const syncRoot = args.includes('--sync-root');
+const outIndex = args.indexOf('--out');
+const outDir = outIndex !== -1 && args[outIndex + 1] ? path.resolve(cwd, args[outIndex + 1]) : null;
+
+const distSchemasPath = path.join(cwd, 'dist', 'schemas.js');
+if (!fs.existsSync(distSchemasPath)) {
+  throw new Error(
+    `Missing built schema module at ${distSchemasPath}. Run "vp pack" before generating agent assets.`,
+  );
+}
+
+const { buildAllJsonSchemas } = await import(pathToFileURL(distSchemasPath).href);
+const { domains, bundle } = buildAllJsonSchemas(`${SITE_BASE}/schemas`);
+
+const llmsTxt = buildLlmsTxt();
+const llmsFullTxt = buildLlmsFullTxt();
+const rssXml = buildRssXml();
+
+if (syncRoot || !outDir) {
+  const rootSchemasDir = path.join(cwd, 'schemas');
+  fs.mkdirSync(rootSchemasDir, { recursive: true });
+  fs.writeFileSync(path.join(cwd, 'llms.txt'), llmsTxt, 'utf8');
+  for (const [domain, schema] of Object.entries(domains)) {
+    fs.writeFileSync(
+      path.join(rootSchemasDir, `${domain}.schema.json`),
+      `${JSON.stringify(schema, null, 2)}\n`,
+      'utf8',
+    );
+  }
+  fs.writeFileSync(
+    path.join(rootSchemasDir, 'all.schema.json'),
+    `${JSON.stringify(bundle, null, 2)}\n`,
+    'utf8',
+  );
+  console.log('Generated root agent assets: llms.txt, schemas/*.schema.json');
+}
+
+if (outDir) {
+  const siteSchemasDir = path.join(outDir, 'schemas');
+  fs.mkdirSync(siteSchemasDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'llms.txt'), llmsTxt, 'utf8');
+  fs.writeFileSync(path.join(outDir, 'llms-full.txt'), llmsFullTxt, 'utf8');
+  fs.writeFileSync(path.join(outDir, 'rss.xml'), rssXml, 'utf8');
+  for (const [domain, schema] of Object.entries(domains)) {
+    fs.writeFileSync(
+      path.join(siteSchemasDir, `${domain}.schema.json`),
+      `${JSON.stringify(schema, null, 2)}\n`,
+      'utf8',
+    );
+  }
+  fs.writeFileSync(
+    path.join(siteSchemasDir, 'all.schema.json'),
+    `${JSON.stringify(bundle, null, 2)}\n`,
+    'utf8',
+  );
+  console.log(
+    `Generated site agent assets in ${path.relative(cwd, outDir)}: llms.txt, llms-full.txt, rss.xml, schemas/*.schema.json`,
+  );
+}
+
+function extractMarkedBlock(relPath, markerId) {
+  const absPath = path.join(cwd, relPath);
+  if (!fs.existsSync(absPath)) {
+    throw new Error(`Missing source file for agent extract "${markerId}": ${relPath}`);
+  }
+  const source = fs.readFileSync(absPath, 'utf8');
+  const startToken = `// @agent-extract-start:${markerId}`;
+  const endToken = `// @agent-extract-end:${markerId}`;
+  const startIdx = source.indexOf(startToken);
+  const endIdx = source.indexOf(endToken);
+  if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) {
+    throw new Error(`Missing or malformed markers for "${markerId}" in ${relPath}`);
+  }
+  return source.slice(startIdx + startToken.length, endIdx).trim();
+}
+
+function buildLlmsTxt() {
+  return `# ${pkg.name}
+
+> High-performance React 19 scientific visualization toolkit for materials science built on Plotly.js and Three.js (v${pkg.version}, MIT License). Covers electronic band/DOS, phonon dispersion/DOS, mechanical 2D polar anisotropy, linear optical absorption & anisotropy, and binary/ternary/quaternary phase diagrams with built-in en/zh-CN i18n, light/dark themes, and canonical JSON Schemas.
+
+## Install
+
+\`\`\`bash
+pnpm add ${pkg.name}
+# Install only the rendering peer(s) you use:
+pnpm add plotly.js
+pnpm add three
+\`\`\`
+
+Peer dependencies: \`react >=19 <20\`, \`react-dom >=19 <20\`, optional \`plotly.js >=2.20.0 <5.0.0\`, optional \`three >=0.152.0 <0.195.0\`.
+
+## Subpath Exports
+
+- \`${pkg.name}\`: Full package root export
+- \`${pkg.name}/core\`: Framework-agnostic schemas, theme tokens, i18n, Plotly loader, and \`ThreeSceneEngine\`
+- \`${pkg.name}/plotly\`: React 19 native \`PlotlyHost\` (no \`react-plotly.js\`, no Three.js)
+- \`${pkg.name}/three\`: React 19 native \`ThreeHost\` and \`ThreeSceneEngine\` (no Plotly)
+- \`${pkg.name}/schemas\`: Canonical TypeScript types, runtime validators, and JSON Schema builders
+- \`${pkg.name}/electronic\`: Electronic Band Structure & DOS schemas, sync context, and Plotly host
+- \`${pkg.name}/phonon\`: Phonon Dispersion & DOS schemas, sync context, and Plotly host
+- \`${pkg.name}/mechanical\`: Mechanical 2D Polar schemas, angle sync context, and Plotly host
+- \`${pkg.name}/optical\`: Linear Optical Absorption & Anisotropy schemas, sync context, and Plotly host
+- \`${pkg.name}/phase-diagram\`: Unified Binary, Ternary (2D/3D), and Quaternary (3D) Phase Diagram entry
+- \`${pkg.name}/phase-diagram/2d\`: Binary 2D & Ternary 2D Phase Diagrams (Plotly only, zero Three.js)
+- \`${pkg.name}/phase-diagram/3d\`: Ternary 3D & Quaternary 3D Phase Diagrams (Three.js only, zero Plotly)
+- \`${pkg.name}/adapters\`: Pure conversion utilities (\`deriveMechanicalPolarFromStiffness2D\`, \`computeBinaryLowerConvexHull\`, \`energyEvToWavelengthNm\`)
+- \`${pkg.name}/style.css\`: Scoped zero-specificity stylesheet (\`:where(.mvk-theme, .mvk-root)\`)
+- \`${pkg.name}/llms.txt\`: This concise LLM guide
+- \`${pkg.name}/SKILL.md\`: Consumer AI-agent integration skill
+- \`${pkg.name}/schemas/all.schema.json\`: Combined JSON Schema Draft 2020-12 catalog
+
+## Minimal Provider Example
+
+\`\`\`tsx
+import { MatsciVizProvider } from '${pkg.name}';
+import '${pkg.name}/style.css';
+
+export function App({ children }: { children: React.ReactNode }) {
+  return (
+    <MatsciVizProvider locale="zh-CN" theme="dark">
+      {children}
+    </MatsciVizProvider>
+  );
+}
+\`\`\`
+
+## AI Agent & Machine-Readable Resources
+
+- [Full LLM Context (llms-full.txt)](${SITE_BASE}/llms-full.txt): Complete TypeScript interfaces, canonical data schemas, theming, i18n, and README in a single file
+- [Combined Data Schema (all.schema.json)](${SITE_BASE}/schemas/all.schema.json): JSON Schema Draft 2020-12 catalog for all chart domains
+- [Electronic Schema](${SITE_BASE}/schemas/electronic.schema.json)
+- [Phonon Schema](${SITE_BASE}/schemas/phonon.schema.json)
+- [Mechanical Schema](${SITE_BASE}/schemas/mechanical.schema.json)
+- [Optical Schema](${SITE_BASE}/schemas/optical.schema.json)
+- [Phase Diagram Schema](${SITE_BASE}/schemas/phase-diagram.schema.json)
+- [Release Feed (rss.xml)](${SITE_BASE}/rss.xml)
+
+## Links
+
+- [GitHub Repository](${REPO_URL})
+- [npm Package](${NPM_URL})
+- [Companion Package: @zetamat-ai/matsci-crystal-viewer-kit](https://github.com/ZetaMat-AI/matsci-crystal-viewer-kit)
+`;
+}
+
+function buildLlmsFullTxt() {
+  const blocks = [
+    ['Provider Props', extractMarkedBlock('src/provider/types.ts', 'provider-props')],
+    ['Theme Tokens', extractMarkedBlock('src/theme/types.ts', 'theme-types')],
+    ['i18n Messages', extractMarkedBlock('src/i18n/types.ts', 'i18n-types')],
+    ['Electronic Schema', extractMarkedBlock('src/schemas/electronic.ts', 'electronic-schema')],
+    ['Phonon Schema', extractMarkedBlock('src/schemas/phonon.ts', 'phonon-schema')],
+    ['Mechanical Schema', extractMarkedBlock('src/schemas/mechanical.ts', 'mechanical-schema')],
+    ['Optical Schema', extractMarkedBlock('src/schemas/optical.ts', 'optical-schema')],
+    [
+      'Phase Diagram Schema',
+      extractMarkedBlock('src/schemas/phaseDiagram.ts', 'phase-diagram-schema'),
+    ],
+    [
+      'PlotlyHost Props & Handle',
+      extractMarkedBlock('src/core/plotly/types.ts', 'plotly-host-types'),
+    ],
+    [
+      'ThreeHost Props & Handle',
+      extractMarkedBlock('src/core/three/ThreeHost.tsx', 'three-host-types'),
+    ],
+  ];
+
+  const extractedSection = blocks
+    .map(([title, code]) => `## ${title}\n\n\`\`\`ts\n${code}\n\`\`\``)
+    .join('\n\n');
+
+  return `${buildLlmsTxt()}
+
+---
+
+# Core TypeScript Interfaces & Canonical Schemas
+
+${extractedSection}
+
+---
+
+# Full Documentation (README.md)
+
+${readmeEn.trim()}
+
+---
+
+# Recent Changelog
+
+${changelog.trim().slice(0, 6000)}
+`;
+}
+
+function buildRssXml() {
+  const entries = parseChangelogEntries(changelog);
+  const lastBuildDate = entries[0]?.pubDate ?? new Date().toUTCString();
+  const itemsXml = entries
+    .map(
+      (entry) => `    <item>
+      <title>${escapeXml(`${pkg.name} v${entry.version}`)}</title>
+      <link>${escapeXml(`${REPO_URL}/releases/tag/v${entry.version}`)}</link>
+      <guid isPermaLink="false">${escapeXml(`${pkg.name}@${entry.version}`)}</guid>
+      <pubDate>${escapeXml(entry.pubDate)}</pubDate>
+      <description>${escapeXml(entry.summary)}</description>
+    </item>`,
+    )
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>${escapeXml(`${pkg.name} Releases`)}</title>
+    <link>${escapeXml(SITE_BASE)}/</link>
+    <atom:link href="${escapeXml(`${SITE_BASE}/rss.xml`)}" rel="self" type="application/rss+xml" />
+    <description>${escapeXml(pkg.description)}</description>
+    <language>en</language>
+    <lastBuildDate>${escapeXml(lastBuildDate)}</lastBuildDate>
+${itemsXml}
+  </channel>
+</rss>
+`;
+}
+
+function parseChangelogEntries(markdown) {
+  const entries = [];
+  const sections = markdown.split(/^##\s+/m).slice(1);
+  for (const section of sections) {
+    const firstNewline = section.indexOf('\n');
+    if (firstNewline === -1) continue;
+    const header = section.slice(0, firstNewline).trim();
+    const match = /^([^\s]+)\s+-\s+(\d{4}-\d{2}-\d{2})$/.exec(header);
+    if (!match) continue;
+    const [, version, dateStr] = match;
+    const bodyLines = section
+      .slice(firstNewline + 1)
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith('- '))
+      .map((line) => line.slice(2).trim());
+    const date = new Date(`${dateStr}T00:00:00Z`);
+    entries.push({
+      version,
+      pubDate: Number.isNaN(date.getTime()) ? new Date().toUTCString() : date.toUTCString(),
+      summary: bodyLines.join(' | ') || `Release ${pkg.name} v${version}`,
+    });
+  }
+  return entries.slice(0, 30);
+}
+
+function escapeXml(value) {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;');
+}

@@ -1,66 +1,58 @@
-# matsci-viz-kit
+# `@zetamat-ai/matsci-viz-kit`
 
-Typed React 19 chart components for materials-science data. The package is split into reusable visual primitives, domain chart components, and payload normalizers so an application can own its data fetching and page layout.
+High-performance React 19 scientific visualization toolkit for materials science built on **Plotly.js** and **Three.js**, powered by **Vite+ (Vite 8 + Rolldown + Oxc + Vitest 5)**.
 
-## Stack
+> Read in Chinese: [README.zh-CN.md](./README.zh-CN.md) | Architecture Spec: [docs/architecture-spec.md](./docs/architecture-spec.md)
 
-- React 19
-- Vite 8 with the built-in Rolldown pipeline
-- TypeScript 7
-- Recharts 3
-- Plotly.js 4 + `react-plotly.js` for scientific plots
-- Storybook 10 with `@storybook/react-vite`
+## Highlights
+
+- **Dual-Engine, Strictly Isolated Subpaths**: Plotly.js (`scatter`, `scattergl`, `scatterpolar`, `scatterternary`) for 2D/polar/ternary plots and Three.js for 3D multicomponent phase diagrams. Importing a 2D subpath never loads Three.js; importing a 3D subpath never loads Plotly.js.
+- **Wide Peer Compatibility**: React 19 (`>=19 <20`), optional `plotly.js` (`>=2.20.0 <5.0.0`, or inject `plotly.js-dist-min` via Provider), optional `three` (`>=0.152.0 <0.195.0`). Zero `react-plotly.js`, Recharts, AntD, or Tailwind dependency.
+- **Built-in i18n & Light/Dark Theming**: `<MatsciVizProvider locale="en" | "zh-CN" theme="light" | "dark" | "auto">` drives scoped CSS variables (`--mvk-*`), Plotly layouts, and Three.js canvases from one semantic token palette.
+- **Standalone & Linked Composability**: Ready-to-use Sync Context Providers (`EnergyRangeSyncProvider`, `OpticalSyncProvider`, `MechanicalAngleSyncProvider`, `PhaseDiagramSyncProvider`) + controlled props.
+- **Performance First**: Direct `Plotly.react` + `ResizeObserver` coalescing, `null`-separated trace batching, automatic `scattergl` WebGL fallback, persistent Three.js WebGL contexts with on-demand rendering, visibility auto-pause, on-demand PNG export (no permanent `preserveDrawingBuffer`), and strict GPU disposal.
+- **AI-Agent Friendly**: Packaged `llms.txt`, consumer `SKILL.md`, and per-domain JSON Schema Draft 2020-12 files (`./schemas/*.schema.json`).
+
+## Installation
+
+```bash
+pnpm add @zetamat-ai/matsci-viz-kit
+# Install only the peer engine(s) you need:
+pnpm add plotly.js
+pnpm add three
+```
+
+Import the scoped stylesheet once in your app:
+
+```tsx
+import '@zetamat-ai/matsci-viz-kit/style.css';
+```
+
+## Quick Start
+
+```tsx
+import { MatsciVizProvider } from '@zetamat-ai/matsci-viz-kit';
+import { PlotlyHost } from '@zetamat-ai/matsci-viz-kit/plotly';
+import '@zetamat-ai/matsci-viz-kit/style.css';
+
+export function Example() {
+  return (
+    <MatsciVizProvider locale="en" theme="light">
+      <PlotlyHost
+        data={[{ type: 'scatter', mode: 'lines', x: [0, 1, 2], y: [-1, 0, 1.8] }]}
+        layout={{ title: { text: 'Band Preview' } }}
+      />
+    </MatsciVizProvider>
+  );
+}
+```
 
 ## Development
 
 ```bash
 pnpm install
-pnpm storybook
-```
-
-Open `http://localhost:6006` to browse the component stories. Build the static Storybook site with `pnpm build-storybook`.
-
-## Package usage
-
-```tsx
-import {
-  ScientificChart,
-  normalizeBandStructureData,
-  normalizeDensityOfStatesData,
-} from 'matsci-viz-kit';
-import 'matsci-viz-kit/styles.css';
-
-const band = normalizeBandStructureData(apiResponse.band_structure);
-const dos = normalizeDensityOfStatesData(apiResponse.dos);
-
-export function ElectronicStructure() {
-  return <ScientificChart band={band} dos={dos} />;
-}
-```
-
-## Component map
-
-| Area                 | Components                                                                   |
-| -------------------- | ---------------------------------------------------------------------------- |
-| Electronic structure | `BandStructureChart`, `DensityOfStatesChart`, `ScientificChart`              |
-| Phonons              | `PhononBandChart`                                                            |
-| Mechanics            | `MechanicalPolarChart`, `MechanicalPropertyCharts`                           |
-| Optics               | `AbsorptionSpectrumChart`, `DielectricFunctionChart`, `OpticalSpectrumChart` |
-| Shared UI            | `ChartCard`, `ChartLegend`, `ChartEmptyState`, `MetricCard`, `MetricGrid`    |
-
-The package does not make network requests or depend on the `ml2ddb` service layer. Use the exported `normalize*` functions to adapt common API payload shapes, or pass the normalized public data types directly.
-
-## Plotly interaction model
-
-`ScientificChart`, `BandStructureChart`, `DensityOfStatesChart`, and `PhononBandChart` use Plotly traces. The scientific composite uses two Plotly axes with a shared Y range:
-
-- drag over a region to zoom with Plotly's box zoom;
-- double-click to restore the default range;
-- band and DOS Y axes stay linked after zooming;
-- DOS is rendered as continuous `scatter` lines, with one trace per total or projected series.
-
-The Plotly packages are peer dependencies, so the consuming application owns their version and bundle policy. Install them alongside the kit:
-
-```bash
-pnpm add matsci-viz-kit plotly.js react-plotly.js
+pnpm check            # Oxfmt + Oxlint + Vitest 5 + vp pack + agent assets
+pnpm typecheck        # TypeScript strict check
+pnpm storybook        # Storybook 11 dev server (EN/中文 + Light/Dark toolbar)
+pnpm build-storybook  # Static Storybook + site agent assets
 ```

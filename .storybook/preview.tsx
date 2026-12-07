@@ -1,4 +1,8 @@
 import type { Preview } from '@storybook/react-vite';
+import { MatsciVizProvider } from '../src/provider/MatsciVizProvider';
+import type { MatsciVizLocale } from '../src/i18n/types';
+import type { ResolvedThemeMode } from '../src/theme/types';
+import '../src/styles/index.css';
 
 const preview: Preview = {
   globalTypes: {
@@ -31,6 +35,25 @@ const preview: Preview = {
     locale: 'en',
     theme: 'light',
   },
+  decorators: [
+    (Story, context) => {
+      const locale: MatsciVizLocale = context.globals.locale === 'zh-CN' ? 'zh-CN' : 'en';
+      const theme: ResolvedThemeMode = context.globals.theme === 'dark' ? 'dark' : 'light';
+      return (
+        <MatsciVizProvider locale={locale} theme={theme}>
+          <div
+            style={{
+              minHeight: '100vh',
+              padding: 24,
+              background: theme === 'dark' ? '#090f17' : '#f4f6f9',
+            }}
+          >
+            <Story />
+          </div>
+        </MatsciVizProvider>
+      );
+    },
+  ],
   parameters: {
     layout: 'fullscreen',
     options: {

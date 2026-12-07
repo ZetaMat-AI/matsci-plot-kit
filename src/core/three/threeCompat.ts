@@ -37,13 +37,14 @@ export function applyRendererOutputColorSpace(renderer: THREE.WebGLRenderer): vo
     outputColorSpace?: string;
     outputEncoding?: number;
   };
-  const srgbSpace = (THREE as unknown as { SRGBColorSpace?: string }).SRGBColorSpace;
-  if (srgbSpace && 'outputColorSpace' in target) {
+  const threeRecord = THREE as unknown as Record<string, unknown>;
+  const srgbSpace = threeRecord['SRGBColorSpace'];
+  if (typeof srgbSpace === 'string' && 'outputColorSpace' in target) {
     target.outputColorSpace = srgbSpace;
     return;
   }
-  const srgbEncoding = (THREE as unknown as { sRGBEncoding?: number }).sRGBEncoding;
-  if (srgbEncoding !== undefined && 'outputEncoding' in target) {
+  const srgbEncoding = threeRecord['sRGBEncoding'];
+  if (typeof srgbEncoding === 'number' && 'outputEncoding' in target) {
     target.outputEncoding = srgbEncoding;
   }
 }

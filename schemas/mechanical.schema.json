@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zetamat-ai.github.io/matsci-viz-kit/schemas/mechanical.schema.json",
+  "title": "MatSci Viz Kit — Mechanical 2D Polar Anisotropy Schema",
+  "type": "object",
+  "properties": {
+    "youngsModulus": {
+      "$ref": "#/$defs/MechanicalPolarSeries"
+    },
+    "poissonsRatio": {
+      "$ref": "#/$defs/MechanicalPolarSeries"
+    },
+    "shearModulus": {
+      "$ref": "#/$defs/MechanicalPolarSeries"
+    },
+    "stiffnessTensor": {
+      "$ref": "#/$defs/StiffnessTensor2D"
+    }
+  },
+  "$defs": {
+    "MechanicalPolarPoint": {
+      "type": "object",
+      "required": [
+        "angleDeg",
+        "value"
+      ],
+      "properties": {
+        "angleDeg": {
+          "type": "number"
+        },
+        "value": {
+          "type": "number"
+        }
+      }
+    },
+    "MechanicalPolarSeries": {
+      "type": "object",
+      "required": [
+        "points"
+      ],
+      "properties": {
+        "points": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "$ref": "#/$defs/MechanicalPolarPoint"
+          }
+        },
+        "unit": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "StiffnessTensor2D": {
+      "type": "object",
+      "required": [
+        "c11",
+        "c12",
+        "c22",
+        "c66"
+      ],
+      "properties": {
+        "c11": {
+          "type": "number"
+        },
+        "c12": {
+          "type": "number"
+        },
+        "c22": {
+          "type": "number"
+        },
+        "c66": {
+          "type": "number"
+        },
+        "c16": {
+          "type": "number"
+        },
+        "c26": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

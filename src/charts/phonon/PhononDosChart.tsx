@@ -1,0 +1,235 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import { PlotlyHost, type PlotlyHostHandle } from '../../core/plotly';
+import {
+  ChartEmptyState,
+  ChartShell,
+  SegmentedControl,
+  type MatsciVizIcons,
+} from '../../primitives';
+import { useMatsciViz } from '../../provider/MatsciVizProvider';
+import type { MatsciVizLocalOverrides } from '../../provider/types';
+import {
+  validatePhononDosData,
+  type PhononDosData,
+  type PhononFrequencyUnit,
+} from '../../schemas/phonon';
+import { warnInvalidSchema } from '../../schemas/validation';
+import { useEnergyRangeSync, type NumericRange } from '../../sync/EnergyRangeSyncProvider';
+import { extractHoverYValue, extractRelayoutYRange } from '../electronic/electronicPlotBuilder';
+import { buildPhononPlot } from './phononPlotBuilder';
+
+// @agent-extract-start:phonon-dos-chart-props
+export interface PhononDosChartProps extends MatsciVizLocalOverrides {
+  data: PhononDosData | null | undefined;
+  title?: ReactNode;
+  subtitle?: ReactNode;
+  height?: number | string;
+  bare?: boolean;
+  showControls?: boolean;
+  showUnitToggle?: boolean;
+  unit?: PhononFrequencyUnit;
+  defaultUnit?: PhononFrequencyUnit;
+  onUnitChange?: (unit: PhononFrequencyUnit) => void;
+  yRange?: NumericRange | null;
+  onYRangeChange?: (range: NumericRange | null) => void;
+  hoverFrequency?: number | null;
+  onHoverFrequencyChange?: (frequency: number | null) => void;
+  toolbarSlot?: ReactNode;
+  headerExtra?: ReactNode;
+  icons?: Partial<MatsciVizIcons>;
+  className?: string;
+  style?: CSSProperties;
+  ref?: Ref<PlotlyHostHandle>;
+}
+// @agent-extract-end:phonon-dos-chart-props
+
+export function PhononDosChart({
+  data,
+  title,
+  subtitle,
+  height = 380,
+  bare = false,
+  showControls = true,
+  showUnitToggle = true,
+  unit: controlledUnit,
+  defaultUnit,
+  onUnitChange,
+  yRange: controlledYRange,
+  onYRangeChange,
+  hoverFrequency: controlledHover,
+  onHoverFrequencyChange,
+  toolbarSlot,
+  headerExtra,
+  icons,
+  locale,
+  theme,
+  texts,
+  plotly,
+  className,
+  style,
+  ref,
+}: PhononDosChartProps) {
+  const viz = useMatsciViz({ locale, theme, texts, plotly });
+  const sync = useEnergyRangeSync();
+  const hostRef = useRef<PlotlyHostHandle | null>(null);
+  const [localUnit, setLocalUnit] = useState<PhononFrequencyUnit>(
+    () => defaultUnit ?? data?.unit ?? 'THz',
+  );
+  const [localYRange, setLocalYRange] = useState<NumericRange | null>(null);
+
+  useEffect(() => {
+    if (data) {
+      warnInvalidSchema('PhononDosChart', validatePhononDosData(data));
+    }
+  }, [data]);
+
+  const activeUnit = controlledUnit ?? localUnit;
+  const activeYRange =
+    controlledYRange !== undefined ? controlledYRange : (sync?.yRange ?? localYRange);
+  const activeHover = controlledHover !== undefined ? controlledHover : (sync?.hoverEnergy ?? null);
+
+  const commitYRange = useCallback(
+    (next: NumericRange | null) => {
+      if (controlledYRange === undefined) {
+        if (sync) sync.setYRange(next);
+        else setLocalYRange(next);
+      }
+      onYRangeChange?.(next);
+    },
+    [controlledYRange, onYRangeChange, sync],
+  );
+
+  const handleUnitChange = useCallback(
+    (nextUnit: PhononFrequencyUnit) => {
+      if (controlledUnit === undefined) setLocalUnit(nextUnit);
+      commitYRange(null);
+      onUnitChange?.(nextUnit);
+    },
+    [commitYRange, controlledUnit, onUnitChange],
+  );
+
+  const commitHover = useCallback(
+    (next: number | null) => {
+      if (controlledHover === undefined) sync?.setHoverEnergy(next);
+      onHoverFrequencyChange?.(next);
+    },
+    [controlledHover, onHoverFrequencyChange, sync],
+  );
+
+  const built = useMemo(
+    () =>
+      buildPhononPlot({
+        dos: data,
+        unit: activeUnit,
+        theme: viz.theme,
+        messages: viz.messages,
+        yRange: activeYRange,
+        hoverFrequency: activeHover,
+      }),
+    [data, activeUnit, viz.theme, viz.messages, activeYRange, activeHover],
+  );
+
+  const handleRelayout = useCallback(
+    (event: Record<string, unknown>) => {
+      const parsed = extractRelayoutYRange(event);
+      if (parsed === 'reset') commitYRange(null);
+      else if (parsed) commitYRange(parsed);
+    },
+    [commitYRange],
+  );
+
+  const handleHover = useCallback(
+    (event: Record<string, unknown>) => {
+      const y = extractHoverYValue(event);
+      if (y !== null) commitHover(y);
+    },
+    [commitHover],
+  );
+
+  const setMergedRef = useCallback(
+    (handle: PlotlyHostHandle | null) => {
+      hostRef.current = handle;
+      if (typeof ref === 'function') ref(handle);
+      else if (ref && 'current' in ref) {
+        (ref as { current: PlotlyHostHandle | null }).current = handle;
+      }
+    },
+    [ref],
+  );
+
+  const hasData = Boolean(data && data.frequencies.length > 0 && data.series.length > 0);
+
+  return (
+    <ChartShell
+      title={title ?? (bare ? undefined : viz.messages.phonon.dosTitle)}
+      subtitle={subtitle}
+      bare={bare}
+      height={height}
+      showControls={showControls}
+      toolbarSlot={toolbarSlot}
+      icons={icons}
+      locale={locale}
+      theme={theme}
+      texts={texts}
+      plotly={plotly}
+      className={className}
+      style={style}
+      onResetView={
+        hasData
+          ? () => {
+              commitYRange(null);
+              void hostRef.current?.resetZoom();
+            }
+          : undefined
+      }
+      onExportPng={
+        hasData ? () => void hostRef.current?.exportPng({ filename: 'phonon-dos.png' }) : undefined
+      }
+      onExportSvg={
+        hasData ? () => void hostRef.current?.exportSvg({ filename: 'phonon-dos.svg' }) : undefined
+      }
+      headerExtra={
+        <>
+          {hasData && showControls && showUnitToggle ? (
+            <SegmentedControl<PhononFrequencyUnit>
+              ariaLabel={viz.messages.phonon.unitLabel}
+              value={activeUnit}
+              onChange={handleUnitChange}
+              options={[
+                { value: 'THz', label: viz.messages.phonon.unitThz },
+                { value: 'cm-1', label: viz.messages.phonon.unitCm1 },
+              ]}
+            />
+          ) : null}
+          {headerExtra}
+        </>
+      }
+      footer={hasData && !bare ? <span>{viz.messages.common.zoomHint}</span> : undefined}
+    >
+      {hasData ? (
+        <PlotlyHost
+          ref={setMergedRef}
+          data={built.traces}
+          layout={built.layout}
+          modules={built.modules}
+          plotly={viz.plotly}
+          onRelayout={handleRelayout}
+          onDoubleClick={() => commitYRange(null)}
+          onHover={sync || onHoverFrequencyChange ? handleHover : undefined}
+          onUnhover={sync || onHoverFrequencyChange ? () => commitHover(null) : undefined}
+        />
+      ) : (
+        <ChartEmptyState />
+      )}
+    </ChartShell>
+  );
+}

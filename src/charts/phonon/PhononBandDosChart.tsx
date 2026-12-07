@@ -1,0 +1,238 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import { PlotlyHost, type PlotlyHostHandle } from '../../core/plotly';
+import {
+  ChartEmptyState,
+  ChartShell,
+  SegmentedControl,
+  type MatsciVizIcons,
+} from '../../primitives';
+import { useMatsciViz } from '../../provider/MatsciVizProvider';
+import type { MatsciVizLocalOverrides } from '../../provider/types';
+import {
+  validatePhononDispersionData,
+  validatePhononDosData,
+  type PhononDispersionData,
+  type PhononDosData,
+  type PhononFrequencyUnit,
+} from '../../schemas/phonon';
+import { warnInvalidSchema } from '../../schemas/validation';
+import { useEnergyRangeSync, type NumericRange } from '../../sync/EnergyRangeSyncProvider';
+import { extractRelayoutYRange } from '../electronic/electronicPlotBuilder';
+import { buildPhononPlot } from './phononPlotBuilder';
+
+// @agent-extract-start:phonon-band-dos-chart-props
+export interface PhononBandDosChartProps extends MatsciVizLocalOverrides {
+  dispersion?: PhononDispersionData | null;
+  dos?: PhononDosData | null;
+  title?: ReactNode;
+  subtitle?: ReactNode;
+  height?: number | string;
+  bare?: boolean;
+  showControls?: boolean;
+  showUnitToggle?: boolean;
+  unit?: PhononFrequencyUnit;
+  defaultUnit?: PhononFrequencyUnit;
+  onUnitChange?: (unit: PhononFrequencyUnit) => void;
+  yRange?: NumericRange | null;
+  onYRangeChange?: (range: NumericRange | null) => void;
+  webglThreshold?: number;
+  toolbarSlot?: ReactNode;
+  headerExtra?: ReactNode;
+  icons?: Partial<MatsciVizIcons>;
+  className?: string;
+  style?: CSSProperties;
+  ref?: Ref<PlotlyHostHandle>;
+}
+// @agent-extract-end:phonon-band-dos-chart-props
+
+/**
+ * Tightly coupled single-canvas Phonon Dispersion + Phonon DOS/PDOS chart
+ * with in-place `THz <-> cm-1` unit scaling (never remounts Plotly).
+ */
+export function PhononBandDosChart({
+  dispersion,
+  dos,
+  title,
+  subtitle,
+  height = 400,
+  bare = false,
+  showControls = true,
+  showUnitToggle = true,
+  unit: controlledUnit,
+  defaultUnit,
+  onUnitChange,
+  yRange: controlledYRange,
+  onYRangeChange,
+  webglThreshold,
+  toolbarSlot,
+  headerExtra,
+  icons,
+  locale,
+  theme,
+  texts,
+  plotly,
+  className,
+  style,
+  ref,
+}: PhononBandDosChartProps) {
+  const viz = useMatsciViz({ locale, theme, texts, plotly });
+  const sync = useEnergyRangeSync();
+  const hostRef = useRef<PlotlyHostHandle | null>(null);
+  const [localUnit, setLocalUnit] = useState<PhononFrequencyUnit>(
+    () => defaultUnit ?? dispersion?.unit ?? dos?.unit ?? 'THz',
+  );
+  const [localYRange, setLocalYRange] = useState<NumericRange | null>(null);
+
+  useEffect(() => {
+    if (dispersion)
+      warnInvalidSchema('PhononBandDosChart(dispersion)', validatePhononDispersionData(dispersion));
+    if (dos) warnInvalidSchema('PhononBandDosChart(dos)', validatePhononDosData(dos));
+  }, [dispersion, dos]);
+
+  const activeUnit = controlledUnit ?? localUnit;
+  const activeYRange =
+    controlledYRange !== undefined ? controlledYRange : (sync?.yRange ?? localYRange);
+
+  const commitYRange = useCallback(
+    (next: NumericRange | null) => {
+      if (controlledYRange === undefined) {
+        if (sync) sync.setYRange(next);
+        else setLocalYRange(next);
+      }
+      onYRangeChange?.(next);
+    },
+    [controlledYRange, onYRangeChange, sync],
+  );
+
+  const handleUnitChange = useCallback(
+    (nextUnit: PhononFrequencyUnit) => {
+      if (controlledUnit === undefined) setLocalUnit(nextUnit);
+      commitYRange(null);
+      onUnitChange?.(nextUnit);
+    },
+    [commitYRange, controlledUnit, onUnitChange],
+  );
+
+  const built = useMemo(
+    () =>
+      buildPhononPlot({
+        dispersion,
+        dos,
+        unit: activeUnit,
+        theme: viz.theme,
+        messages: viz.messages,
+        yRange: activeYRange,
+        webglThreshold,
+      }),
+    [dispersion, dos, activeUnit, viz.theme, viz.messages, activeYRange, webglThreshold],
+  );
+
+  const handleRelayout = useCallback(
+    (event: Record<string, unknown>) => {
+      const parsed = extractRelayoutYRange(event);
+      if (parsed === 'reset') commitYRange(null);
+      else if (parsed) commitYRange(parsed);
+    },
+    [commitYRange],
+  );
+
+  const setMergedRef = useCallback(
+    (handle: PlotlyHostHandle | null) => {
+      hostRef.current = handle;
+      if (typeof ref === 'function') ref(handle);
+      else if (ref && 'current' in ref) {
+        (ref as { current: PlotlyHostHandle | null }).current = handle;
+      }
+    },
+    [ref],
+  );
+
+  const hasDispersion = Boolean(
+    dispersion && dispersion.qDistances.length > 0 && dispersion.branches.length > 0,
+  );
+  const hasDos = Boolean(dos && dos.frequencies.length > 0 && dos.series.length > 0);
+  const hasData = hasDispersion || hasDos;
+
+  const defaultTitle =
+    hasDispersion && hasDos
+      ? viz.messages.phonon.dispersionDosTitle
+      : hasDispersion
+        ? viz.messages.phonon.dispersionTitle
+        : viz.messages.phonon.dosTitle;
+
+  return (
+    <ChartShell
+      title={title ?? (bare ? undefined : defaultTitle)}
+      subtitle={subtitle}
+      bare={bare}
+      height={height}
+      showControls={showControls}
+      toolbarSlot={toolbarSlot}
+      icons={icons}
+      locale={locale}
+      theme={theme}
+      texts={texts}
+      plotly={plotly}
+      className={className}
+      style={style}
+      onResetView={
+        hasData
+          ? () => {
+              commitYRange(null);
+              void hostRef.current?.resetZoom();
+            }
+          : undefined
+      }
+      onExportPng={
+        hasData
+          ? () => void hostRef.current?.exportPng({ filename: 'phonon-band-dos.png' })
+          : undefined
+      }
+      onExportSvg={
+        hasData
+          ? () => void hostRef.current?.exportSvg({ filename: 'phonon-band-dos.svg' })
+          : undefined
+      }
+      headerExtra={
+        <>
+          {hasData && showControls && showUnitToggle ? (
+            <SegmentedControl<PhononFrequencyUnit>
+              ariaLabel={viz.messages.phonon.unitLabel}
+              value={activeUnit}
+              onChange={handleUnitChange}
+              options={[
+                { value: 'THz', label: viz.messages.phonon.unitThz },
+                { value: 'cm-1', label: viz.messages.phonon.unitCm1 },
+              ]}
+            />
+          ) : null}
+          {headerExtra}
+        </>
+      }
+      footer={hasData && !bare ? <span>{viz.messages.common.zoomHint}</span> : undefined}
+    >
+      {hasData ? (
+        <PlotlyHost
+          ref={setMergedRef}
+          data={built.traces}
+          layout={built.layout}
+          modules={built.modules}
+          plotly={viz.plotly}
+          onRelayout={handleRelayout}
+          onDoubleClick={() => commitYRange(null)}
+        />
+      ) : (
+        <ChartEmptyState />
+      )}
+    </ChartShell>
+  );
+}

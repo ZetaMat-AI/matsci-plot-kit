@@ -15,3 +15,4 @@ export type {
 export { EnergyRangeSyncProvider, useEnergyRangeSync } from './sync/EnergyRangeSyncProvider';
 export { PlotlyHost } from './core/plotly';
 export type { PlotlyHostHandle, PlotlyHostProps } from './core/plotly';
+export * from './charts/phonon';

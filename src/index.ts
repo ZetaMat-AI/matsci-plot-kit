@@ -8,3 +8,4 @@ export * from './core/plotly';
 export * from './core/three';
 export * from './adapters';
 export * from './charts/electronic';
+export * from './charts/phonon';

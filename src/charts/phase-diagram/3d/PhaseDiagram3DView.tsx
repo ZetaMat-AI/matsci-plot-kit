@@ -8,6 +8,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { assignRef, triggerDataUrlDownload } from '../../../core/domUtils';
 import {
   ThreeHost,
   type ThreeHostHandle,
@@ -30,17 +31,13 @@ import {
 } from '../../../schemas/phaseDiagram';
 import { warnInvalidSchema } from '../../../schemas/validation';
 import type { NumericRange } from '../../../sync/EnergyRangeSyncProvider';
-import {
-  DEFAULT_PHASE_STATUS_VISIBILITY,
-  usePhaseDiagramSync,
-  type PhaseStatusKey,
-  type PhaseStatusVisibility,
-} from '../../../sync/PhaseDiagramSyncProvider';
+import type { PhaseStatusVisibility } from '../../../sync/PhaseDiagramSyncProvider';
 import {
   getPhaseStatusColor,
   getPhaseStatusLabel,
   MetastableThresholdEditor,
   PhaseStatusLegend,
+  usePhaseDiagramControlsState,
 } from '../shared/phaseDiagramControls';
 import { computeTernaryEnergyRange } from './geometry';
 import {
@@ -85,24 +82,6 @@ export interface QuaternaryPhaseDiagram3DProps extends PhaseDiagram3DCommonProps
 }
 // @agent-extract-end:phase-3d-props
 
-function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
-  if (typeof ref === 'function') ref(value);
-  else if (ref && 'current' in ref) {
-    (ref as { current: T | null }).current = value;
-  }
-}
-
-function downloadDataUrl(dataUrl: string, filename: string): void {
-  if (typeof document === 'undefined' || !dataUrl) return;
-  const link = document.createElement('a');
-  link.href = dataUrl;
-  link.download = filename;
-  link.rel = 'noopener';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-}
-
 interface Internal3DViewProps extends PhaseDiagram3DCommonProps {
   data: Multicomponent3DData | null | undefined;
   showEnergyRangeControl?: boolean;
@@ -140,20 +119,33 @@ function PhaseDiagram3DView({
   ref,
 }: Internal3DViewProps) {
   const viz = useMatsciViz({ locale, theme, texts });
-  const sync = usePhaseDiagramSync();
+  const {
+    sync,
+    selectedId,
+    visibleStatuses,
+    thresholdMev,
+    energyRange,
+    commitSelect,
+    toggleStatus,
+    commitThreshold,
+    commitEnergyRange,
+  } = usePhaseDiagramControlsState({
+    dataThresholdMev: data?.metastableThresholdMev,
+    selectedId: controlledSelectedId,
+    onSelect,
+    visibleStatuses: controlledStatuses,
+    onVisibleStatusesChange,
+    metastableThresholdMev: controlledThreshold,
+    onMetastableThresholdMevChange,
+    energyRange: controlledEnergyRange,
+    onEnergyRangeChange,
+  });
 
   const hostRef = useRef<ThreeHostHandle | null>(null);
   const sceneControllerRef = useRef<PhaseDiagram3DScene | null>(null);
   const tooltipElRef = useRef<HTMLDivElement | null>(null);
+  const lastHoveredIdRef = useRef<string | null>(null);
 
-  const [localSelectedId, setLocalSelectedId] = useState<string | null>(null);
-  const [localStatuses, setLocalStatuses] = useState<PhaseStatusVisibility>(
-    DEFAULT_PHASE_STATUS_VISIBILITY,
-  );
-  const [localThreshold, setLocalThreshold] = useState<number>(
-    () => data?.metastableThresholdMev ?? 50,
-  );
-  const [localEnergyRange, setLocalEnergyRange] = useState<NumericRange | null>(null);
   const [hoveredRecord, setHoveredRecord] = useState<MulticomponentPhasePoint | null>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
 
@@ -161,27 +153,10 @@ function PhaseDiagram3DView({
     if (data) {
       warnInvalidSchema(
         data.dimension === 3 ? 'TernaryPhaseDiagram3D' : 'QuaternaryPhaseDiagram3D',
-        validateMulticomponentPhaseDiagramData(data),
+        () => validateMulticomponentPhaseDiagramData(data),
       );
     }
   }, [data]);
-
-  const selectedId =
-    controlledSelectedId !== undefined
-      ? controlledSelectedId
-      : (sync?.selectedId ?? localSelectedId);
-  const visibleStatuses =
-    controlledStatuses !== undefined
-      ? controlledStatuses
-      : (sync?.visibleStatuses ?? localStatuses);
-  const thresholdMev =
-    controlledThreshold !== undefined
-      ? controlledThreshold
-      : (sync?.metastableThresholdMev ?? data?.metastableThresholdMev ?? localThreshold);
-  const energyRange =
-    controlledEnergyRange !== undefined
-      ? controlledEnergyRange
-      : (sync?.energyRange ?? localEnergyRange);
 
   const defaultEnergyRange = useMemo<NumericRange>(() => {
     if (data?.dimension === 3) {
@@ -190,64 +165,15 @@ function PhaseDiagram3DView({
     return [-1.5, 0];
   }, [data]);
 
-  const commitSelect = useCallback(
-    (id: string | null) => {
-      if (controlledSelectedId === undefined) {
-        if (sync) sync.setSelectedId(id);
-        else setLocalSelectedId(id);
-      }
-      onSelect?.(id);
-    },
-    [controlledSelectedId, onSelect, sync],
-  );
-
-  const commitStatuses = useCallback(
-    (next: PhaseStatusVisibility) => {
-      if (!next.stable && !next.metastable && !next.other) return;
-      if (controlledStatuses === undefined) {
-        if (sync) sync.setVisibleStatuses(next);
-        else setLocalStatuses(next);
-      }
-      onVisibleStatusesChange?.(next);
-    },
-    [controlledStatuses, onVisibleStatusesChange, sync],
-  );
-
-  const toggleStatus = useCallback(
-    (status: PhaseStatusKey) => {
-      commitStatuses({ ...visibleStatuses, [status]: !visibleStatuses[status] });
-    },
-    [commitStatuses, visibleStatuses],
-  );
-
-  const commitThreshold = useCallback(
-    (mev: number) => {
-      if (controlledThreshold === undefined) {
-        if (sync) sync.setMetastableThresholdMev(mev);
-        else setLocalThreshold(mev);
-      }
-      onMetastableThresholdMevChange?.(mev);
-    },
-    [controlledThreshold, onMetastableThresholdMevChange, sync],
-  );
-
-  const commitEnergyRange = useCallback(
-    (range: NumericRange | null) => {
-      if (controlledEnergyRange === undefined) {
-        if (sync) sync.setEnergyRange(range);
-        else setLocalEnergyRange(range);
-      }
-      onEnergyRangeChange?.(range);
-    },
-    [controlledEnergyRange, onEnergyRangeChange, sync],
-  );
-
   const handleHoverPayload = useCallback(
     (payload: Phase3DHoverPayload | null) => {
       if (!payload) {
-        setHoveredRecord(null);
-        if (sync) sync.setHoveredId(null);
-        onHoverChange?.(null);
+        if (lastHoveredIdRef.current !== null) {
+          lastHoveredIdRef.current = null;
+          setHoveredRecord(null);
+          sync?.setHoveredId(null);
+          onHoverChange?.(null);
+        }
         return;
       }
       // Position tooltip directly via DOM style to avoid 60fps React re-renders while moving over the same point.
@@ -255,9 +181,12 @@ function PhaseDiagram3DView({
         tooltipElRef.current.style.transform = `translate3d(${Math.round(payload.clientX + 14)}px, ${Math.round(payload.clientY - 12)}px, 0)`;
       }
       const nextId = payload.point.materialId ?? payload.point.id;
-      setHoveredRecord((prev) => (prev?.id === payload.point.id ? prev : payload.point));
-      if (sync) sync.setHoveredId(nextId);
-      onHoverChange?.(nextId);
+      if (lastHoveredIdRef.current !== nextId) {
+        lastHoveredIdRef.current = nextId;
+        setHoveredRecord(payload.point);
+        sync?.setHoveredId(nextId);
+        onHoverChange?.(nextId);
+      }
     },
     [onHoverChange, sync],
   );
@@ -318,7 +247,7 @@ function PhaseDiagram3DView({
     };
   }, []);
 
-  // In-place reactive updates (NEVER destroys WebGL context!)
+  // In-place reactive updates (NEVER destroys WebGL context; no-ops when unchanged!)
   useEffect(() => {
     sceneControllerRef.current?.setData(data ?? null, energyRange);
   }, [data, energyRange]);
@@ -344,7 +273,7 @@ function PhaseDiagram3DView({
       filled: status === 'stable',
     }));
     const dataUrl = controller.exportPngDataUrl(legendItems);
-    downloadDataUrl(
+    triggerDataUrlDownload(
       dataUrl,
       isTernary ? 'ternary-phase-diagram-3d.png' : 'quaternary-phase-diagram-3d.png',
     );

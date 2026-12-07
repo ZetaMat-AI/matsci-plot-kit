@@ -3,12 +3,13 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
   type CSSProperties,
   type ReactNode,
   type Ref,
 } from 'react';
+import { assignRef } from '../../../core/domUtils';
 import { PlotlyHost, type PlotlyHostHandle } from '../../../core/plotly';
+import { extractClickedPhaseId } from '../../../core/plotly/plotlyEvents';
 import {
   ChartEmptyState,
   ChartShell,
@@ -23,14 +24,13 @@ import {
 } from '../../../schemas/phaseDiagram';
 import { warnInvalidSchema } from '../../../schemas/validation';
 import type { NumericRange } from '../../../sync/EnergyRangeSyncProvider';
+import type { PhaseStatusVisibility } from '../../../sync/PhaseDiagramSyncProvider';
 import {
-  DEFAULT_PHASE_STATUS_VISIBILITY,
-  usePhaseDiagramSync,
-  type PhaseStatusKey,
-  type PhaseStatusVisibility,
-} from '../../../sync/PhaseDiagramSyncProvider';
-import { MetastableThresholdEditor, PhaseStatusLegend } from '../shared/phaseDiagramControls';
-import { buildBinaryPhasePlot, extractClickedPhaseId } from './binaryPhasePlotBuilder';
+  MetastableThresholdEditor,
+  PhaseStatusLegend,
+  usePhaseDiagramControlsState,
+} from '../shared/phaseDiagramControls';
+import { buildBinaryPhasePlot } from './binaryPhasePlotBuilder';
 
 // @agent-extract-start:binary-phase-props
 export interface BinaryPhaseDiagramProps extends MatsciVizLocalOverrides {
@@ -45,7 +45,6 @@ export interface BinaryPhaseDiagramProps extends MatsciVizLocalOverrides {
   showThresholdControl?: boolean;
   selectedId?: string | null;
   onSelect?: (id: string | null) => void;
-  hoveredId?: string | null;
   onHoverChange?: (id: string | null) => void;
   visibleStatuses?: PhaseStatusVisibility;
   onVisibleStatusesChange?: (next: PhaseStatusVisibility) => void;
@@ -62,13 +61,6 @@ export interface BinaryPhaseDiagramProps extends MatsciVizLocalOverrides {
   ref?: Ref<PlotlyHostHandle>;
 }
 // @agent-extract-end:binary-phase-props
-
-function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
-  if (typeof ref === 'function') ref(value);
-  else if (ref && 'current' in ref) {
-    (ref as { current: T | null }).current = value;
-  }
-}
 
 export function BinaryPhaseDiagram({
   data,
@@ -102,92 +94,34 @@ export function BinaryPhaseDiagram({
   ref,
 }: BinaryPhaseDiagramProps) {
   const viz = useMatsciViz({ locale, theme, texts, plotly });
-  const sync = usePhaseDiagramSync();
+  const {
+    sync,
+    selectedId,
+    visibleStatuses,
+    thresholdMev,
+    energyRange,
+    commitSelect,
+    toggleStatus,
+    commitThreshold,
+    commitEnergyRange,
+  } = usePhaseDiagramControlsState({
+    dataThresholdMev: data?.metastableThresholdMev,
+    selectedId: controlledSelectedId,
+    onSelect,
+    visibleStatuses: controlledStatuses,
+    onVisibleStatusesChange,
+    metastableThresholdMev: controlledThreshold,
+    onMetastableThresholdMevChange,
+    energyRange: controlledEnergyRange,
+    onEnergyRangeChange,
+  });
   const hostRef = useRef<PlotlyHostHandle | null>(null);
-
-  const [localSelectedId, setLocalSelectedId] = useState<string | null>(null);
-  const [localStatuses, setLocalStatuses] = useState<PhaseStatusVisibility>(
-    DEFAULT_PHASE_STATUS_VISIBILITY,
-  );
-  const [localThreshold, setLocalThreshold] = useState<number>(
-    () => data?.metastableThresholdMev ?? 50,
-  );
-  const [localEnergyRange, setLocalEnergyRange] = useState<NumericRange | null>(null);
 
   useEffect(() => {
     if (data) {
-      warnInvalidSchema('BinaryPhaseDiagram', validateBinaryPhaseDiagramData(data));
+      warnInvalidSchema('BinaryPhaseDiagram', () => validateBinaryPhaseDiagramData(data));
     }
   }, [data]);
-
-  const selectedId =
-    controlledSelectedId !== undefined
-      ? controlledSelectedId
-      : (sync?.selectedId ?? localSelectedId);
-  const visibleStatuses =
-    controlledStatuses !== undefined
-      ? controlledStatuses
-      : (sync?.visibleStatuses ?? localStatuses);
-  const thresholdMev =
-    controlledThreshold !== undefined
-      ? controlledThreshold
-      : (sync?.metastableThresholdMev ?? data?.metastableThresholdMev ?? localThreshold);
-  const energyRange =
-    controlledEnergyRange !== undefined
-      ? controlledEnergyRange
-      : (sync?.energyRange ?? localEnergyRange);
-
-  const commitSelect = useCallback(
-    (id: string | null) => {
-      if (controlledSelectedId === undefined) {
-        if (sync) sync.setSelectedId(id);
-        else setLocalSelectedId(id);
-      }
-      onSelect?.(id);
-    },
-    [controlledSelectedId, onSelect, sync],
-  );
-
-  const commitStatuses = useCallback(
-    (next: PhaseStatusVisibility) => {
-      if (!next.stable && !next.metastable && !next.other) return;
-      if (controlledStatuses === undefined) {
-        if (sync) sync.setVisibleStatuses(next);
-        else setLocalStatuses(next);
-      }
-      onVisibleStatusesChange?.(next);
-    },
-    [controlledStatuses, onVisibleStatusesChange, sync],
-  );
-
-  const toggleStatus = useCallback(
-    (status: PhaseStatusKey) => {
-      commitStatuses({ ...visibleStatuses, [status]: !visibleStatuses[status] });
-    },
-    [commitStatuses, visibleStatuses],
-  );
-
-  const commitThreshold = useCallback(
-    (mev: number) => {
-      if (controlledThreshold === undefined) {
-        if (sync) sync.setMetastableThresholdMev(mev);
-        else setLocalThreshold(mev);
-      }
-      onMetastableThresholdMevChange?.(mev);
-    },
-    [controlledThreshold, onMetastableThresholdMevChange, sync],
-  );
-
-  const commitEnergyRange = useCallback(
-    (range: NumericRange | null) => {
-      if (controlledEnergyRange === undefined) {
-        if (sync) sync.setEnergyRange(range);
-        else setLocalEnergyRange(range);
-      }
-      onEnergyRangeChange?.(range);
-    },
-    [controlledEnergyRange, onEnergyRangeChange, sync],
-  );
 
   const built = useMemo(
     () =>
@@ -226,14 +160,14 @@ export function BinaryPhaseDiagram({
   const handleHover = useCallback(
     (event: Record<string, unknown>) => {
       const id = extractClickedPhaseId(event);
-      if (sync) sync.setHoveredId(id);
+      sync?.setHoveredId(id);
       onHoverChange?.(id);
     },
     [onHoverChange, sync],
   );
 
   const handleUnhover = useCallback(() => {
-    if (sync) sync.setHoveredId(null);
+    sync?.setHoveredId(null);
     onHoverChange?.(null);
   }, [onHoverChange, sync]);
 

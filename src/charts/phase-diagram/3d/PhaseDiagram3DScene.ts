@@ -10,12 +10,11 @@ import type {
   QuaternaryPhaseDiagramData,
   TernaryPhaseDiagramData,
 } from '../../../schemas/phaseDiagram';
-import type { NumericRange } from '../../../sync/EnergyRangeSyncProvider';
+import { areNumericRangesEqual, type NumericRange } from '../../../sync/EnergyRangeSyncProvider';
 import type { PhaseStatusKey, PhaseStatusVisibility } from '../../../sync/PhaseDiagramSyncProvider';
-import { themeToThreePalette } from '../../../theme/resolveTheme';
-import type { MatsciVizThemeTokens } from '../../../theme/types';
+import { parseHexColorToNumber, themeToThreePalette } from '../../../theme/resolveTheme';
+import type { MatsciVizThemeTokens, ThreeThemePalette } from '../../../theme/types';
 import {
-  buildQuaternaryHullBuffers,
   buildTernaryHullBuffers,
   computeAdaptivePointPixelSize,
   computeNiceTicks,
@@ -57,12 +56,6 @@ const STATUS_DRAW_ORDER: readonly PhaseStatusKey[] = ['other', 'metastable', 'st
 const PICK_RADIUS_PX = 12;
 const SELECTION_PULSE_MS = 1200;
 const QUATERNARY_FALLBACK_FACE_HEX = [0x4f83bd, 0x4f9d73, 0x8d68b2, 0xc96f61] as const;
-
-function parseHexColor(color: string | undefined, fallback: number): number {
-  if (!color) return fallback;
-  const match = /^#([0-9a-fA-F]{6})$/.exec(color.trim());
-  return match ? Number.parseInt(match[1], 16) : fallback;
-}
 
 function createCirclePointTexture(filled: boolean): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
@@ -182,9 +175,15 @@ export class PhaseDiagram3DScene {
 
   private statusBatches: StatusBatch[] = [];
   private positionsById = new Map<string, THREE.Vector3>();
+  private statusById = new Map<string, PhaseStatusKey>();
   private currentData: Multicomponent3DData | null = null;
   private currentTheme: MatsciVizThemeTokens;
+  private cachedPalette: ThreeThemePalette;
   private currentEnergyRange: NumericRange | null = null;
+  private activeEnergyRange: NumericRange = [-1.5, 0];
+  private basePxSize = 5.6;
+  private lastPixelRatio = 1;
+  private hasBuiltData = false;
   private visibleStatuses: PhaseStatusVisibility = { stable: true, metastable: true, other: true };
   private selectedId: string | null = null;
   private hoveredId: string | null = null;
@@ -204,13 +203,14 @@ export class PhaseDiagram3DScene {
   ) {
     this.engine = engine;
     this.currentTheme = theme;
+    this.cachedPalette = themeToThreePalette(theme);
     this.callbacks = callbacks;
 
     this.filledPointTexture = createCirclePointTexture(true);
     this.openPointTexture = createCirclePointTexture(false);
     this.ringTexture = createRingSpriteTexture();
 
-    const palette = themeToThreePalette(theme);
+    const palette = this.cachedPalette;
     this.selectionRing = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: this.ringTexture ?? undefined,
@@ -249,12 +249,22 @@ export class PhaseDiagram3DScene {
   }
 
   setData(data: Multicomponent3DData | null, energyRange?: NumericRange | null): void {
+    const normalizedRange = energyRange ?? null;
+    if (
+      this.hasBuiltData &&
+      this.currentData === data &&
+      areNumericRangesEqual(this.currentEnergyRange, normalizedRange)
+    ) {
+      return;
+    }
     this.currentData = data;
-    this.currentEnergyRange = energyRange ?? null;
+    this.currentEnergyRange = normalizedRange;
+    this.hasBuiltData = true;
     this.rebuildGeometry();
   }
 
   setEnergyRange(energyRange: NumericRange | null): void {
+    if (areNumericRangesEqual(this.currentEnergyRange, energyRange)) return;
     this.currentEnergyRange = energyRange;
     if (this.currentData?.dimension === 3) {
       this.rebuildGeometry();
@@ -262,8 +272,10 @@ export class PhaseDiagram3DScene {
   }
 
   setTheme(theme: MatsciVizThemeTokens): void {
+    if (this.currentTheme === theme) return;
     this.currentTheme = theme;
     const palette = themeToThreePalette(theme);
+    this.cachedPalette = palette;
     this.engine.setBackground(palette.background);
     (this.selectionRing.material as THREE.SpriteMaterial).color.setHex(palette.selectionHex);
     (this.hoverRing.material as THREE.SpriteMaterial).color.setHex(palette.inkHex);
@@ -276,6 +288,14 @@ export class PhaseDiagram3DScene {
    * O(1) instant status visibility toggle — zero allocations, zero WebGL context churn!
    */
   setVisibleStatuses(next: PhaseStatusVisibility): void {
+    if (
+      this.visibleStatuses.stable === next.stable &&
+      this.visibleStatuses.metastable === next.metastable &&
+      this.visibleStatuses.other === next.other &&
+      this.statusBatches.length > 0
+    ) {
+      return;
+    }
     this.visibleStatuses = next;
     for (const batch of this.statusBatches) {
       batch.pointsMesh.visible = next[batch.status];
@@ -293,6 +313,17 @@ export class PhaseDiagram3DScene {
 
   handleBeforeRender(ctx: ThreeRenderContext): boolean {
     let needsMore = false;
+
+    // Keep screen-space point sizes crisp if DPR changed dynamically on resize/fullscreen
+    if (Math.abs(ctx.viewport.pixelRatio - this.lastPixelRatio) > 1e-4) {
+      this.lastPixelRatio = ctx.viewport.pixelRatio;
+      for (const batch of this.statusBatches) {
+        const mat = batch.pointsMesh.material as THREE.PointsMaterial;
+        mat.size =
+          (batch.status === 'stable' ? this.basePxSize + 1.2 : this.basePxSize) *
+          this.lastPixelRatio;
+      }
+    }
 
     if (this.selectionRing.visible) {
       const baseScale = this.computeWorldScaleForPixels(14, this.selectionRing.position, ctx);
@@ -339,9 +370,8 @@ export class PhaseDiagram3DScene {
   }
 
   exportPngDataUrl(legendItems?: readonly Phase3DExportLegendItem[]): string {
-    const palette = themeToThreePalette(this.currentTheme);
     return this.engine.capturePngDataUrl({
-      background: palette.exportBackground,
+      background: this.cachedPalette.exportBackground,
       overlay:
         legendItems && legendItems.length > 0
           ? (ctx, width) => {
@@ -375,10 +405,9 @@ export class PhaseDiagram3DScene {
     if (this.isDisposed) return;
     this.isDisposed = true;
     this.unbindPointerEvents();
-    if (this.pointerRafId !== null && typeof window !== 'undefined') {
-      window.cancelAnimationFrame(this.pointerRafId);
-      this.pointerRafId = null;
-    }
+    this.cancelPendingPointerFrame();
+    this.callbacks = {};
+    this.currentData = null;
 
     disposeThreeHierarchy(this.contentGroup);
     disposeThreeHierarchy(this.axisGroup);
@@ -391,6 +420,15 @@ export class PhaseDiagram3DScene {
     this.ringTexture?.dispose();
     this.statusBatches = [];
     this.positionsById.clear();
+    this.statusById.clear();
+  }
+
+  private cancelPendingPointerFrame(): void {
+    this.pendingPointerEvent = null;
+    if (this.pointerRafId !== null && typeof window !== 'undefined') {
+      window.cancelAnimationFrame(this.pointerRafId);
+      this.pointerRafId = null;
+    }
   }
 
   private rebuildGeometry(): void {
@@ -398,6 +436,7 @@ export class PhaseDiagram3DScene {
     disposeThreeHierarchy(this.axisGroup);
     this.statusBatches = [];
     this.positionsById.clear();
+    this.statusById.clear();
 
     const data = this.currentData;
     if (!data || data.points.length === 0) {
@@ -407,11 +446,12 @@ export class PhaseDiagram3DScene {
       return;
     }
 
-    const palette = themeToThreePalette(this.currentTheme);
+    const palette = this.cachedPalette;
     const energyRange =
       data.dimension === 3
         ? (this.currentEnergyRange ?? computeTernaryEnergyRange(data.points))
         : ([-1, 0] as NumericRange);
+    this.activeEnergyRange = energyRange;
 
     // 1. Project every point into 3D space
     for (const pt of data.points) {
@@ -422,8 +462,10 @@ export class PhaseDiagram3DScene {
         projectQuaternaryPointInto(pt.fractions, pos);
       }
       this.positionsById.set(pt.id, pos);
+      this.statusById.set(pt.id, pt.status);
       if (pt.materialId) {
         this.positionsById.set(pt.materialId, pos);
+        this.statusById.set(pt.materialId, pt.status);
       }
     }
 
@@ -441,12 +483,14 @@ export class PhaseDiagram3DScene {
       );
     } else {
       this.buildQuaternaryTetrahedronStructure(data, palette);
-      this.buildQuaternaryColoredHull(data, palette);
+      this.buildQuaternaryColoredHull(data);
     }
 
     // 3. Build 3 per-status THREE.Points batches (O(1) visibility toggling)
     const pixelRatio = this.engine.getViewport().pixelRatio;
     const basePxSize = computeAdaptivePointPixelSize(data.points.length);
+    this.lastPixelRatio = pixelRatio;
+    this.basePxSize = basePxSize;
     const grouped: Record<PhaseStatusKey, MulticomponentPhasePoint[]> = {
       stable: [],
       metastable: [],
@@ -621,8 +665,7 @@ export class PhaseDiagram3DScene {
     }
     if (leftmostIdx !== this.ternaryEdgeIndex && this.currentData?.dimension === 3) {
       this.ternaryEdgeIndex = leftmostIdx;
-      const range = this.currentEnergyRange ?? computeTernaryEnergyRange(this.currentData.points);
-      this.rebuildTernaryEnergyTicks(range, themeToThreePalette(this.currentTheme));
+      this.rebuildTernaryEnergyTicks(this.activeEnergyRange, this.cachedPalette);
     }
   }
 
@@ -664,22 +707,22 @@ export class PhaseDiagram3DScene {
     });
   }
 
-  private buildQuaternaryColoredHull(
-    data: QuaternaryPhaseDiagramData,
-    palette: ReturnType<typeof themeToThreePalette>,
-  ): void {
+  private buildQuaternaryColoredHull(data: QuaternaryPhaseDiagramData): void {
+    if (data.hullCells.length === 0 && (!data.boundaryFacets || data.boundaryFacets.length === 0)) {
+      return;
+    }
+
     const pointsById = new Map<string, MulticomponentPhasePoint>();
     for (const pt of data.points) {
       pointsById.set(pt.id, pt);
       if (pt.materialId) pointsById.set(pt.materialId, pt);
     }
 
-    const elementColors = [0, 1, 2, 3].map((idx) =>
-      parseHexColor(
-        this.currentTheme.seriesPalette[idx],
-        QUATERNARY_FALLBACK_FACE_HEX[idx % QUATERNARY_FALLBACK_FACE_HEX.length],
-      ),
-    );
+    const elementColors = [0, 1, 2, 3].map((idx) => {
+      const token = this.currentTheme.seriesPalette[idx];
+      const fallback = QUATERNARY_FALLBACK_FACE_HEX[idx % QUATERNARY_FALLBACK_FACE_HEX.length];
+      return token ? parseHexColorToNumber(token, fallback) : fallback;
+    });
 
     const triBuckets: number[][] = [[], [], [], []];
     const edgeBuckets: number[][] = [[], [], [], []];
@@ -726,23 +769,6 @@ export class PhaseDiagram3DScene {
         edgeBuckets[domIdx].push(aPos.x, aPos.y, aPos.z, bPos.x, bPos.y, bPos.z);
       }
     };
-
-    if (data.hullCells.length === 0 && (!data.boundaryFacets || data.boundaryFacets.length === 0)) {
-      const fallback = buildQuaternaryHullBuffers(
-        this.positionsById,
-        data.hullCells,
-        data.boundaryFacets,
-      );
-      this.addHullGeometry(
-        fallback.trianglePositions,
-        fallback.edgePositions,
-        palette.hullFillHex,
-        palette.hullHex,
-        0.045,
-        0.34,
-      );
-      return;
-    }
 
     for (const cell of data.hullCells) {
       if (cell.pointIds.length < 4) continue;
@@ -802,12 +828,8 @@ export class PhaseDiagram3DScene {
       return;
     }
     const pos = this.positionsById.get(this.selectedId);
-    const matchingBatch = this.statusBatches.find(
-      (b) =>
-        b.pointsMesh.visible &&
-        b.records.some((r) => r.id === this.selectedId || r.materialId === this.selectedId),
-    );
-    if (!pos || !matchingBatch) {
+    const status = this.statusById.get(this.selectedId);
+    if (!pos || !status || !this.visibleStatuses[status]) {
       this.selectionRing.visible = false;
       return;
     }
@@ -845,7 +867,7 @@ export class PhaseDiagram3DScene {
     );
     const fovRad = (this.engine.camera.fov * Math.PI) / 180;
     const worldPerPx = (2 * Math.tan(fovRad / 2) * dist) / Math.max(rect.height, 1);
-    this.raycaster.params.Points = { threshold: PICK_RADIUS_PX * worldPerPx };
+    this.raycaster.params.Points.threshold = PICK_RADIUS_PX * worldPerPx;
 
     // Raycast from front-priority status (stable -> metastable -> other)
     for (let i = this.statusBatches.length - 1; i >= 0; i -= 1) {
@@ -890,13 +912,16 @@ export class PhaseDiagram3DScene {
       const nextId = hit ? (hit.materialId ?? hit.id) : null;
 
       if (hit) {
-        const pos = this.positionsById.get(hit.id);
-        if (pos) {
-          this.hoverRing.position.copy(pos);
-          this.hoverRing.visible = true;
-          this.engine.requestRender();
+        const hoverChanged = nextId !== this.hoveredId || !this.hoverRing.visible;
+        if (hoverChanged) {
+          const pos = this.positionsById.get(hit.id);
+          if (pos) {
+            this.hoverRing.position.copy(pos);
+            this.hoverRing.visible = true;
+            this.engine.requestRender();
+          }
+          this.hoveredId = nextId;
         }
-        this.hoveredId = nextId;
         this.callbacks.onHover?.({
           point: hit,
           clientX: evt.clientX,
@@ -912,6 +937,7 @@ export class PhaseDiagram3DScene {
   };
 
   private readonly handlePointerLeave = (): void => {
+    this.cancelPendingPointerFrame();
     if (this.hoveredId !== null) {
       this.hoveredId = null;
       this.hoverRing.visible = false;

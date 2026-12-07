@@ -3,13 +3,18 @@ import { formatMessage } from '../../../i18n/registry';
 import type { MatsciVizMessages } from '../../../i18n/types';
 import { CheckIcon, CloseIcon, EditIcon, ToolbarButton } from '../../../primitives';
 import type { NumericRange } from '../../../sync/EnergyRangeSyncProvider';
-import type { PhaseStatusKey, PhaseStatusVisibility } from '../../../sync/PhaseDiagramSyncProvider';
+import {
+  DEFAULT_PHASE_STATUS_VISIBILITY,
+  usePhaseDiagramStableSync,
+  type PhaseStatusKey,
+  type PhaseStatusVisibility,
+} from '../../../sync/PhaseDiagramSyncProvider';
 import type { MatsciVizThemeTokens } from '../../../theme/types';
 
-export const PHASE_THRESHOLD_MIN_MEV = 0;
-export const PHASE_THRESHOLD_MAX_MEV = 200;
+const PHASE_THRESHOLD_MIN_MEV = 0;
+const PHASE_THRESHOLD_MAX_MEV = 200;
 
-export function formatThresholdText(mev: number): string {
+function formatThresholdText(mev: number): string {
   return Number.isInteger(mev) ? String(mev) : mev.toFixed(1);
 }
 
@@ -41,7 +46,7 @@ export function getPhaseStatusLabel(
 }
 
 export function computeAutoPhaseEnergyRange(
-  energies: readonly number[],
+  energies: Iterable<number>,
   fallback: NumericRange = [-1.5, 0.2],
 ): NumericRange {
   let min = Number.POSITIVE_INFINITY;
@@ -56,6 +61,125 @@ export function computeAutoPhaseEnergyRange(
   const span = Math.max(max - min, 0.2);
   const pad = Math.max(span * 0.08, 0.025);
   return [Number((min - pad).toFixed(3)), Number((max + pad).toFixed(3))];
+}
+
+export interface UsePhaseDiagramControlsOptions {
+  dataThresholdMev?: number;
+  selectedId?: string | null;
+  onSelect?: (id: string | null) => void;
+  visibleStatuses?: PhaseStatusVisibility;
+  onVisibleStatusesChange?: (next: PhaseStatusVisibility) => void;
+  metastableThresholdMev?: number;
+  onMetastableThresholdMevChange?: (mev: number) => void;
+  energyRange?: NumericRange | null;
+  onEnergyRangeChange?: (range: NumericRange | null) => void;
+}
+
+/**
+ * Shared controlled/synced/local state controller for Binary 2D, Ternary 2D, and 3D Phase Diagrams.
+ * Subscribes only to stable sync context (excluding `hoveredId`) so pointer hovers never trigger
+ * unnecessary chart re-renders.
+ */
+export function usePhaseDiagramControlsState({
+  dataThresholdMev,
+  selectedId: controlledSelectedId,
+  onSelect,
+  visibleStatuses: controlledStatuses,
+  onVisibleStatusesChange,
+  metastableThresholdMev: controlledThreshold,
+  onMetastableThresholdMevChange,
+  energyRange: controlledEnergyRange,
+  onEnergyRangeChange,
+}: UsePhaseDiagramControlsOptions) {
+  const sync = usePhaseDiagramStableSync();
+  const [localSelectedId, setLocalSelectedId] = useState<string | null>(null);
+  const [localStatuses, setLocalStatuses] = useState<PhaseStatusVisibility>(
+    DEFAULT_PHASE_STATUS_VISIBILITY,
+  );
+  const [localThreshold, setLocalThreshold] = useState<number>(() => dataThresholdMev ?? 50);
+  const [localEnergyRange, setLocalEnergyRange] = useState<NumericRange | null>(null);
+
+  const selectedId =
+    controlledSelectedId !== undefined
+      ? controlledSelectedId
+      : (sync?.selectedId ?? localSelectedId);
+  const visibleStatuses =
+    controlledStatuses !== undefined
+      ? controlledStatuses
+      : (sync?.visibleStatuses ?? localStatuses);
+  const thresholdMev =
+    controlledThreshold !== undefined
+      ? controlledThreshold
+      : (sync?.metastableThresholdMev ?? dataThresholdMev ?? localThreshold);
+  const energyRange =
+    controlledEnergyRange !== undefined
+      ? controlledEnergyRange
+      : (sync?.energyRange ?? localEnergyRange);
+
+  const commitSelect = useCallback(
+    (id: string | null) => {
+      if (controlledSelectedId === undefined) {
+        if (sync) sync.setSelectedId(id);
+        else setLocalSelectedId(id);
+      }
+      onSelect?.(id);
+    },
+    [controlledSelectedId, onSelect, sync],
+  );
+
+  const commitStatuses = useCallback(
+    (next: PhaseStatusVisibility) => {
+      if (!next.stable && !next.metastable && !next.other) return;
+      if (controlledStatuses === undefined) {
+        if (sync) sync.setVisibleStatuses(next);
+        else setLocalStatuses(next);
+      }
+      onVisibleStatusesChange?.(next);
+    },
+    [controlledStatuses, onVisibleStatusesChange, sync],
+  );
+
+  const toggleStatus = useCallback(
+    (status: PhaseStatusKey) => {
+      commitStatuses({ ...visibleStatuses, [status]: !visibleStatuses[status] });
+    },
+    [commitStatuses, visibleStatuses],
+  );
+
+  const commitThreshold = useCallback(
+    (mev: number) => {
+      if (controlledThreshold === undefined) {
+        if (sync) sync.setMetastableThresholdMev(mev);
+        else setLocalThreshold(mev);
+      }
+      onMetastableThresholdMevChange?.(mev);
+    },
+    [controlledThreshold, onMetastableThresholdMevChange, sync],
+  );
+
+  const commitEnergyRange = useCallback(
+    (range: NumericRange | null) => {
+      if (controlledEnergyRange === undefined) {
+        if (sync) sync.setEnergyRange(range);
+        else setLocalEnergyRange(range);
+      }
+      onEnergyRangeChange?.(range);
+    },
+    [controlledEnergyRange, onEnergyRangeChange, sync],
+  );
+
+  return {
+    sync,
+    selectedId,
+    visibleStatuses,
+    thresholdMev,
+    energyRange,
+    commitSelect,
+    commitStatuses,
+    toggleStatus,
+    commitThreshold,
+    commitEnergyRange,
+  };
 }
 
 export interface PhaseStatusLegendProps {

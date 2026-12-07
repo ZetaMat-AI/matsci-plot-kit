@@ -5,7 +5,7 @@ import type { MatsciVizLocalOverrides } from '../../provider/types';
 import type { PhaseDiagramData } from '../../schemas/phaseDiagram';
 import type { NumericRange } from '../../sync/EnergyRangeSyncProvider';
 import {
-  usePhaseDiagramSync,
+  usePhaseDiagramStableSync,
   type PhaseStatusVisibility,
   type TernaryViewMode,
 } from '../../sync/PhaseDiagramSyncProvider';
@@ -70,7 +70,7 @@ export function PhaseDiagram({
   ...rest
 }: PhaseDiagramProps) {
   const viz = useMatsciViz({ locale: rest.locale, theme: rest.theme, texts: rest.texts });
-  const sync = usePhaseDiagramSync();
+  const sync = usePhaseDiagramStableSync();
   const [localTernaryMode, setLocalTernaryMode] = useState<TernaryViewMode>(defaultTernaryViewMode);
 
   const activeTernaryMode = controlledTernaryMode ?? sync?.ternaryViewMode ?? localTernaryMode;

@@ -5,18 +5,11 @@ import type {
   TernaryPhaseDiagramData,
 } from '../../../schemas/phaseDiagram';
 import type { PhaseStatusKey, PhaseStatusVisibility } from '../../../sync/PhaseDiagramSyncProvider';
-import { themeToPlotlyBaseLayout } from '../../../theme/resolveTheme';
+import { hexToRgba, themeToPlotlyBaseLayout } from '../../../theme/resolveTheme';
 import type { MatsciVizThemeTokens } from '../../../theme/types';
 import { getPhaseStatusColor, getPhaseStatusLabel } from '../shared/phaseDiagramControls';
 
 const DRAW_ORDER: readonly PhaseStatusKey[] = ['other', 'metastable', 'stable'];
-
-function hexToRgba(hex: string, alpha: number): string {
-  const match = /^#([0-9a-fA-F]{6})$/.exec(hex.trim());
-  if (!match) return `rgba(94, 170, 120, ${alpha})`;
-  const int = Number.parseInt(match[1], 16);
-  return `rgba(${(int >> 16) & 255}, ${(int >> 8) & 255}, ${int & 255}, ${alpha})`;
-}
 
 export interface BuildTernary2DPlotOptions {
   data: TernaryPhaseDiagramData | null | undefined;
@@ -128,7 +121,7 @@ export function buildTernary2DPlot({
       b: fillB,
       c: fillC,
       fill: 'toself',
-      fillcolor: hexToRgba(theme.phaseHullFill, 0.09),
+      fillcolor: hexToRgba(theme.phaseHullFill, 0.09, '94, 170, 120'),
       line: { color: 'transparent', width: 0 },
       hoverinfo: 'skip',
       showlegend: false,
@@ -237,6 +230,7 @@ export function buildTernary2DPlot({
     margin: { t: 42, r: 42, b: 36, l: 42 },
     hovermode: 'closest',
     showlegend: false,
+    uirevision: data.elements.join('-'),
     ternary: {
       sum: 1,
       bgcolor: theme.plotBackground,

@@ -103,7 +103,9 @@ export function buildBinaryPhasePlot({
   const thresholdMev = metastableThresholdMev ?? data.metastableThresholdMev ?? 50;
   const energyUnit = data.energyUnit ?? messages.phaseDiagram.energyUnit;
   const defaultEnergyRange = computeAutoPhaseEnergyRange(
-    data.points.map((pt) => pt.formationEnergy),
+    (function* () {
+      for (const pt of data.points) yield pt.formationEnergy;
+    })(),
   );
   const activeEnergyRange = energyRange ?? defaultEnergyRange;
 
@@ -248,13 +250,4 @@ export function buildBinaryPhasePlot({
   };
 }
 
-export function extractClickedPhaseId(event: Readonly<Record<string, unknown>>): string | null {
-  const points = event.points;
-  if (!Array.isArray(points) || points.length === 0) return null;
-  const first = points[0] as { customdata?: unknown } | undefined;
-  const customdata = first?.customdata;
-  if (Array.isArray(customdata) && typeof customdata[0] === 'string') {
-    return customdata[0];
-  }
-  return null;
-}
+export { extractClickedPhaseId } from '../../../core/plotly/plotlyEvents';

@@ -1,9 +1,17 @@
 import { clsx } from 'clsx';
-import { useEffect, useImperativeHandle, useRef, type CSSProperties, type Ref } from 'react';
+import {
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  type CSSProperties,
+  type Ref,
+} from 'react';
 import { useResizeObserver } from 'use-resize-observer';
 import { useMatsciViz } from '../../provider/MatsciVizProvider';
-import { themeToThreePalette } from '../../theme/resolveTheme';
+import { parseHexColorToNumber } from '../../theme/resolveTheme';
 import type { MatsciVizThemeInput } from '../../theme/types';
+import { triggerDataUrlDownload } from '../domUtils';
 import {
   ThreeSceneEngine,
   type ThreeCapturePngOptions,
@@ -35,17 +43,6 @@ export interface ThreeHostProps {
 }
 // @agent-extract-end:three-host-types
 
-function downloadPng(dataUrl: string, filename: string): void {
-  if (typeof document === 'undefined' || !dataUrl) return;
-  const link = document.createElement('a');
-  link.href = dataUrl;
-  link.download = filename;
-  link.rel = 'noopener';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-}
-
 /**
  * React 19 native Three.js viewport wrapper over `ThreeSceneEngine`:
  * - Keeps WebGL context alive across theme/data updates.
@@ -63,8 +60,10 @@ export function ThreeHost({
   ref,
 }: ThreeHostProps) {
   const viz = useMatsciViz({ theme });
-  const threePalette = themeToThreePalette(viz.theme);
-  const resolvedBackground = background ?? threePalette.background;
+  const resolvedBackground = useMemo(
+    () => background ?? parseHexColorToNumber(viz.theme.surface, 0xffffff),
+    [background, viz.theme.surface],
+  );
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<ThreeSceneEngine | null>(null);
@@ -102,14 +101,21 @@ export function ThreeHost({
       });
       engineRef.current = engine;
 
-      void engine.initControls().then(() => {
-        if (disposed) return;
-        const cleanup = onSceneReadyRef.current?.(engine);
-        if (typeof cleanup === 'function') {
-          sceneCleanup = cleanup;
-        }
-        engine.requestRender();
-      });
+      void engine
+        .initControls()
+        .then(() => {
+          if (disposed) return;
+          const cleanup = onSceneReadyRef.current?.(engine);
+          if (typeof cleanup === 'function') {
+            sceneCleanup = cleanup;
+          }
+          engine.requestRender();
+        })
+        .catch((err: unknown) => {
+          if (disposed) return;
+          const error = err instanceof Error ? err : new Error(String(err));
+          onErrorRef.current?.(error);
+        });
 
       return () => {
         disposed = true;
@@ -137,7 +143,7 @@ export function ThreeHost({
         if (!engine) return '';
         const dataUrl = engine.capturePngDataUrl(options);
         if (options?.filename && dataUrl) {
-          downloadPng(dataUrl, options.filename);
+          triggerDataUrlDownload(dataUrl, options.filename);
         }
         return dataUrl;
       },

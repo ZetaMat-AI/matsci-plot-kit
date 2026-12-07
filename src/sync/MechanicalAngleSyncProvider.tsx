@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 
 // @agent-extract-start:mechanical-sync-types
 export interface MechanicalAngleSyncContextValue {
@@ -32,10 +41,17 @@ export function MechanicalAngleSyncProvider({
   const activeAngle = controlledActive !== undefined ? controlledActive : uncontrolledActive;
   const pinnedAngle = controlledPinned !== undefined ? controlledPinned : uncontrolledPinned;
 
+  const stateRef = useRef({ activeAngle, pinnedAngle });
+  useEffect(() => {
+    stateRef.current = { activeAngle, pinnedAngle };
+  });
+
   const setActiveAngle = useCallback(
     (next: number | null) => {
+      if (Object.is(stateRef.current.activeAngle, next)) return;
+      stateRef.current.activeAngle = next;
       if (controlledActive === undefined) {
-        setUncontrolledActive(next);
+        setUncontrolledActive((prev) => (Object.is(prev, next) ? prev : next));
       }
       onActiveAngleChange?.(next);
     },
@@ -44,8 +60,10 @@ export function MechanicalAngleSyncProvider({
 
   const setPinnedAngle = useCallback(
     (next: number | null) => {
+      if (Object.is(stateRef.current.pinnedAngle, next)) return;
+      stateRef.current.pinnedAngle = next;
       if (controlledPinned === undefined) {
-        setUncontrolledPinned(next);
+        setUncontrolledPinned((prev) => (Object.is(prev, next) ? prev : next));
       }
       onPinnedAngleChange?.(next);
     },

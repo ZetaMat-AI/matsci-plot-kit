@@ -83,6 +83,23 @@ export function parseHexColorToNumber(color: string, fallback = 0x172536): numbe
   return fallback;
 }
 
+export function hexToRgba(hex: string, alpha: number, fallbackRgb = '31, 59, 92'): string {
+  const normalized = hex.trim();
+  const shortMatch = /^#([0-9a-fA-F]{3})$/.exec(normalized);
+  let int: number | null = null;
+  if (shortMatch) {
+    const [r, g, b] = shortMatch[1].split('');
+    int = Number.parseInt(`${r}${r}${g}${g}${b}${b}`, 16);
+  } else {
+    const fullMatch = /^#([0-9a-fA-F]{6})$/.exec(normalized);
+    if (fullMatch) {
+      int = Number.parseInt(fullMatch[1], 16);
+    }
+  }
+  if (int === null) return `rgba(${fallbackRgb}, ${alpha})`;
+  return `rgba(${(int >> 16) & 255}, ${(int >> 8) & 255}, ${int & 255}, ${alpha})`;
+}
+
 export function themeToThreePalette(theme: MatsciVizThemeTokens): ThreeThemePalette {
   return {
     background: parseHexColorToNumber(theme.surface, 0xffffff),

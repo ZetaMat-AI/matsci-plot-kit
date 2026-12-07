@@ -1,9 +1,10 @@
 import { clsx } from 'clsx';
-import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { useResizeObserver } from 'use-resize-observer';
 import { useMatsciViz } from '../../provider/MatsciVizProvider';
 import type { PlotlyRuntimeLike } from '../../provider/types';
-import { loadPlotlyRuntime, triggerDataUrlDownload } from './plotlyLoader';
+import { triggerDataUrlDownload } from '../domUtils';
+import { loadPlotlyRuntime } from './plotlyLoader';
 import type {
   PlotlyConfig,
   PlotlyEventElement,
@@ -50,8 +51,10 @@ export function PlotlyHost({
 }: PlotlyHostProps) {
   const viz = useMatsciViz({ plotly: plotlyProp });
   const graphDivRef = useRef<PlotlyEventElement | null>(null);
-  const runtimeRef = useRef<PlotlyRuntimeLike | null>(null);
+  const runtimeRef = useRef<PlotlyRuntimeLike | null>(viz.plotly);
   const resizeRafRef = useRef<number | null>(null);
+  const unbindListenersRef = useRef<(() => void) | null>(null);
+  const boundRuntimeRef = useRef<PlotlyRuntimeLike | null>(null);
   const [runtime, setRuntime] = useState<PlotlyRuntimeLike | null>(() => viz.plotly);
 
   const callbacksRef = useRef({
@@ -84,19 +87,81 @@ export function PlotlyHost({
     [modulesKey],
   );
 
-  const configKey = useMemo(() => JSON.stringify(config ?? null), [config]);
+  const configKey = useMemo(() => (config === undefined ? null : JSON.stringify(config)), [config]);
   const stableConfig = useMemo<PlotlyConfig>(() => {
-    const parsed = configKey === 'null' ? null : (JSON.parse(configKey) as PlotlyConfig);
-    return { ...DEFAULT_PLOTLY_CONFIG, ...parsed };
+    if (configKey === null) return DEFAULT_PLOTLY_CONFIG;
+    return { ...DEFAULT_PLOTLY_CONFIG, ...(JSON.parse(configKey) as PlotlyConfig) };
   }, [configKey]);
+
+  const unbindPlotlyListeners = useCallback(() => {
+    unbindListenersRef.current?.();
+    unbindListenersRef.current = null;
+    boundRuntimeRef.current = null;
+  }, []);
+
+  const ensurePlotlyListenersBound = useCallback(
+    (el: PlotlyEventElement, activeRuntime: PlotlyRuntimeLike) => {
+      if (boundRuntimeRef.current === activeRuntime && unbindListenersRef.current) {
+        return;
+      }
+      unbindPlotlyListeners();
+      if (typeof el.on !== 'function') return;
+
+      const handleRelayout = (event: unknown) => {
+        callbacksRef.current.onRelayout?.((event ?? {}) as Record<string, unknown>);
+      };
+      const handleClick = (event: unknown) => {
+        callbacksRef.current.onClick?.((event ?? {}) as Record<string, unknown>);
+      };
+      const handleHover = (event: unknown) => {
+        callbacksRef.current.onHover?.((event ?? {}) as Record<string, unknown>);
+      };
+      const handleUnhover = (event: unknown) => {
+        callbacksRef.current.onUnhover?.((event ?? {}) as Record<string, unknown>);
+      };
+      const handleDoubleClick = () => {
+        callbacksRef.current.onDoubleClick?.();
+      };
+      const handleLegendClick = (event: unknown) =>
+        callbacksRef.current.onLegendClick?.((event ?? {}) as Record<string, unknown>);
+
+      el.on('plotly_relayout', handleRelayout);
+      el.on('plotly_click', handleClick);
+      el.on('plotly_hover', handleHover);
+      el.on('plotly_unhover', handleUnhover);
+      el.on('plotly_doubleclick', handleDoubleClick);
+      el.on('plotly_legendclick', handleLegendClick);
+
+      boundRuntimeRef.current = activeRuntime;
+      unbindListenersRef.current = () => {
+        if (typeof el.removeListener === 'function') {
+          el.removeListener('plotly_relayout', handleRelayout);
+          el.removeListener('plotly_click', handleClick);
+          el.removeListener('plotly_hover', handleHover);
+          el.removeListener('plotly_unhover', handleUnhover);
+          el.removeListener('plotly_doubleclick', handleDoubleClick);
+          el.removeListener('plotly_legendclick', handleLegendClick);
+        } else if (typeof el.removeAllListeners === 'function') {
+          el.removeAllListeners();
+        }
+      };
+    },
+    [unbindPlotlyListeners],
+  );
 
   useEffect(() => {
     let cancelled = false;
     loadPlotlyRuntime(stableModules, viz.plotly)
       .then((loaded) => {
         if (cancelled) return;
+        const prevRuntime = runtimeRef.current;
+        const el = graphDivRef.current;
+        if (prevRuntime && prevRuntime !== loaded && el) {
+          unbindPlotlyListeners();
+          prevRuntime.purge(el);
+        }
         runtimeRef.current = loaded;
-        setRuntime(loaded);
+        setRuntime((prev) => (prev === loaded ? prev : loaded));
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -106,9 +171,9 @@ export function PlotlyHost({
     return () => {
       cancelled = true;
     };
-  }, [stableModules, viz.plotly]);
+  }, [stableModules, viz.plotly, unbindPlotlyListeners]);
 
-  const scheduleResize = () => {
+  const scheduleResize = useCallback(() => {
     if (typeof window === 'undefined') return;
     if (resizeRafRef.current !== null) return;
     resizeRafRef.current = window.requestAnimationFrame(() => {
@@ -119,7 +184,7 @@ export function PlotlyHost({
         void rt.Plots.resize(el);
       }
     });
-  };
+  }, []);
 
   useResizeObserver<HTMLDivElement>({
     ref: graphDivRef,
@@ -136,6 +201,7 @@ export function PlotlyHost({
     Promise.resolve(runtime.react(el, data, layoutWithRevision, stableConfig))
       .then(() => {
         if (disposed) return;
+        ensurePlotlyListenersBound(el, runtime);
         callbacksRef.current.onReady?.(el);
       })
       .catch((err: unknown) => {
@@ -147,50 +213,7 @@ export function PlotlyHost({
     return () => {
       disposed = true;
     };
-  }, [runtime, data, layout, stableConfig, revision]);
-
-  useEffect(() => {
-    const el = graphDivRef.current;
-    if (!el || !runtime || typeof el.on !== 'function') return;
-
-    const handleRelayout = (event: unknown) => {
-      callbacksRef.current.onRelayout?.((event ?? {}) as Record<string, unknown>);
-    };
-    const handleClick = (event: unknown) => {
-      callbacksRef.current.onClick?.((event ?? {}) as Record<string, unknown>);
-    };
-    const handleHover = (event: unknown) => {
-      callbacksRef.current.onHover?.((event ?? {}) as Record<string, unknown>);
-    };
-    const handleUnhover = (event: unknown) => {
-      callbacksRef.current.onUnhover?.((event ?? {}) as Record<string, unknown>);
-    };
-    const handleDoubleClick = () => {
-      callbacksRef.current.onDoubleClick?.();
-    };
-    const handleLegendClick = (event: unknown) =>
-      callbacksRef.current.onLegendClick?.((event ?? {}) as Record<string, unknown>);
-
-    el.on('plotly_relayout', handleRelayout);
-    el.on('plotly_click', handleClick);
-    el.on('plotly_hover', handleHover);
-    el.on('plotly_unhover', handleUnhover);
-    el.on('plotly_doubleclick', handleDoubleClick);
-    el.on('plotly_legendclick', handleLegendClick);
-
-    return () => {
-      if (typeof el.removeListener === 'function') {
-        el.removeListener('plotly_relayout', handleRelayout);
-        el.removeListener('plotly_click', handleClick);
-        el.removeListener('plotly_hover', handleHover);
-        el.removeListener('plotly_unhover', handleUnhover);
-        el.removeListener('plotly_doubleclick', handleDoubleClick);
-        el.removeListener('plotly_legendclick', handleLegendClick);
-      } else if (typeof el.removeAllListeners === 'function') {
-        el.removeAllListeners();
-      }
-    };
-  }, [runtime]);
+  }, [runtime, data, layout, stableConfig, revision, ensurePlotlyListenersBound]);
 
   useEffect(() => {
     const el = graphDivRef.current;
@@ -199,11 +222,12 @@ export function PlotlyHost({
         window.cancelAnimationFrame(resizeRafRef.current);
         resizeRafRef.current = null;
       }
+      unbindPlotlyListeners();
       if (el && runtimeRef.current) {
         runtimeRef.current.purge(el);
       }
     };
-  }, []);
+  }, [unbindPlotlyListeners]);
 
   useImperativeHandle(ref, () => {
     const exportImage = async (
@@ -248,7 +272,7 @@ export function PlotlyHost({
       resize: scheduleResize,
       getGraphDiv: () => graphDivRef.current,
     };
-  }, []);
+  }, [scheduleResize]);
 
   return (
     <div

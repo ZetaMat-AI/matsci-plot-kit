@@ -7,6 +7,7 @@ export type {
 export { DEFAULT_THEME } from './presets';
 export {
   createMatsciVizTheme,
+  hexToRgba,
   parseHexColorToNumber,
   resolveTheme,
   themeToCssVariables,

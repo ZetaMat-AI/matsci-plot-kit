@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { PhononFrequencyUnit } from '../schemas/phonon';
 
 // @agent-extract-start:energy-sync-types
@@ -35,7 +44,19 @@ export interface EnergyRangeSyncProviderProps {
 }
 // @agent-extract-end:energy-sync-types
 
-const EnergyRangeSyncContext = createContext<EnergyRangeSyncContextValue | null>(null);
+export type EnergyRangeStableSyncValue = Omit<EnergyRangeSyncContextValue, 'hoverEnergy'>;
+
+export function areNumericRangesEqual(
+  a: NumericRange | null | undefined,
+  b: NumericRange | null | undefined,
+): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a[0] === b[0] && a[1] === b[1];
+}
+
+const EnergyRangeStableContext = createContext<EnergyRangeStableSyncValue | null>(null);
+const EnergyRangeHoverContext = createContext<number | null>(null);
 
 export function EnergyRangeSyncProvider({
   yRange: controlledRange,
@@ -58,10 +79,17 @@ export function EnergyRangeSyncProvider({
   const hoverEnergy = controlledHover !== undefined ? controlledHover : uncontrolledHover;
   const frequencyUnit = controlledUnit !== undefined ? controlledUnit : uncontrolledUnit;
 
+  const stateRef = useRef({ yRange, hoverEnergy, frequencyUnit });
+  useEffect(() => {
+    stateRef.current = { yRange, hoverEnergy, frequencyUnit };
+  });
+
   const setYRange = useCallback(
     (next: NumericRange | null) => {
+      if (areNumericRangesEqual(stateRef.current.yRange, next)) return;
+      stateRef.current.yRange = next;
       if (controlledRange === undefined) {
-        setUncontrolledRange(next);
+        setUncontrolledRange((prev) => (areNumericRangesEqual(prev, next) ? prev : next));
       }
       onYRangeChange?.(next);
     },
@@ -70,8 +98,10 @@ export function EnergyRangeSyncProvider({
 
   const setHoverEnergy = useCallback(
     (next: number | null) => {
+      if (Object.is(stateRef.current.hoverEnergy, next)) return;
+      stateRef.current.hoverEnergy = next;
       if (controlledHover === undefined) {
-        setUncontrolledHover(next);
+        setUncontrolledHover((prev) => (Object.is(prev, next) ? prev : next));
       }
       onHoverEnergyChange?.(next);
     },
@@ -80,6 +110,9 @@ export function EnergyRangeSyncProvider({
 
   const setFrequencyUnit = useCallback(
     (next: PhononFrequencyUnit) => {
+      if (stateRef.current.frequencyUnit === next) return;
+      stateRef.current.frequencyUnit = next;
+      stateRef.current.yRange = null;
       if (controlledUnit === undefined) {
         setUncontrolledUnit(next);
       }
@@ -87,32 +120,46 @@ export function EnergyRangeSyncProvider({
         setUncontrolledRange(null);
       }
       onFrequencyUnitChange?.(next);
+      onYRangeChange?.(null);
     },
-    [controlledRange, controlledUnit, onFrequencyUnitChange],
+    [controlledRange, controlledUnit, onFrequencyUnitChange, onYRangeChange],
   );
 
   const resetYRange = useCallback(() => {
     setYRange(defaultYRange);
   }, [defaultYRange, setYRange]);
 
-  const value = useMemo<EnergyRangeSyncContextValue>(
+  const stableValue = useMemo<EnergyRangeStableSyncValue>(
     () => ({
       yRange,
-      hoverEnergy,
       frequencyUnit,
       setYRange,
       setHoverEnergy,
       setFrequencyUnit,
       resetYRange,
     }),
-    [yRange, hoverEnergy, frequencyUnit, setYRange, setHoverEnergy, setFrequencyUnit, resetYRange],
+    [yRange, frequencyUnit, setYRange, setHoverEnergy, setFrequencyUnit, resetYRange],
   );
 
   return (
-    <EnergyRangeSyncContext.Provider value={value}>{children}</EnergyRangeSyncContext.Provider>
+    <EnergyRangeStableContext.Provider value={stableValue}>
+      <EnergyRangeHoverContext.Provider value={hoverEnergy}>
+        {children}
+      </EnergyRangeHoverContext.Provider>
+    </EnergyRangeStableContext.Provider>
   );
 }
 
+/**
+ * Internal optimization hook subscribing only to stable range/unit state & setters
+ * (avoids re-rendering charts that do not consume `hoverEnergy`).
+ */
+export function useEnergyRangeStableSync(): EnergyRangeStableSyncValue | null {
+  return useContext(EnergyRangeStableContext);
+}
+
 export function useEnergyRangeSync(): EnergyRangeSyncContextValue | null {
-  return useContext(EnergyRangeSyncContext);
+  const stable = useContext(EnergyRangeStableContext);
+  const hoverEnergy = useContext(EnergyRangeHoverContext);
+  return useMemo(() => (stable ? { ...stable, hoverEnergy } : null), [stable, hoverEnergy]);
 }

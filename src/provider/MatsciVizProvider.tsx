@@ -62,20 +62,31 @@ export function MatsciVizProvider({
 
 export function useMatsciViz(overrides?: MatsciVizLocalOverrides): MatsciVizContextValue {
   const ctx = useContext(MatsciVizContext);
+  const localeOverride = overrides?.locale;
+  const themeOverride = overrides?.theme;
+  const textsOverride = overrides?.texts;
+  const plotlyOverride = overrides?.plotly;
 
   return useMemo(() => {
-    if (!overrides) return ctx;
-    const locale = overrides.locale ?? ctx.locale;
-    const theme = overrides.theme ? resolveTheme(overrides.theme, ctx.theme) : ctx.theme;
+    if (
+      localeOverride === undefined &&
+      themeOverride === undefined &&
+      textsOverride === undefined &&
+      plotlyOverride === undefined
+    ) {
+      return ctx;
+    }
+    const locale = localeOverride ?? ctx.locale;
+    const theme = themeOverride ? resolveTheme(themeOverride, ctx.theme) : ctx.theme;
     const baseMessages =
-      overrides.locale !== undefined ? resolveMessages(overrides.locale) : ctx.messages;
-    const messages = overrides.texts ? mergeMessages(baseMessages, overrides.texts) : baseMessages;
-    const plotly = overrides.plotly !== undefined ? overrides.plotly : ctx.plotly;
+      localeOverride !== undefined ? resolveMessages(localeOverride) : ctx.messages;
+    const messages = textsOverride ? mergeMessages(baseMessages, textsOverride) : baseMessages;
+    const plotly = plotlyOverride !== undefined ? plotlyOverride : ctx.plotly;
     return {
       locale,
       theme,
       messages,
       plotly,
     };
-  }, [ctx, overrides]);
+  }, [ctx, localeOverride, themeOverride, textsOverride, plotlyOverride]);
 }

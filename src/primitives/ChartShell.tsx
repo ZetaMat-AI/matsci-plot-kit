@@ -1,3 +1,4 @@
+import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip';
 import { clsx } from 'clsx';
 import {
   useCallback,
@@ -118,52 +119,54 @@ export function ChartShell({
               {title ? <h3 data-slot="chart-title">{title}</h3> : null}
               {subtitle ? <p data-slot="chart-subtitle">{subtitle}</p> : null}
             </div>
-            <div data-slot="chart-toolbar">
-              {headerExtra}
-              {toolbarSlot !== undefined ? (
-                toolbarSlot
-              ) : hasBuiltinActions ? (
-                <>
-                  {onResetView ? (
-                    <ToolbarButton
-                      icon={icons.resetView}
-                      tooltip={viz.messages.common.resetView}
-                      onClick={onResetView}
-                    />
-                  ) : null}
-                  {onExportPng ? (
-                    <ToolbarButton
-                      icon={icons.download}
-                      tooltip={viz.messages.common.exportPng}
-                      onClick={onExportPng}
-                    >
-                      PNG
-                    </ToolbarButton>
-                  ) : null}
-                  {onExportSvg ? (
-                    <ToolbarButton
-                      icon={icons.download}
-                      tooltip={viz.messages.common.exportSvg}
-                      onClick={onExportSvg}
-                    >
-                      SVG
-                    </ToolbarButton>
-                  ) : null}
-                  {allowFullscreen ? (
-                    <ToolbarButton
-                      icon={isFullscreen ? icons.exitFullscreen : icons.fullscreen}
-                      tooltip={
-                        isFullscreen
-                          ? viz.messages.common.exitFullscreen
-                          : viz.messages.common.enterFullscreen
-                      }
-                      active={isFullscreen}
-                      onClick={toggleFullscreen}
-                    />
-                  ) : null}
-                </>
-              ) : null}
-            </div>
+            <BaseTooltip.Provider delay={180} timeout={0}>
+              <div data-slot="chart-toolbar">
+                {headerExtra}
+                {toolbarSlot !== undefined ? (
+                  toolbarSlot
+                ) : hasBuiltinActions ? (
+                  <>
+                    {onResetView ? (
+                      <ToolbarButton
+                        icon={icons.resetView}
+                        tooltip={viz.messages.common.resetView}
+                        onClick={onResetView}
+                      />
+                    ) : null}
+                    {onExportPng ? (
+                      <ToolbarButton
+                        icon={icons.download}
+                        tooltip={viz.messages.common.exportPng}
+                        onClick={onExportPng}
+                      >
+                        PNG
+                      </ToolbarButton>
+                    ) : null}
+                    {onExportSvg ? (
+                      <ToolbarButton
+                        icon={icons.download}
+                        tooltip={viz.messages.common.exportSvg}
+                        onClick={onExportSvg}
+                      >
+                        SVG
+                      </ToolbarButton>
+                    ) : null}
+                    {allowFullscreen ? (
+                      <ToolbarButton
+                        icon={isFullscreen ? icons.exitFullscreen : icons.fullscreen}
+                        tooltip={
+                          isFullscreen
+                            ? viz.messages.common.exitFullscreen
+                            : viz.messages.common.enterFullscreen
+                        }
+                        active={isFullscreen}
+                        onClick={toggleFullscreen}
+                      />
+                    ) : null}
+                  </>
+                ) : null}
+              </div>
+            </BaseTooltip.Provider>
           </header>
         ) : null}
 

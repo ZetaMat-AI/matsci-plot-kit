@@ -1,5 +1,14 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import type { NumericRange } from './EnergyRangeSyncProvider';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { areNumericRangesEqual, type NumericRange } from './EnergyRangeSyncProvider';
 
 // @agent-extract-start:phase-sync-types
 export type PhaseStatusKey = 'stable' | 'metastable' | 'other';
@@ -47,7 +56,10 @@ export interface PhaseDiagramSyncProviderProps {
 }
 // @agent-extract-end:phase-sync-types
 
-const PhaseDiagramSyncContext = createContext<PhaseDiagramSyncContextValue | null>(null);
+export type PhaseDiagramStableSyncValue = Omit<PhaseDiagramSyncContextValue, 'hoveredId'>;
+
+const PhaseDiagramStableContext = createContext<PhaseDiagramStableSyncValue | null>(null);
+const PhaseDiagramHoverContext = createContext<string | null>(null);
 
 export function PhaseDiagramSyncProvider({
   selectedId: controlledSelectedId,
@@ -90,8 +102,29 @@ export function PhaseDiagramSyncProvider({
   const ternaryViewMode =
     controlledTernaryMode !== undefined ? controlledTernaryMode : uncontrolledTernaryMode;
 
+  const stateRef = useRef({
+    selectedId,
+    hoveredId,
+    visibleStatuses,
+    metastableThresholdMev,
+    energyRange,
+    ternaryViewMode,
+  });
+  useEffect(() => {
+    stateRef.current = {
+      selectedId,
+      hoveredId,
+      visibleStatuses,
+      metastableThresholdMev,
+      energyRange,
+      ternaryViewMode,
+    };
+  });
+
   const setSelectedId = useCallback(
     (id: string | null) => {
+      if (stateRef.current.selectedId === id) return;
+      stateRef.current.selectedId = id;
       if (controlledSelectedId === undefined) setUncontrolledSelected(id);
       onSelectedIdChange?.(id);
     },
@@ -100,6 +133,8 @@ export function PhaseDiagramSyncProvider({
 
   const setHoveredId = useCallback(
     (id: string | null) => {
+      if (stateRef.current.hoveredId === id) return;
+      stateRef.current.hoveredId = id;
       if (controlledHoveredId === undefined) setUncontrolledHovered(id);
       onHoveredIdChange?.(id);
     },
@@ -109,6 +144,15 @@ export function PhaseDiagramSyncProvider({
   const setVisibleStatuses = useCallback(
     (next: PhaseStatusVisibility) => {
       if (!next.stable && !next.metastable && !next.other) return;
+      const cur = stateRef.current.visibleStatuses;
+      if (
+        cur.stable === next.stable &&
+        cur.metastable === next.metastable &&
+        cur.other === next.other
+      ) {
+        return;
+      }
+      stateRef.current.visibleStatuses = next;
       if (controlledVisibleStatuses === undefined) setUncontrolledStatuses(next);
       onVisibleStatusesChange?.(next);
     },
@@ -117,18 +161,16 @@ export function PhaseDiagramSyncProvider({
 
   const toggleStatus = useCallback(
     (status: PhaseStatusKey) => {
-      const next: PhaseStatusVisibility = {
-        ...visibleStatuses,
-        [status]: !visibleStatuses[status],
-      };
-      setVisibleStatuses(next);
+      const cur = stateRef.current.visibleStatuses;
+      setVisibleStatuses({ ...cur, [status]: !cur[status] });
     },
-    [visibleStatuses, setVisibleStatuses],
+    [setVisibleStatuses],
   );
 
   const setMetastableThresholdMev = useCallback(
     (mev: number) => {
-      if (!Number.isFinite(mev)) return;
+      if (!Number.isFinite(mev) || stateRef.current.metastableThresholdMev === mev) return;
+      stateRef.current.metastableThresholdMev = mev;
       if (controlledThreshold === undefined) setUncontrolledThreshold(mev);
       onMetastableThresholdMevChange?.(mev);
     },
@@ -137,6 +179,8 @@ export function PhaseDiagramSyncProvider({
 
   const setEnergyRange = useCallback(
     (range: NumericRange | null) => {
+      if (areNumericRangesEqual(stateRef.current.energyRange, range)) return;
+      stateRef.current.energyRange = range;
       if (controlledEnergyRange === undefined) setUncontrolledEnergyRange(range);
       onEnergyRangeChange?.(range);
     },
@@ -145,16 +189,17 @@ export function PhaseDiagramSyncProvider({
 
   const setTernaryViewMode = useCallback(
     (mode: TernaryViewMode) => {
+      if (stateRef.current.ternaryViewMode === mode) return;
+      stateRef.current.ternaryViewMode = mode;
       if (controlledTernaryMode === undefined) setUncontrolledTernaryMode(mode);
       onTernaryViewModeChange?.(mode);
     },
     [controlledTernaryMode, onTernaryViewModeChange],
   );
 
-  const value = useMemo<PhaseDiagramSyncContextValue>(
+  const stableValue = useMemo<PhaseDiagramStableSyncValue>(
     () => ({
       selectedId,
-      hoveredId,
       visibleStatuses,
       metastableThresholdMev,
       energyRange,
@@ -169,7 +214,6 @@ export function PhaseDiagramSyncProvider({
     }),
     [
       selectedId,
-      hoveredId,
       visibleStatuses,
       metastableThresholdMev,
       energyRange,
@@ -185,10 +229,24 @@ export function PhaseDiagramSyncProvider({
   );
 
   return (
-    <PhaseDiagramSyncContext.Provider value={value}>{children}</PhaseDiagramSyncContext.Provider>
+    <PhaseDiagramStableContext.Provider value={stableValue}>
+      <PhaseDiagramHoverContext.Provider value={hoveredId}>
+        {children}
+      </PhaseDiagramHoverContext.Provider>
+    </PhaseDiagramStableContext.Provider>
   );
 }
 
+/**
+ * Internal optimization hook subscribing only to stable phase-diagram state & setters
+ * so hovering points never forces full React re-renders of 2D/3D phase diagram canvases.
+ */
+export function usePhaseDiagramStableSync(): PhaseDiagramStableSyncValue | null {
+  return useContext(PhaseDiagramStableContext);
+}
+
 export function usePhaseDiagramSync(): PhaseDiagramSyncContextValue | null {
-  return useContext(PhaseDiagramSyncContext);
+  const stable = useContext(PhaseDiagramStableContext);
+  const hoveredId = useContext(PhaseDiagramHoverContext);
+  return useMemo(() => (stable ? { ...stable, hoveredId } : null), [stable, hoveredId]);
 }

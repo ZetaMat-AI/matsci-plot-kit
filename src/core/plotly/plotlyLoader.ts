@@ -152,13 +152,4 @@ export function computeFiniteBounds(
   return min <= max ? [min, max] : null;
 }
 
-export function triggerDataUrlDownload(dataUrl: string, filename: string): void {
-  if (typeof document === 'undefined') return;
-  const link = document.createElement('a');
-  link.href = dataUrl;
-  link.download = filename;
-  link.rel = 'noopener';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-}
+export { triggerDataUrlDownload } from '../domUtils';

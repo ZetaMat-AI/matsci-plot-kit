@@ -36,17 +36,15 @@ export function ToolbarButton({
   }
 
   return (
-    <BaseTooltip.Provider delay={180} timeout={0}>
-      <BaseTooltip.Root disableHoverablePopup>
-        <BaseTooltip.Trigger render={button} />
-        <BaseTooltip.Portal>
-          <BaseTooltip.Positioner side="top" sideOffset={6} collisionPadding={8}>
-            <BaseTooltip.Popup className="mvk-tooltip-popup" data-slot="tooltip">
-              {tooltip}
-            </BaseTooltip.Popup>
-          </BaseTooltip.Positioner>
-        </BaseTooltip.Portal>
-      </BaseTooltip.Root>
-    </BaseTooltip.Provider>
+    <BaseTooltip.Root disableHoverablePopup>
+      <BaseTooltip.Trigger render={button} />
+      <BaseTooltip.Portal>
+        <BaseTooltip.Positioner side="top" sideOffset={6} collisionPadding={8}>
+          <BaseTooltip.Popup className="mvk-tooltip-popup" data-slot="tooltip">
+            {tooltip}
+          </BaseTooltip.Popup>
+        </BaseTooltip.Positioner>
+      </BaseTooltip.Portal>
+    </BaseTooltip.Root>
   );
 }

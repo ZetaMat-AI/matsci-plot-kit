@@ -96,7 +96,9 @@ export class ThreeSceneEngine {
       'onBeforeRender' | 'onAfterRender' | 'onContextLost' | 'onContextRestored'
     >;
 
-  private viewport: ThreeViewportSize = { width: 1, height: 1, pixelRatio: 1 };
+  private viewport: ThreeViewportSize = { width: 0, height: 0, pixelRatio: 1 };
+  private readonly renderContext: ThreeRenderContext;
+  private backgroundHex: number;
   private rafId: number | null = null;
   private isDisposed = false;
   private isVisible = true;
@@ -137,7 +139,8 @@ export class ThreeSceneEngine {
     };
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(this.options.background);
+    this.backgroundHex = this.options.background;
+    this.scene.background = new THREE.Color(this.backgroundHex);
 
     this.rootGroup = new THREE.Group();
     this.scene.add(this.rootGroup);
@@ -158,7 +161,16 @@ export class ThreeSceneEngine {
       powerPreference: this.options.powerPreference,
     });
     applyRendererOutputColorSpace(this.renderer);
-    this.renderer.setClearColor(this.options.background, 1);
+    this.renderer.setClearColor(this.backgroundHex, 1);
+
+    this.renderContext = {
+      scene: this.scene,
+      camera: this.camera,
+      renderer: this.renderer,
+      viewport: this.viewport,
+      elapsedMs: 0,
+      scratch: this.scratch,
+    };
 
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.width = '100%';
@@ -198,8 +210,13 @@ export class ThreeSceneEngine {
   }
 
   setBackground(hexColor: number): void {
-    if (this.isDisposed) return;
-    this.scene.background = new THREE.Color(hexColor);
+    if (this.isDisposed || this.backgroundHex === hexColor) return;
+    this.backgroundHex = hexColor;
+    if (this.scene.background instanceof THREE.Color) {
+      this.scene.background.setHex(hexColor);
+    } else {
+      this.scene.background = new THREE.Color(hexColor);
+    }
     this.renderer.setClearColor(hexColor, 1);
     this.requestRender();
   }
@@ -215,7 +232,17 @@ export class ThreeSceneEngine {
     );
     const pixelRatio = Math.max(0.75, Math.min(cappedDpr, budgetScale));
 
-    this.viewport = { width: safeWidth, height: safeHeight, pixelRatio };
+    if (
+      this.viewport.width === safeWidth &&
+      this.viewport.height === safeHeight &&
+      Math.abs(this.viewport.pixelRatio - pixelRatio) < 1e-4
+    ) {
+      return;
+    }
+
+    this.viewport.width = safeWidth;
+    this.viewport.height = safeHeight;
+    this.viewport.pixelRatio = pixelRatio;
     this.camera.aspect = safeWidth / safeHeight;
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(pixelRatio);
@@ -252,22 +279,14 @@ export class ThreeSceneEngine {
 
   renderNow(): void {
     if (this.isDisposed || this.isContextLost) return;
-    const elapsedMs =
+    this.renderContext.elapsedMs =
       (typeof performance !== 'undefined' ? performance.now() : 0) - this.startTimeMs;
-    const ctx: ThreeRenderContext = {
-      scene: this.scene,
-      camera: this.camera,
-      renderer: this.renderer,
-      viewport: this.viewport,
-      elapsedMs,
-      scratch: this.scratch,
-    };
 
-    const needsMore = Boolean(this.options.onBeforeRender?.(ctx));
+    const needsMore = Boolean(this.options.onBeforeRender?.(this.renderContext));
     this.renderer.setScissorTest(false);
     this.renderer.setViewport(0, 0, this.viewport.width, this.viewport.height);
     this.renderer.render(this.scene, this.camera);
-    this.options.onAfterRender?.(ctx);
+    this.options.onAfterRender?.(this.renderContext);
 
     if (needsMore) {
       this.requestRender();

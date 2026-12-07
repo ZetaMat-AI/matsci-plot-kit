@@ -78,14 +78,21 @@ export function PhaseStatusLegend({
   return (
     <div
       data-slot="phase-status-legend"
-      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}
     >
       {ORDERED_STATUSES.map((status) => {
         const active = visibleStatuses[status];
         const color = getPhaseStatusColor(status, theme);
         const isFilled = status === 'stable';
         return (
-          <ToolbarButton key={status} active={active} onClick={() => onToggleStatus(status)}>
+          <button
+            key={status}
+            type="button"
+            data-slot="legend-chip"
+            data-active={active ? 'true' : 'false'}
+            aria-pressed={active}
+            onClick={() => onToggleStatus(status)}
+          >
             <span
               aria-hidden="true"
               style={{
@@ -94,11 +101,11 @@ export function PhaseStatusLegend({
                 borderRadius: '9999px',
                 background: isFilled ? color : theme.surface,
                 border: `2px solid ${color}`,
-                opacity: active ? 1 : 0.35,
+                flexShrink: 0,
               }}
             />
             {getPhaseStatusLabel(status, thresholdMev, messages)}
-          </ToolbarButton>
+          </button>
         );
       })}
     </div>

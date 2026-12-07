@@ -205,8 +205,6 @@ export function computeNiceTicks(min: number, max: number, count = 5): number[] 
 }
 
 export function computeAdaptivePointPixelSize(pointCount: number): number {
-  if (pointCount >= 3000) return 5.5;
-  if (pointCount >= 800) return 7;
-  if (pointCount >= 150) return 8.5;
-  return 10;
+  const densityScale = Math.sqrt(180 / Math.max(pointCount, 180));
+  return Number(Math.max(3.5, Math.min(5.6, 5.6 * densityScale)).toFixed(2));
 }

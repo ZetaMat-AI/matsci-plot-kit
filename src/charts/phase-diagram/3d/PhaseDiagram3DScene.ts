@@ -66,7 +66,7 @@ function parseHexColor(color: string | undefined, fallback: number): number {
 
 function createCirclePointTexture(filled: boolean): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
-  const size = 128;
+  const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -74,28 +74,31 @@ function createCirclePointTexture(filled: boolean): THREE.CanvasTexture | null {
   if (!ctx) return null;
 
   const center = size / 2;
-  const radius = size * 0.4;
+  const radius = size * 0.38;
   ctx.clearRect(0, 0, size, size);
   ctx.beginPath();
   ctx.arc(center, center, radius, 0, Math.PI * 2);
   if (filled) {
     ctx.fillStyle = '#ffffff';
     ctx.fill();
-    ctx.lineWidth = size * 0.08;
+    ctx.lineWidth = size * 0.04;
     ctx.strokeStyle = 'rgba(255,255,255,0.92)';
     ctx.stroke();
   } else {
     ctx.fillStyle = '#ffffff';
     ctx.fill();
-    ctx.lineWidth = size * 0.22;
+    ctx.lineWidth = size * 0.14;
     ctx.strokeStyle = '#ffffff';
     ctx.stroke();
     ctx.globalCompositeOperation = 'destination-out';
     ctx.beginPath();
-    ctx.arc(center, center, radius * 0.52, 0, Math.PI * 2);
+    ctx.arc(center, center, radius * 0.58, 0, Math.PI * 2);
     ctx.fill();
   }
   const tex = new THREE.CanvasTexture(canvas);
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
   tex.needsUpdate = true;
   return markSharedThreeResource(tex);
 }
@@ -292,7 +295,7 @@ export class PhaseDiagram3DScene {
     let needsMore = false;
 
     if (this.selectionRing.visible) {
-      const baseScale = this.computeWorldScaleForPixels(18, this.selectionRing.position, ctx);
+      const baseScale = this.computeWorldScaleForPixels(14, this.selectionRing.position, ctx);
       let pulse = 1;
       if (this.selectionPulseStartMs !== null) {
         const elapsed = ctx.elapsedMs - this.selectionPulseStartMs;
@@ -307,7 +310,7 @@ export class PhaseDiagram3DScene {
     }
 
     if (this.hoverRing.visible) {
-      const hoverScale = this.computeWorldScaleForPixels(16, this.hoverRing.position, ctx);
+      const hoverScale = this.computeWorldScaleForPixels(12, this.hoverRing.position, ctx);
       this.hoverRing.scale.set(hoverScale, hoverScale, 1);
     }
 
@@ -475,7 +478,7 @@ export class PhaseDiagram3DScene {
             : palette.otherHex;
       const mat = new THREE.PointsMaterial({
         color: colorHex,
-        size: (isStable ? basePxSize + 2 : basePxSize) * pixelRatio,
+        size: (isStable ? basePxSize + 1.2 : basePxSize) * pixelRatio,
         sizeAttenuation: false,
         map: (isStable ? this.filledPointTexture : this.openPointTexture) ?? undefined,
         transparent: true,

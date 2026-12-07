@@ -13,7 +13,6 @@ import {
   ChartEmptyState,
   ChartShell,
   RangeNumberInput,
-  ToolbarButton,
   type MatsciVizIcons,
 } from '../../primitives';
 import { useMatsciViz } from '../../provider/MatsciVizProvider';
@@ -217,13 +216,16 @@ export function BandDosChart({
       headerExtra={
         <>
           {hasBand && legendItems.length > 1 ? (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
               {legendItems.map((item) => {
                 const isHidden = hiddenChannels.has(item.key);
                 return (
-                  <ToolbarButton
+                  <button
                     key={item.key}
-                    active={!isHidden}
+                    type="button"
+                    data-slot="legend-chip"
+                    data-active={isHidden ? 'false' : 'true'}
+                    aria-pressed={!isHidden}
                     onClick={() => toggleChannel(item.key)}
                   >
                     <span
@@ -232,11 +234,10 @@ export function BandDosChart({
                         width: 12,
                         height: 0,
                         borderTop: `2px ${item.dashed ? 'dashed' : 'solid'} ${item.color}`,
-                        opacity: isHidden ? 0.35 : 1,
                       }}
                     />
                     {item.label}
-                  </ToolbarButton>
+                  </button>
                 );
               })}
             </div>

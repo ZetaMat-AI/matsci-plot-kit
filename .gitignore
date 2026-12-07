@@ -9,8 +9,6 @@ node_modules
 dist
 .npm-cache
 .npmrc
-docs/*
-!docs/
-!docs/matsci-crystal-viewer-kit-technical-specification.md
 .env.local
+.env.publish.local
 benchmark-results/**/*.log

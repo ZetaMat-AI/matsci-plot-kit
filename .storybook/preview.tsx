@@ -35,7 +35,15 @@ const preview: Preview = {
     layout: 'fullscreen',
     options: {
       storySort: {
-        order: ['Overview', 'Foundation', 'Electronic', 'Phonon', 'Mechanical', 'Optical', 'Phase Diagram'],
+        order: [
+          'Overview',
+          'Foundation',
+          'Electronic',
+          'Phonon',
+          'Mechanical',
+          'Optical',
+          'Phase Diagram',
+        ],
       },
     },
   },

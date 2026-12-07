@@ -1,6 +1,6 @@
 ---
-name: "matsci-viz-kit"
-description: "Guide for integrating @zetamat-ai/matsci-viz-kit scientific visualization components (Band/DOS, Phonon, Mechanical Polar, Linear Optical, Binary/Ternary/Quaternary Phase Diagrams) in React 19 apps with Plotly.js and Three.js."
+name: 'matsci-viz-kit'
+description: 'Guide for integrating @zetamat-ai/matsci-viz-kit scientific visualization components (Band/DOS, Phonon, Mechanical Polar, Linear Optical, Binary/Ternary/Quaternary Phase Diagrams) in React 19 apps with Plotly.js and Three.js.'
 ---
 
 # Using `@zetamat-ai/matsci-viz-kit`
@@ -15,6 +15,7 @@ pnpm add three          # Required for phase-diagram/3d and ThreeHost
 ```
 
 Supported peer ranges:
+
 - `react` / `react-dom`: `>=19 <20`
 - `plotly.js`: `>=2.20.0 <5.0.0` (optional; or inject `plotly.js-dist-min` via `<MatsciVizProvider plotly={Plotly} />`)
 - `three`: `>=0.152.0 <0.195.0` (optional)
@@ -64,6 +65,7 @@ export function App({ children }: { children: React.ReactNode }) {
 ## Data Contracts & Machine-Readable Schemas
 
 All chart components expect canonical data matching the packaged JSON Schemas:
+
 - `@zetamat-ai/matsci-viz-kit/schemas/electronic.schema.json`
 - `@zetamat-ai/matsci-viz-kit/schemas/phonon.schema.json`
 - `@zetamat-ai/matsci-viz-kit/schemas/mechanical.schema.json`

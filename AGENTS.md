@@ -24,8 +24,9 @@ This repository builds `@zetamat-ai/matsci-viz-kit`, a React 19 scientific visua
 
 ## Verification Commands
 
+- Lint + Format (Oxlint & Oxfmt via Vite+): `pnpm exec vp check`
 - Typecheck: `pnpm typecheck`
-- Unit & schema contract tests: `pnpm test`
-- Library build + agent asset sync: `pnpm build`
-- Storybook static build + site agent assets: `pnpm build-storybook`
+- Unit & schema contract tests (Vitest 5 via Vite+): `pnpm test`
+- Library build (`vp pack` / Rolldown + tsdown) + agent asset sync: `pnpm build`
+- Storybook 11 static build + site agent assets: `pnpm build-storybook`
 - Full check: `pnpm check`

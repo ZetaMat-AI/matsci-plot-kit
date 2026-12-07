@@ -27,8 +27,8 @@ import {
   ScientificChart,
   normalizeBandStructureData,
   normalizeDensityOfStatesData,
-} from "matsci-viz-kit";
-import "matsci-viz-kit/styles.css";
+} from 'matsci-viz-kit';
+import 'matsci-viz-kit/styles.css';
 
 const band = normalizeBandStructureData(apiResponse.band_structure);
 const dos = normalizeDensityOfStatesData(apiResponse.dos);
@@ -40,13 +40,13 @@ export function ElectronicStructure() {
 
 ## Component map
 
-| Area | Components |
-| --- | --- |
-| Electronic structure | `BandStructureChart`, `DensityOfStatesChart`, `ScientificChart` |
-| Phonons | `PhononBandChart` |
-| Mechanics | `MechanicalPolarChart`, `MechanicalPropertyCharts` |
-| Optics | `AbsorptionSpectrumChart`, `DielectricFunctionChart`, `OpticalSpectrumChart` |
-| Shared UI | `ChartCard`, `ChartLegend`, `ChartEmptyState`, `MetricCard`, `MetricGrid` |
+| Area                 | Components                                                                   |
+| -------------------- | ---------------------------------------------------------------------------- |
+| Electronic structure | `BandStructureChart`, `DensityOfStatesChart`, `ScientificChart`              |
+| Phonons              | `PhononBandChart`                                                            |
+| Mechanics            | `MechanicalPolarChart`, `MechanicalPropertyCharts`                           |
+| Optics               | `AbsorptionSpectrumChart`, `DielectricFunctionChart`, `OpticalSpectrumChart` |
+| Shared UI            | `ChartCard`, `ChartLegend`, `ChartEmptyState`, `MetricCard`, `MetricGrid`    |
 
 The package does not make network requests or depend on the `ml2ddb` service layer. Use the exported `normalize*` functions to adapt common API payload shapes, or pass the normalized public data types directly.
 

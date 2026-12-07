@@ -5,6 +5,7 @@
 `@zetamat-ai/matsci-viz-kit` is a high-performance, strongly typed React 19 scientific visualization toolkit for materials science applications, engineered as a sibling package to `@zetamat-ai/matsci-crystal-viewer-kit` and `@zetamat-ai/matsci-search-periodic-kit`.
 
 ### Agreed Core Design Decisions
+
 1. **Packaging & Distribution**: Single npm package (`@zetamat-ai/matsci-viz-kit`) with granular ESM subpath exports (`preserveModules: true`), rolled-up `.d.ts` per subpath, and scoped zero-specificity CSS (`./style.css`).
 2. **v1 Chart Scope**:
    - **Electronic Structure**: `BandStructureChart`, `DensityOfStatesChart`, `BandDosChart` (coupled).
@@ -12,7 +13,7 @@
    - **Mechanical (2D In-Plane Polar)**: `YoungsModulusChart`, `PoissonsRatioChart`, `ShearModulusChart`, `MechanicalPolarChart`, `MechanicalPolarGroup` (Plotly `scatterpolar` with signed auxetic dashed-segment handling and `C_ij` stiffness derivation).
    - **Optical (Linear)**: `AbsorptionSpectrumChart`, `OpticalAnisotropyChart`, `OpticalSpectrumGroup` (eV / nm unit switching, synced X-range zoom & dynamic visible Y-rescaling).
    - **Phase Diagrams**: `BinaryPhaseDiagram` (2D), `TernaryPhaseDiagram2D` (2D planar), `TernaryPhaseDiagram3D` (3D prism), `QuaternaryPhaseDiagram3D` (3D tetrahedron), and `PhaseDiagram` (unified switcher with Ternary 2D/3D toggle).
-   - *Explicitly excluded from v1*: dielectric function plots, nonlinear optics (SHG / shift current), portal analytics bar charts, and static PNG preview grids.
+   - _Explicitly excluded from v1_: dielectric function plots, nonlinear optics (SHG / shift current), portal analytics bar charts, and static PNG preview grids.
 3. **Unified Dual-Engine Strategy**:
    - **Plotly.js** for all 2D & polar & ternary-2D plots (`scatter`, `scattergl`, `scatterpolar`, `scatterternary`).
    - **Three.js** for 3D multicomponent phase diagrams (Ternary 3D prism & Quaternary 3D tetrahedron).
@@ -38,25 +39,25 @@
 
 ## 2. Subpath Export Map
 
-| Subpath | Contents | Peer Engine Needed |
-| --- | --- | --- |
-| `@zetamat-ai/matsci-viz-kit` | Full root re-export | Optional Plotly / Three |
-| `@zetamat-ai/matsci-viz-kit/core` | Framework-agnostic theme tokens, i18n, schemas, validators, math helpers, `ThreeSceneEngine`, Plotly loader | None / Optional |
-| `@zetamat-ai/matsci-viz-kit/plotly` | React 19 `PlotlyHost`, Plotly lazy loader, trace batching & WebGL threshold utils | `plotly.js` |
-| `@zetamat-ai/matsci-viz-kit/three` | React 19 `ThreeHost`, `ThreeSceneEngine`, Three.js compat & disposal helpers | `three` |
-| `@zetamat-ai/matsci-viz-kit/schemas` | Canonical TS data interfaces, runtime validators, JSON Schema generators | None |
-| `@zetamat-ai/matsci-viz-kit/electronic` | `BandStructureChart`, `DensityOfStatesChart`, `BandDosChart`, `EnergyRangeSyncProvider` | `plotly.js` |
-| `@zetamat-ai/matsci-viz-kit/phonon` | `PhononBandChart`, `PhononDosChart`, `PhononBandDosChart`, `EnergyRangeSyncProvider` | `plotly.js` |
-| `@zetamat-ai/matsci-viz-kit/mechanical` | `MechanicalPolarChart`, `YoungsModulusChart`, `PoissonsRatioChart`, `ShearModulusChart`, `MechanicalPolarGroup`, `MechanicalAngleSyncProvider` | `plotly.js` |
-| `@zetamat-ai/matsci-viz-kit/optical` | `AbsorptionSpectrumChart`, `OpticalAnisotropyChart`, `OpticalSpectrumGroup`, `OpticalSyncProvider` | `plotly.js` |
-| `@zetamat-ai/matsci-viz-kit/phase-diagram` | Unified `PhaseDiagram`, `BinaryPhaseDiagram`, `TernaryPhaseDiagram2D/3D`, `QuaternaryPhaseDiagram3D`, `PhaseDiagramSyncProvider` | `plotly.js` + `three` |
-| `@zetamat-ai/matsci-viz-kit/phase-diagram/2d` | `BinaryPhaseDiagram`, `TernaryPhaseDiagram2D` | `plotly.js` only |
-| `@zetamat-ai/matsci-viz-kit/phase-diagram/3d` | `TernaryPhaseDiagram3D`, `QuaternaryPhaseDiagram3D` | `three` only |
-| `@zetamat-ai/matsci-viz-kit/adapters` | Pure adapters for `ml2ddb-cloud`, `pymatgen`, CSV rows, and `C_ij` compliance tensor math | None |
-| `@zetamat-ai/matsci-viz-kit/style.css` | Scoped stylesheet (`:where(.mvk-theme, .mvk-root)`) | None |
-| `@zetamat-ai/matsci-viz-kit/llms.txt` | Concise AI-agent guide | None |
-| `@zetamat-ai/matsci-viz-kit/SKILL.md` | Consumer AI-agent integration skill | None |
-| `@zetamat-ai/matsci-viz-kit/schemas/*.json` | JSON Schema Draft 2020-12 per chart domain | None |
+| Subpath                                       | Contents                                                                                                                                       | Peer Engine Needed      |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `@zetamat-ai/matsci-viz-kit`                  | Full root re-export                                                                                                                            | Optional Plotly / Three |
+| `@zetamat-ai/matsci-viz-kit/core`             | Framework-agnostic theme tokens, i18n, schemas, validators, math helpers, `ThreeSceneEngine`, Plotly loader                                    | None / Optional         |
+| `@zetamat-ai/matsci-viz-kit/plotly`           | React 19 `PlotlyHost`, Plotly lazy loader, trace batching & WebGL threshold utils                                                              | `plotly.js`             |
+| `@zetamat-ai/matsci-viz-kit/three`            | React 19 `ThreeHost`, `ThreeSceneEngine`, Three.js compat & disposal helpers                                                                   | `three`                 |
+| `@zetamat-ai/matsci-viz-kit/schemas`          | Canonical TS data interfaces, runtime validators, JSON Schema generators                                                                       | None                    |
+| `@zetamat-ai/matsci-viz-kit/electronic`       | `BandStructureChart`, `DensityOfStatesChart`, `BandDosChart`, `EnergyRangeSyncProvider`                                                        | `plotly.js`             |
+| `@zetamat-ai/matsci-viz-kit/phonon`           | `PhononBandChart`, `PhononDosChart`, `PhononBandDosChart`, `EnergyRangeSyncProvider`                                                           | `plotly.js`             |
+| `@zetamat-ai/matsci-viz-kit/mechanical`       | `MechanicalPolarChart`, `YoungsModulusChart`, `PoissonsRatioChart`, `ShearModulusChart`, `MechanicalPolarGroup`, `MechanicalAngleSyncProvider` | `plotly.js`             |
+| `@zetamat-ai/matsci-viz-kit/optical`          | `AbsorptionSpectrumChart`, `OpticalAnisotropyChart`, `OpticalSpectrumGroup`, `OpticalSyncProvider`                                             | `plotly.js`             |
+| `@zetamat-ai/matsci-viz-kit/phase-diagram`    | Unified `PhaseDiagram`, `BinaryPhaseDiagram`, `TernaryPhaseDiagram2D/3D`, `QuaternaryPhaseDiagram3D`, `PhaseDiagramSyncProvider`               | `plotly.js` + `three`   |
+| `@zetamat-ai/matsci-viz-kit/phase-diagram/2d` | `BinaryPhaseDiagram`, `TernaryPhaseDiagram2D`                                                                                                  | `plotly.js` only        |
+| `@zetamat-ai/matsci-viz-kit/phase-diagram/3d` | `TernaryPhaseDiagram3D`, `QuaternaryPhaseDiagram3D`                                                                                            | `three` only            |
+| `@zetamat-ai/matsci-viz-kit/adapters`         | Pure adapters for `ml2ddb-cloud`, `pymatgen`, CSV rows, and `C_ij` compliance tensor math                                                      | None                    |
+| `@zetamat-ai/matsci-viz-kit/style.css`        | Scoped stylesheet (`:where(.mvk-theme, .mvk-root)`)                                                                                            | None                    |
+| `@zetamat-ai/matsci-viz-kit/llms.txt`         | Concise AI-agent guide                                                                                                                         | None                    |
+| `@zetamat-ai/matsci-viz-kit/SKILL.md`         | Consumer AI-agent integration skill                                                                                                            | None                    |
+| `@zetamat-ai/matsci-viz-kit/schemas/*.json`   | JSON Schema Draft 2020-12 per chart domain                                                                                                     | None                    |
 
 ---
 
@@ -65,6 +66,7 @@
 Directly addressing bottlenecks audited in `ml2ddb-frontend` and `ml2ddb-cloud`:
 
 ### Plotly Host & 2D Charts
+
 1. **No `react-plotly.js`**: Direct `Plotly.react` + `Plotly.relayout` + `Plotly.Plots.resize` + `Plotly.purge` inside `PlotlyHost`, eliminating React version conflicts and class-component overhead.
 2. **Container-Aware Resize**: `use-resize-observer` (v10) coalesced through `requestAnimationFrame` replaces window-only resize listeners.
 3. **Zero Spurious Redraws**: Structural config comparison + ref-stabilized event handlers prevent `Plotly.react` on every keystroke in range inputs. Never remount via `key={unit}` when switching `eV ↔ nm` or `THz ↔ cm⁻¹`.
@@ -73,6 +75,7 @@ Directly addressing bottlenecks audited in `ml2ddb-frontend` and `ml2ddb-cloud`:
 6. **Zero Stack-Overflow Array Scans**: Iterative min/max loops replace `Math.min(...arr)` / `Math.max(...arr)` spreads on large datasets (up to 200,000 raw backend points).
 
 ### Three.js Host & 3D Phase Diagrams
+
 1. **Persistent WebGL Context Across State Updates**: Toggling status filters, changing energy ranges, changing theme, or updating selection mutates visibility/attributes/uniforms **in place** — never tearing down `WebGLRenderer` or resetting `OrbitControls`.
 2. **On-Demand Render Loop + Visibility Auto-Pause**: Renders only on camera damping, resize, or dirty state; pauses automatically via `IntersectionObserver` + `document.visibilitychange`.
 3. **Zero Per-Frame Layout Reflow & GC Allocations**: Viewport dimensions are cached from `ResizeObserver` (eliminating per-frame `getBoundingClientRect()`); scratch `Vector3`/`Matrix4`/`Box3` buffers eliminate per-frame allocations.
@@ -84,7 +87,7 @@ Directly addressing bottlenecks audited in `ml2ddb-frontend` and `ml2ddb-cloud`:
 
 ## 4. Implementation Roadmap
 
-- **Phase 1 (Current)**: Engineering scaffold (Rollup 4 + SWC + `rollup-plugin-dts` + Vitest 4 + Storybook 11), `MatsciVizProvider`, light/dark theme engine, built-in `en`/`zh-CN` i18n, zero-dep UI primitives, canonical data schemas + runtime validators + JSON Schema Draft 2020-12 generators, `PlotlyHost` + lazy modular loader, `ThreeSceneEngine` + `ThreeHost`, Sync Providers, AI asset generator (`llms.txt`, `llms-full.txt`, `schemas/*.json`, `SKILL.md`, `rss.xml`), unit tests, and Foundation Storybook showcase.
+- **Phase 1 (Current)**: Unified Vite+ toolchain (`vite-plus` / Vite 8 + Rolldown + `vp pack`/`tsdown` + Oxlint/Oxfmt + Vitest 5 + Storybook 11 + LightningCSS), `MatsciVizProvider`, light/dark theme engine, built-in `en`/`zh-CN` i18n, zero-dep UI primitives, canonical data schemas + runtime validators + JSON Schema Draft 2020-12 generators, `PlotlyHost` + lazy modular loader, `ThreeSceneEngine` + `ThreeHost`, Sync Providers, AI asset generator (`llms.txt`, `llms-full.txt`, `schemas/*.json`, `SKILL.md`, `rss.xml`), unit tests, and Foundation Storybook showcase.
 - **Phase 2**: Electronic (`BandStructureChart`, `DensityOfStatesChart`, `BandDosChart`), Phonon (`PhononBandChart`, `PhononDosChart`, `PhononBandDosChart`), Mechanical (`MechanicalPolarChart`, `YoungsModulusChart`, `PoissonsRatioChart`, `ShearModulusChart`, `MechanicalPolarGroup`), Optical (`AbsorptionSpectrumChart`, `OpticalAnisotropyChart`, `OpticalSpectrumGroup`), plus corresponding `./adapters` and interactive Storybook stories.
 - **Phase 3**: Phase Diagrams (`BinaryPhaseDiagram`, `TernaryPhaseDiagram2D`, `TernaryPhaseDiagram3D`, `QuaternaryPhaseDiagram3D`, unified `PhaseDiagram`), `./adapters` for `ml2ddb-cloud` (`MaterialHullPlotView` + `PredictionHullPlotView`) and binary monotone-chain hull fallback, Playwright performance & 30-round memory/WebGL leak benchmarks, and GitHub Actions CI + release scripts.
 - **Phase 4**: Incremental migration of `ml2ddb-frontend` to `@zetamat-ai/matsci-viz-kit` (preserving all existing UX while unlocking dark mode, container resize, PNG/SVG export, and performance fixes).

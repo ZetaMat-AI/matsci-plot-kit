@@ -1,22 +1,7 @@
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import path from 'node:path';
 
-const cwd = process.cwd();
-const srcThemesDir = path.join(cwd, 'src/themes');
-const distDir = path.join(cwd, 'dist');
-const distThemesDir = path.join(distDir, 'themes');
-const styleCssPath = path.join(distDir, 'style.css');
-const styleJsPath = path.join(distDir, 'style.js');
+const distDir = path.join(process.cwd(), 'dist');
 
-await mkdir(distDir, { recursive: true });
-if (existsSync(srcThemesDir)) {
-  await cp(srcThemesDir, distThemesDir, { recursive: true });
-}
-
-if (existsSync(styleCssPath)) {
-  const styleCss = await readFile(styleCssPath, 'utf8');
-  await writeFile(styleCssPath, styleCss.replaceAll('../themes/', './themes/'));
-}
-
-await rm(styleJsPath, { force: true });
+// Remove the dummy JS entry emitted alongside dist/style.css by the CSS pack pass.
+await rm(path.join(distDir, 'style.js'), { force: true });

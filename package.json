@@ -2,99 +2,28 @@
   "name": "@zetamat-ai/matsci-viz-kit",
   "version": "0.1.0",
   "description": "High-performance React 19 scientific visualization toolkit for materials science built on Plotly.js and Three.js.",
+  "keywords": [
+    "band-structure",
+    "density-of-states",
+    "elastic-anisotropy",
+    "materials-science",
+    "optical-spectrum",
+    "phase-diagram",
+    "phonon",
+    "plotly",
+    "react",
+    "three.js",
+    "visualization"
+  ],
+  "homepage": "https://github.com/ZetaMat-AI/matsci-viz-kit#readme",
+  "bugs": {
+    "url": "https://github.com/ZetaMat-AI/matsci-viz-kit/issues"
+  },
   "license": "MIT",
   "author": "ZetaMat-AI",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ZetaMat-AI/matsci-viz-kit.git"
-  },
-  "homepage": "https://github.com/ZetaMat-AI/matsci-viz-kit#readme",
-  "bugs": {
-    "url": "https://github.com/ZetaMat-AI/matsci-viz-kit/issues"
-  },
-  "keywords": [
-    "materials-science",
-    "band-structure",
-    "density-of-states",
-    "phonon",
-    "elastic-anisotropy",
-    "optical-spectrum",
-    "phase-diagram",
-    "plotly",
-    "three.js",
-    "react",
-    "visualization"
-  ],
-  "type": "module",
-  "packageManager": "pnpm@11.0.9",
-  "engines": {
-    "node": "^20.19.0 || ^22.12.0",
-    "npm": ">=10.0.0"
-  },
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
-  "exports": {
-    ".": {
-      "import": "./dist/index.js",
-      "types": "./dist/index.d.ts"
-    },
-    "./core": {
-      "import": "./dist/core.js",
-      "types": "./dist/core.d.ts"
-    },
-    "./plotly": {
-      "import": "./dist/plotly.js",
-      "types": "./dist/plotly.d.ts"
-    },
-    "./three": {
-      "import": "./dist/three.js",
-      "types": "./dist/three.d.ts"
-    },
-    "./schemas": {
-      "import": "./dist/schemas.js",
-      "types": "./dist/schemas.d.ts"
-    },
-    "./electronic": {
-      "import": "./dist/electronic.js",
-      "types": "./dist/electronic.d.ts"
-    },
-    "./phonon": {
-      "import": "./dist/phonon.js",
-      "types": "./dist/phonon.d.ts"
-    },
-    "./mechanical": {
-      "import": "./dist/mechanical.js",
-      "types": "./dist/mechanical.d.ts"
-    },
-    "./optical": {
-      "import": "./dist/optical.js",
-      "types": "./dist/optical.d.ts"
-    },
-    "./phase-diagram": {
-      "import": "./dist/phase-diagram.js",
-      "types": "./dist/phase-diagram.d.ts"
-    },
-    "./phase-diagram/2d": {
-      "import": "./dist/phase-diagram-2d.js",
-      "types": "./dist/phase-diagram-2d.d.ts"
-    },
-    "./phase-diagram/3d": {
-      "import": "./dist/phase-diagram-3d.js",
-      "types": "./dist/phase-diagram-3d.d.ts"
-    },
-    "./adapters": {
-      "import": "./dist/adapters.js",
-      "types": "./dist/adapters.d.ts"
-    },
-    "./style.css": "./dist/style.css",
-    "./llms.txt": "./llms.txt",
-    "./SKILL.md": "./skills/matsci-viz-kit/SKILL.md",
-    "./schemas/all.schema.json": "./schemas/all.schema.json",
-    "./schemas/electronic.schema.json": "./schemas/electronic.schema.json",
-    "./schemas/phonon.schema.json": "./schemas/phonon.schema.json",
-    "./schemas/mechanical.schema.json": "./schemas/mechanical.schema.json",
-    "./schemas/optical.schema.json": "./schemas/optical.schema.json",
-    "./schemas/phase-diagram.schema.json": "./schemas/phase-diagram.schema.json"
   },
   "files": [
     "dist",
@@ -107,24 +36,121 @@
     "CHANGELOG.md",
     "LICENSE"
   ],
+  "type": "module",
   "sideEffects": [
     "**/*.css"
   ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js"
+    },
+    "./plotly": {
+      "types": "./dist/plotly.d.ts",
+      "import": "./dist/plotly.js"
+    },
+    "./three": {
+      "types": "./dist/three.d.ts",
+      "import": "./dist/three.js"
+    },
+    "./schemas": {
+      "types": "./dist/schemas.d.ts",
+      "import": "./dist/schemas.js"
+    },
+    "./electronic": {
+      "types": "./dist/electronic.d.ts",
+      "import": "./dist/electronic.js"
+    },
+    "./phonon": {
+      "types": "./dist/phonon.d.ts",
+      "import": "./dist/phonon.js"
+    },
+    "./mechanical": {
+      "types": "./dist/mechanical.d.ts",
+      "import": "./dist/mechanical.js"
+    },
+    "./optical": {
+      "types": "./dist/optical.d.ts",
+      "import": "./dist/optical.js"
+    },
+    "./phase-diagram": {
+      "types": "./dist/phase-diagram.d.ts",
+      "import": "./dist/phase-diagram.js"
+    },
+    "./phase-diagram/2d": {
+      "types": "./dist/phase-diagram-2d.d.ts",
+      "import": "./dist/phase-diagram-2d.js"
+    },
+    "./phase-diagram/3d": {
+      "types": "./dist/phase-diagram-3d.d.ts",
+      "import": "./dist/phase-diagram-3d.js"
+    },
+    "./adapters": {
+      "types": "./dist/adapters.d.ts",
+      "import": "./dist/adapters.js"
+    },
+    "./style.css": "./dist/style.css",
+    "./llms.txt": "./llms.txt",
+    "./SKILL.md": "./skills/matsci-viz-kit/SKILL.md",
+    "./schemas/all.schema.json": "./schemas/all.schema.json",
+    "./schemas/electronic.schema.json": "./schemas/electronic.schema.json",
+    "./schemas/phonon.schema.json": "./schemas/phonon.schema.json",
+    "./schemas/mechanical.schema.json": "./schemas/mechanical.schema.json",
+    "./schemas/optical.schema.json": "./schemas/optical.schema.json",
+    "./schemas/phase-diagram.schema.json": "./schemas/phase-diagram.schema.json"
+  },
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
-    "build": "node scripts/clean-dist.mjs && rollup -c && node scripts/prepare-style-assets.mjs && node scripts/generate-agent-assets.mjs --sync-root",
+    "build": "node scripts/clean-dist.mjs && vp pack && node scripts/prepare-style-assets.mjs && node scripts/generate-agent-assets.mjs --sync-root",
     "build:agent-assets": "node scripts/generate-agent-assets.mjs --sync-root",
-    "check": "pnpm run typecheck && pnpm run test && pnpm run build",
+    "check": "vp check && pnpm run test && pnpm run build",
     "clean": "node scripts/clean-dist.mjs",
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "vp lint",
     "prepack": "pnpm run build",
     "storybook": "storybook dev -p 6008",
     "build-storybook": "STORYBOOK_EXCLUDE_BENCHMARKS=1 storybook build && node scripts/generate-agent-assets.mjs --out storybook-static",
-    "test": "vitest run --passWithNoTests",
-    "test:watch": "vitest",
+    "test": "vp test run --passWithNoTests",
+    "test:watch": "vp test",
     "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "clsx": "^2.1.1",
+    "use-resize-observer": "^10.0.0"
+  },
+  "devDependencies": {
+    "@storybook/react-vite": "^11.0.2",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.0",
+    "@testing-library/user-event": "^14.6.1",
+    "@tsdown/css": "^0.23.8",
+    "@types/node": "^22.15.0",
+    "@types/plotly.js": "^3.0.13",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^25.0.1",
+    "plotly.js": "^4.1.0",
+    "publint": "^0.3.12",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "storybook": "^11.0.2",
+    "three": "^0.187.0",
+    "typescript": "^5.9.3",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+    "vite-plus": "^1.9.0"
   },
   "peerDependencies": {
     "plotly.js": ">=2.20.0 <5.0.0",
@@ -140,36 +166,9 @@
       "optional": true
     }
   },
-  "dependencies": {
-    "@base-ui/react": "^1.9.0",
-    "clsx": "^2.1.1",
-    "use-resize-observer": "^10.0.0"
+  "engines": {
+    "node": "^20.19.0 || ^22.12.0",
+    "npm": ">=10.0.0"
   },
-  "devDependencies": {
-    "@rollup/plugin-commonjs": "^25.0.8",
-    "@rollup/plugin-node-resolve": "^15.3.1",
-    "@rollup/plugin-swc": "^0.3.1",
-    "@storybook/react-vite": "^11.0.2",
-    "@testing-library/jest-dom": "^6.9.1",
-    "@testing-library/react": "^16.3.0",
-    "@testing-library/user-event": "^14.6.1",
-    "@types/node": "^22.15.0",
-    "@types/plotly.js": "^3.0.13",
-    "@types/react": "^19.2.17",
-    "@types/react-dom": "^19.2.3",
-    "@types/three": "^0.187.0",
-    "@vitejs/plugin-react": "^5.2.0",
-    "jsdom": "^25.0.1",
-    "plotly.js": "^4.1.0",
-    "react": "^19.2.7",
-    "react-dom": "^19.2.7",
-    "rollup": "^4.60.1",
-    "rollup-plugin-dts": "^6.4.0",
-    "rollup-plugin-postcss": "^4.0.2",
-    "storybook": "^11.0.2",
-    "three": "^0.187.0",
-    "typescript": "^5.9.3",
-    "vite": "^6.4.2",
-    "vitest": "^4.1.4"
-  }
+  "packageManager": "pnpm@11.0.9"
 }

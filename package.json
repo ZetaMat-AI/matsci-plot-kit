@@ -110,9 +110,11 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
+    "benchmark": "node scripts/benchmark-performance.mjs",
     "build": "node scripts/clean-dist.mjs && vp pack && node scripts/prepare-style-assets.mjs && node scripts/generate-agent-assets.mjs --sync-root",
     "build:agent-assets": "node scripts/generate-agent-assets.mjs --sync-root",
-    "check": "vp check && pnpm run test && pnpm run build",
+    "check": "vp check && pnpm run test && pnpm run build && pnpm run check:isolation",
+    "check:isolation": "node scripts/check-engine-isolation.mjs",
     "clean": "node scripts/clean-dist.mjs",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",

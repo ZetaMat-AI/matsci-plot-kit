@@ -56,6 +56,13 @@ interface StatusBatch {
 const STATUS_DRAW_ORDER: readonly PhaseStatusKey[] = ['other', 'metastable', 'stable'];
 const PICK_RADIUS_PX = 12;
 const SELECTION_PULSE_MS = 1200;
+const QUATERNARY_FALLBACK_FACE_HEX = [0x4f83bd, 0x4f9d73, 0x8d68b2, 0xc96f61] as const;
+
+function parseHexColor(color: string | undefined, fallback: number): number {
+  if (!color) return fallback;
+  const match = /^#([0-9a-fA-F]{6})$/.exec(color.trim());
+  return match ? Number.parseInt(match[1], 16) : fallback;
+}
 
 function createCirclePointTexture(filled: boolean): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
@@ -431,19 +438,7 @@ export class PhaseDiagram3DScene {
       );
     } else {
       this.buildQuaternaryTetrahedronStructure(data, palette);
-      const hull = buildQuaternaryHullBuffers(
-        this.positionsById,
-        data.hullCells,
-        data.boundaryFacets,
-      );
-      this.addHullGeometry(
-        hull.trianglePositions,
-        hull.edgePositions,
-        palette.hullFillHex,
-        palette.hullHex,
-        0.06,
-        0.45,
-      );
+      this.buildQuaternaryColoredHull(data, palette);
     }
 
     // 3. Build 3 per-status THREE.Points batches (O(1) visibility toggling)
@@ -661,9 +656,122 @@ export class PhaseDiagram3DScene {
 
     data.elements.forEach((symbol, i) => {
       const sprite = createLabelSprite(symbol, palette.ink, 42, 0.3);
-      sprite.position.copy(corners[i]).multiplyScalar(1.13);
+      sprite.position.copy(corners[i]).multiplyScalar(1.19);
       this.contentGroup.add(sprite);
     });
+  }
+
+  private buildQuaternaryColoredHull(
+    data: QuaternaryPhaseDiagramData,
+    palette: ReturnType<typeof themeToThreePalette>,
+  ): void {
+    const pointsById = new Map<string, MulticomponentPhasePoint>();
+    for (const pt of data.points) {
+      pointsById.set(pt.id, pt);
+      if (pt.materialId) pointsById.set(pt.materialId, pt);
+    }
+
+    const elementColors = [0, 1, 2, 3].map((idx) =>
+      parseHexColor(
+        this.currentTheme.seriesPalette[idx],
+        QUATERNARY_FALLBACK_FACE_HEX[idx % QUATERNARY_FALLBACK_FACE_HEX.length],
+      ),
+    );
+
+    const triBuckets: number[][] = [[], [], [], []];
+    const edgeBuckets: number[][] = [[], [], [], []];
+    const seenTriangles = new Set<string>();
+    const seenEdges = new Set<string>();
+
+    const pickDominantElement = (ids: readonly string[]): number => {
+      const sums = [0, 0, 0, 0];
+      for (const id of ids) {
+        const pt = pointsById.get(id);
+        if (!pt) continue;
+        for (let k = 0; k < 4; k += 1) {
+          sums[k] += pt.fractions[k] ?? 0;
+        }
+      }
+      let best = 0;
+      for (let k = 1; k < 4; k += 1) {
+        if (sums[k] > sums[best]) best = k;
+      }
+      return best;
+    };
+
+    const pushTriangle = (id0: string, id1: string, id2: string, domIdx: number) => {
+      const p0 = this.positionsById.get(id0);
+      const p1 = this.positionsById.get(id1);
+      const p2 = this.positionsById.get(id2);
+      if (!p0 || !p1 || !p2) return;
+
+      const triKey = [id0, id1, id2].sort().join('|');
+      if (!seenTriangles.has(triKey)) {
+        seenTriangles.add(triKey);
+        triBuckets[domIdx].push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+      }
+
+      const pairs: Array<[string, THREE.Vector3, string, THREE.Vector3]> = [
+        [id0, p0, id1, p1],
+        [id1, p1, id2, p2],
+        [id2, p2, id0, p0],
+      ];
+      for (const [aId, aPos, bId, bPos] of pairs) {
+        const edgeKey = aId < bId ? `${aId}|${bId}` : `${bId}|${aId}`;
+        if (seenEdges.has(edgeKey)) continue;
+        seenEdges.add(edgeKey);
+        edgeBuckets[domIdx].push(aPos.x, aPos.y, aPos.z, bPos.x, bPos.y, bPos.z);
+      }
+    };
+
+    if (data.hullCells.length === 0 && (!data.boundaryFacets || data.boundaryFacets.length === 0)) {
+      const fallback = buildQuaternaryHullBuffers(
+        this.positionsById,
+        data.hullCells,
+        data.boundaryFacets,
+      );
+      this.addHullGeometry(
+        fallback.trianglePositions,
+        fallback.edgePositions,
+        palette.hullFillHex,
+        palette.hullHex,
+        0.045,
+        0.34,
+      );
+      return;
+    }
+
+    for (const cell of data.hullCells) {
+      if (cell.pointIds.length < 4) continue;
+      const [a, b, c, d] = cell.pointIds;
+      const domIdx = pickDominantElement([a, b, c, d]);
+      pushTriangle(a, b, c, domIdx);
+      pushTriangle(a, b, d, domIdx);
+      pushTriangle(a, c, d, domIdx);
+      pushTriangle(b, c, d, domIdx);
+    }
+
+    if (data.boundaryFacets) {
+      for (const facet of data.boundaryFacets) {
+        if (facet.pointIds.length < 3) continue;
+        const [a, b, c] = facet.pointIds;
+        const domIdx = pickDominantElement([a, b, c]);
+        pushTriangle(a, b, c, domIdx);
+      }
+    }
+
+    for (let idx = 0; idx < 4; idx += 1) {
+      if (triBuckets[idx].length === 0 && edgeBuckets[idx].length === 0) continue;
+      const colorHex = elementColors[idx];
+      this.addHullGeometry(
+        new Float32Array(triBuckets[idx]),
+        new Float32Array(edgeBuckets[idx]),
+        colorHex,
+        colorHex,
+        0.038,
+        0.32,
+      );
+    }
   }
 
   private initInsetAxisTriad(): void {

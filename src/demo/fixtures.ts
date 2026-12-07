@@ -396,3 +396,9 @@ export const SAMPLE_QUATERNARY_PHASE_DATA: QuaternaryPhaseDiagramData = {
     { pointIds: ['ref-Co', 'ref-Ni', 'ref-O'] },
   ],
 };
+
+export {
+  ML2DDB_BINARY_PHASE_DATA,
+  ML2DDB_QUATERNARY_PHASE_DATA,
+  ML2DDB_TERNARY_PHASE_DATA,
+} from './ml2ddbPhaseFixtures';

@@ -1,147 +1,142 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useMemo } from 'react';
 import {
+  ML2DDB_BINARY_PHASE_DATA,
+  ML2DDB_QUATERNARY_PHASE_DATA,
+  ML2DDB_TERNARY_PHASE_DATA,
+} from '../demo/fixtures';
+import {
   BinaryPhaseDiagram,
   PhaseDiagram,
   QuaternaryPhaseDiagram3D,
   TernaryPhaseDiagram2D,
   TernaryPhaseDiagram3D,
 } from '../phase-diagram';
-import {
-  SAMPLE_BINARY_PHASE_DATA,
-  SAMPLE_QUATERNARY_PHASE_DATA,
-  SAMPLE_TERNARY_PHASE_DATA,
-} from '../demo/fixtures';
+import { useMatsciViz } from '../provider';
 import type { BinaryPhaseDiagramData, BinaryPhasePoint } from '../schemas/phaseDiagram';
 import { PhaseDiagramSyncProvider, usePhaseDiagramSync } from '../sync/PhaseDiagramSyncProvider';
 
 function createDenseBinaryFixture(count: number): BinaryPhaseDiagramData {
-  const points: BinaryPhasePoint[] = [
-    {
-      id: 'ref-Mo',
-      formula: 'Mo',
-      composition: 0,
-      formationEnergy: 0,
-      energyAboveHull: 0,
-      status: 'stable',
-      elementReference: true,
-      hullVertex: true,
-    },
-    {
-      id: 'ref-S',
-      formula: 'S',
-      composition: 1,
-      formationEnergy: 0,
-      energyAboveHull: 0,
-      status: 'stable',
-      elementReference: true,
-      hullVertex: true,
-    },
-    {
-      id: 'stable-MoS2',
-      materialId: 'ml2d-0001',
-      formula: 'MoS2',
-      composition: 2 / 3,
-      formationEnergy: -0.92,
-      energyAboveHull: 0,
-      status: 'stable',
-      hullVertex: true,
-    },
-    {
-      id: 'stable-Mo2S3',
-      materialId: 'ml2d-0002',
-      formula: 'Mo2S3',
-      composition: 0.6,
-      formationEnergy: -0.84,
-      energyAboveHull: 0,
-      status: 'stable',
-      hullVertex: true,
-    },
+  const hullAnchors = [
+    { x: 0, e: 0 },
+    { x: 1 / 5, e: -0.91 },
+    { x: 1 / 4, e: -1.12 },
+    { x: 1 / 3, e: -1.42 },
+    { x: 2 / 3, e: -0.72 },
+    { x: 1, e: 0 },
   ];
 
+  const interpHull = (x: number) => {
+    for (let i = 1; i < hullAnchors.length; i += 1) {
+      const l = hullAnchors[i - 1];
+      const r = hullAnchors[i];
+      if (x <= r.x + 1e-9) {
+        return l.e + ((x - l.x) / (r.x - l.x)) * (r.e - l.e);
+      }
+    }
+    return 0;
+  };
+
+  const points: BinaryPhasePoint[] = [...ML2DDB_BINARY_PHASE_DATA.points];
   let seed = 42;
   const nextRand = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 0x100000000;
   };
 
-  for (let i = 0; i < count; i += 1) {
-    const x = 0.02 + nextRand() * 0.96;
-    const hullE =
-      x <= 0.6
-        ? (-0.84 / 0.6) * x
-        : x <= 2 / 3
-          ? -0.84 + ((-0.92 + 0.84) / (2 / 3 - 0.6)) * (x - 0.6)
-          : -0.92 + (0.92 / (1 / 3)) * (x - 2 / 3);
-    const eAbove = nextRand() < 0.2 ? nextRand() * 0.05 : 0.05 + nextRand() * 0.42;
+  const extra = Math.max(0, count - points.length);
+  for (let i = 0; i < extra; i += 1) {
+    const x = 0.01 + nextRand() * 0.98;
+    const hullE = interpHull(x);
+    const eAbove = nextRand() < 0.18 ? nextRand() * 0.05 : 0.05 + nextRand() * 0.48;
     const status = eAbove <= 0.05 ? 'metastable' : 'other';
     points.push({
-      id: `cand-${i}`,
-      formula: `Mo${Math.max(1, Math.round((1 - x) * 10))}S${Math.max(1, Math.round(x * 10))}`,
-      composition: Number(x.toFixed(4)),
-      formationEnergy: Number((hullE + eAbove).toFixed(4)),
-      energyAboveHull: Number(eAbove.toFixed(4)),
+      id: `dense-${i}`,
+      formula: `Mo${Math.max(1, Math.round(x * 12))}S${Math.max(1, Math.round((1 - x) * 12))}`,
+      composition: Number(x.toFixed(5)),
+      formationEnergy: Number((hullE + eAbove).toFixed(5)),
+      energyAboveHull: Number(eAbove.toFixed(5)),
       status,
     });
   }
 
   return {
-    dimension: 2,
-    elements: ['Mo', 'S'],
-    xAxisElement: 'S',
-    metastableThresholdMev: 50,
-    energyUnit: 'eV/atom',
+    ...ML2DDB_BINARY_PHASE_DATA,
     points,
   };
 }
 
 function SyncedTernaryDemo() {
+  const viz = useMatsciViz();
   const sync = usePhaseDiagramSync();
   const thresholdEv = (sync?.metastableThresholdMev ?? 50) / 1000;
   const visibleRows = useMemo(() => {
-    return SAMPLE_TERNARY_PHASE_DATA.points.filter((pt) => {
-      const effectiveStatus =
-        pt.status === 'stable' || pt.energyAboveHull <= 1e-6
-          ? 'stable'
-          : pt.energyAboveHull <= thresholdEv + 1e-9
-            ? 'metastable'
-            : 'other';
-      return sync ? sync.visibleStatuses[effectiveStatus] : true;
-    });
+    return ML2DDB_TERNARY_PHASE_DATA.points
+      .filter((pt) => {
+        const effectiveStatus =
+          pt.status === 'stable' || pt.energyAboveHull <= 1e-6
+            ? 'stable'
+            : pt.energyAboveHull <= thresholdEv + 1e-9
+              ? 'metastable'
+              : 'other';
+        return sync ? sync.visibleStatuses[effectiveStatus] : true;
+      })
+      .sort(
+        (a, b) => a.energyAboveHull - b.energyAboveHull || a.formationEnergy - b.formationEnergy,
+      );
   }, [sync, thresholdEv]);
 
   return (
     <div
+      className="mvk-root"
       style={{
         display: 'grid',
-        gridTemplateColumns: 'minmax(0, 1.6fr) minmax(260px, 1fr)',
-        gap: 16,
-        maxWidth: 1220,
+        gridTemplateColumns: 'minmax(0, 1.75fr) minmax(260px, 1fr)',
+        gap: 24,
+        maxWidth: 1240,
         margin: '0 auto',
         alignItems: 'start',
       }}
     >
-      <PhaseDiagram data={SAMPLE_TERNARY_PHASE_DATA} height={460} />
+      <PhaseDiagram data={ML2DDB_TERNARY_PHASE_DATA} height={500} />
 
       <div
         style={{
-          border: '1px solid #d5dbe5',
-          borderRadius: 10,
-          padding: 12,
-          background: '#ffffff',
-          fontFamily: 'system-ui, sans-serif',
-          fontSize: 13,
+          borderLeft: `1px solid ${viz.theme.border}`,
+          paddingLeft: 20,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
         }}
       >
-        <div style={{ fontWeight: 600, marginBottom: 8 }}>
-          Synced Candidates ({visibleRows.length})
+        <div style={{ fontWeight: 600, fontSize: 14, color: viz.theme.ink }}>
+          {viz.locale.startsWith('zh')
+            ? `联动候选结构 (${visibleRows.length})`
+            : `Synced Candidates (${visibleRows.length})`}
         </div>
-        <div style={{ color: '#64748b', fontSize: 12, marginBottom: 10 }}>
-          Click a row to highlight in the 3D/2D phase diagram, or click a point on the chart.
+        <div style={{ color: viz.theme.inkMuted, fontSize: 12 }}>
+          {viz.locale.startsWith('zh')
+            ? '点击列表项可在 3D/2D 相图中同步高亮，或在图中点击散点反向选中。'
+            : 'Click a row to highlight in the 3D/2D phase diagram, or click a point on the chart.'}
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 4,
+            maxHeight: 468,
+            overflowY: 'auto',
+            paddingRight: 4,
+          }}
+        >
           {visibleRows.map((pt) => {
             const isSelected = sync?.selectedId === pt.id;
+            const statusColor =
+              pt.status === 'stable'
+                ? viz.theme.phaseStable
+                : pt.status === 'metastable'
+                  ? viz.theme.phaseMetastable
+                  : viz.theme.phaseOther;
             return (
               <button
                 key={pt.id}
@@ -151,19 +146,41 @@ function SyncedTernaryDemo() {
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  padding: '8px 10px',
-                  borderRadius: 8,
-                  border: isSelected ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
-                  background: isSelected ? '#eff6ff' : '#f8fafc',
+                  padding: '7px 10px',
+                  borderRadius: 6,
+                  border: isSelected ? `1.5px solid ${viz.theme.primary}` : '1px solid transparent',
+                  background: isSelected ? viz.theme.primarySoft : 'transparent',
                   cursor: 'pointer',
                   textAlign: 'left',
+                  fontSize: 13,
                 }}
               >
-                <span>
-                  <strong>{pt.formula}</strong>{' '}
-                  <span style={{ color: '#64748b', fontSize: 11 }}>({pt.status})</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: '50%',
+                      background: pt.status === 'stable' ? statusColor : 'transparent',
+                      border: `2px solid ${statusColor}`,
+                      flexShrink: 0,
+                    }}
+                  />
+                  <strong style={{ color: viz.theme.ink }}>{pt.formula}</strong>
+                  <span style={{ color: viz.theme.inkMuted, fontSize: 11 }}>
+                    {pt.energyAboveHull > 0
+                      ? `+${Math.round(pt.energyAboveHull * 1000)} meV`
+                      : 'hull'}
+                  </span>
                 </span>
-                <span style={{ fontVariantNumeric: 'tabular-nums', color: '#334155' }}>
+                <span
+                  style={{
+                    fontVariantNumeric: 'tabular-nums',
+                    color: viz.theme.inkMuted,
+                    fontSize: 12,
+                  }}
+                >
                   {pt.formationEnergy.toFixed(2)} eV/atom
                 </span>
               </button>
@@ -183,8 +200,8 @@ export default meta;
 
 export const Binary2D: StoryObj = {
   render: () => (
-    <div style={{ maxWidth: 920, margin: '0 auto' }}>
-      <BinaryPhaseDiagram data={SAMPLE_BINARY_PHASE_DATA} height={420} />
+    <div style={{ maxWidth: 960, margin: '0 auto' }}>
+      <BinaryPhaseDiagram data={ML2DDB_BINARY_PHASE_DATA} height={440} />
     </div>
   ),
 };
@@ -192,7 +209,7 @@ export const Binary2D: StoryObj = {
 function DenseBinaryStory() {
   const denseData = useMemo(() => createDenseBinaryFixture(5000), []);
   return (
-    <div style={{ maxWidth: 920, margin: '0 auto' }}>
+    <div style={{ maxWidth: 960, margin: '0 auto' }}>
       <BinaryPhaseDiagram
         data={denseData}
         height={440}
@@ -208,24 +225,24 @@ export const BinaryDenseWebGL: StoryObj = {
 
 export const Ternary2DFlat: StoryObj = {
   render: () => (
-    <div style={{ maxWidth: 860, margin: '0 auto' }}>
-      <TernaryPhaseDiagram2D data={SAMPLE_TERNARY_PHASE_DATA} height={460} />
+    <div style={{ maxWidth: 900, margin: '0 auto' }}>
+      <TernaryPhaseDiagram2D data={ML2DDB_TERNARY_PHASE_DATA} height={480} />
     </div>
   ),
 };
 
 export const Ternary3DPrism: StoryObj = {
   render: () => (
-    <div style={{ maxWidth: 880, margin: '0 auto' }}>
-      <TernaryPhaseDiagram3D data={SAMPLE_TERNARY_PHASE_DATA} height={480} />
+    <div style={{ maxWidth: 920, margin: '0 auto' }}>
+      <TernaryPhaseDiagram3D data={ML2DDB_TERNARY_PHASE_DATA} height={520} />
     </div>
   ),
 };
 
 export const Quaternary3DTetrahedron: StoryObj = {
   render: () => (
-    <div style={{ maxWidth: 880, margin: '0 auto' }}>
-      <QuaternaryPhaseDiagram3D data={SAMPLE_QUATERNARY_PHASE_DATA} height={500} />
+    <div style={{ maxWidth: 920, margin: '0 auto' }}>
+      <QuaternaryPhaseDiagram3D data={ML2DDB_QUATERNARY_PHASE_DATA} height={540} />
     </div>
   ),
 };

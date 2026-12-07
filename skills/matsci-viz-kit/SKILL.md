@@ -65,7 +65,8 @@ export function App({ children }: { children: React.ReactNode }) {
 ## Standalone vs Linked Sync Patterns
 
 - **All-in-one coupled charts**: Use `BandDosChart`, `PhononBandDosChart`, `MechanicalPolarGroup`, `OpticalSpectrumGroup`, or `PhaseDiagram` when you want built-in alignment and linkage.
-- **Custom layouts**: Wrap independent charts (or charts + your own data table) in `EnergyRangeSyncProvider`, `OpticalSyncProvider`, `MechanicalAngleSyncProvider`, or `PhaseDiagramSyncProvider`. For example, reading `selectedId` / `setSelectedId` from `usePhaseDiagramSync()` synchronizes a candidate table bidirectionally with both 2D and 3D phase diagrams.
+- **Custom layouts**: Wrap independent charts (or charts + your own data table) in `EnergyRangeSyncProvider` (syncs `yRange`, `hoverEnergy`, and phonon `frequencyUnit`), `OpticalSyncProvider`, `MechanicalAngleSyncProvider`, or `PhaseDiagramSyncProvider`. When placing `DensityOfStatesChart` or `PhononDosChart` flush to the right of a linked dispersion/band chart, pass `bare`, `showControls={false}`, and `showYAxisLabels={false}` for pixel-aligned grids.
+- **Flat by default**: `ChartShell` renders flat and borderless without card clutter; pass `bordered` if a host explicitly wants a card frame.
 
 ## Data Contracts & Machine-Readable Schemas
 

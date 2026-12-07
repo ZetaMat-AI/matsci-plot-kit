@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
+// @agent-extract-start:mechanical-sync-types
 export interface MechanicalAngleSyncContextValue {
   activeAngle: number | null;
   pinnedAngle: number | null;
@@ -14,6 +15,7 @@ export interface MechanicalAngleSyncProviderProps {
   onPinnedAngleChange?: (angle: number | null) => void;
   children: ReactNode;
 }
+// @agent-extract-end:mechanical-sync-types
 
 const MechanicalAngleSyncContext = createContext<MechanicalAngleSyncContextValue | null>(null);
 

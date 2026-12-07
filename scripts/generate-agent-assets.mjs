@@ -59,6 +59,11 @@ if (outDir) {
   fs.writeFileSync(path.join(outDir, 'llms.txt'), llmsTxt, 'utf8');
   fs.writeFileSync(path.join(outDir, 'llms-full.txt'), llmsFullTxt, 'utf8');
   fs.writeFileSync(path.join(outDir, 'rss.xml'), rssXml, 'utf8');
+  fs.writeFileSync(path.join(outDir, 'robots.txt'), 'User-agent: *\nAllow: /\n', 'utf8');
+  const skillSrc = path.join(cwd, 'skills', 'matsci-viz-kit', 'SKILL.md');
+  if (fs.existsSync(skillSrc)) {
+    fs.copyFileSync(skillSrc, path.join(outDir, 'SKILL.md'));
+  }
   for (const [domain, schema] of Object.entries(domains)) {
     fs.writeFileSync(
       path.join(siteSchemasDir, `${domain}.schema.json`),
@@ -72,7 +77,7 @@ if (outDir) {
     'utf8',
   );
   console.log(
-    `Generated site agent assets in ${path.relative(cwd, outDir)}: llms.txt, llms-full.txt, rss.xml, schemas/*.schema.json`,
+    `Generated site agent assets in ${path.relative(cwd, outDir)}: llms.txt, llms-full.txt, SKILL.md, robots.txt, rss.xml, schemas/*.schema.json`,
   );
 }
 
@@ -148,7 +153,8 @@ export function App({ children }: { children: React.ReactNode }) {
 
 ## AI Agent & Machine-Readable Resources
 
-- [Full LLM Context (llms-full.txt)](${SITE_BASE}/llms-full.txt): Complete TypeScript interfaces, canonical data schemas, theming, i18n, and README in a single file
+- [Full LLM Context (llms-full.txt)](${SITE_BASE}/llms-full.txt): Complete TypeScript interfaces, Sync Providers, canonical data schemas, theming, i18n, and README in a single file
+- [Consumer Agent Skill (SKILL.md)](${SITE_BASE}/SKILL.md): Concise integration playbook for coding agents
 - [Combined Data Schema (all.schema.json)](${SITE_BASE}/schemas/all.schema.json): JSON Schema Draft 2020-12 catalog for all chart domains
 - [Electronic Schema](${SITE_BASE}/schemas/electronic.schema.json)
 - [Phonon Schema](${SITE_BASE}/schemas/phonon.schema.json)
@@ -157,11 +163,20 @@ export function App({ children }: { children: React.ReactNode }) {
 - [Phase Diagram Schema](${SITE_BASE}/schemas/phase-diagram.schema.json)
 - [Release Feed (rss.xml)](${SITE_BASE}/rss.xml)
 
+## Interactive Storybook Demos
+
+- [Electronic Band Structure + DOS](${SITE_BASE}/?path=/story/electronic-band-structure-dos--coupled-band-and-dos): Coupled single-canvas Band+DOS, spin-polarized bands, and linked independent panels
+- [Phonon Dispersion + DOS](${SITE_BASE}/?path=/story/phonon-dispersion-dos--coupled-phonon-band-and-dos): Coupled phonon band/DOS and synced \`THz <-> cm⁻¹\` unit toggle
+- [2D Mechanical Polar Anisotropy](${SITE_BASE}/?path=/story/mechanical-2d-polar-anisotropy--synced-three-panel-group): Young's modulus, auxetic Poisson's ratio, shear modulus, and $C_{ij}$ stiffness derivation
+- [Linear Optical Absorption & Anisotropy](${SITE_BASE}/?path=/story/optical-absorption-anisotropy--synced-optical-group): Synced \`eV <-> nm\` unit toggle, box zoom, and dynamic visible Y-rescaling
+- [Binary, Ternary & Quaternary Phase Diagrams](${SITE_BASE}/?path=/story/phase-diagram-binary-ternary-quaternary--unified-ternary-with-synced-table): Binary 2D (\`scattergl\`), Ternary 2D/3D prism, Quaternary 3D multi-color tetrahedron, and bidirectional synced candidate table
+
 ## Links
 
 - [GitHub Repository](${REPO_URL})
 - [npm Package](${NPM_URL})
 - [Companion Package: @zetamat-ai/matsci-crystal-viewer-kit](https://github.com/ZetaMat-AI/matsci-crystal-viewer-kit)
+- [Companion Package: @zetamat-ai/matsci-search-periodic-kit](https://github.com/ZetaMat-AI/matsci-search-periodic-kit)
 `;
 }
 
@@ -234,6 +249,22 @@ function buildLlmsFullTxt() {
     [
       'Unified PhaseDiagram Props',
       extractMarkedBlock('src/charts/phase-diagram/PhaseDiagram.tsx', 'unified-phase-props'),
+    ],
+    [
+      'EnergyRangeSyncProvider Types',
+      extractMarkedBlock('src/sync/EnergyRangeSyncProvider.tsx', 'energy-sync-types'),
+    ],
+    [
+      'OpticalSyncProvider Types',
+      extractMarkedBlock('src/sync/OpticalSyncProvider.tsx', 'optical-sync-types'),
+    ],
+    [
+      'MechanicalAngleSyncProvider Types',
+      extractMarkedBlock('src/sync/MechanicalAngleSyncProvider.tsx', 'mechanical-sync-types'),
+    ],
+    [
+      'PhaseDiagramSyncProvider Types',
+      extractMarkedBlock('src/sync/PhaseDiagramSyncProvider.tsx', 'phase-sync-types'),
     ],
     [
       'PlotlyHost Props & Handle',

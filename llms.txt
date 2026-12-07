@@ -53,7 +53,8 @@ export function App({ children }: { children: React.ReactNode }) {
 
 ## AI Agent & Machine-Readable Resources
 
-- [Full LLM Context (llms-full.txt)](https://zetamat-ai.github.io/matsci-viz-kit/llms-full.txt): Complete TypeScript interfaces, canonical data schemas, theming, i18n, and README in a single file
+- [Full LLM Context (llms-full.txt)](https://zetamat-ai.github.io/matsci-viz-kit/llms-full.txt): Complete TypeScript interfaces, Sync Providers, canonical data schemas, theming, i18n, and README in a single file
+- [Consumer Agent Skill (SKILL.md)](https://zetamat-ai.github.io/matsci-viz-kit/SKILL.md): Concise integration playbook for coding agents
 - [Combined Data Schema (all.schema.json)](https://zetamat-ai.github.io/matsci-viz-kit/schemas/all.schema.json): JSON Schema Draft 2020-12 catalog for all chart domains
 - [Electronic Schema](https://zetamat-ai.github.io/matsci-viz-kit/schemas/electronic.schema.json)
 - [Phonon Schema](https://zetamat-ai.github.io/matsci-viz-kit/schemas/phonon.schema.json)
@@ -62,8 +63,17 @@ export function App({ children }: { children: React.ReactNode }) {
 - [Phase Diagram Schema](https://zetamat-ai.github.io/matsci-viz-kit/schemas/phase-diagram.schema.json)
 - [Release Feed (rss.xml)](https://zetamat-ai.github.io/matsci-viz-kit/rss.xml)
 
+## Interactive Storybook Demos
+
+- [Electronic Band Structure + DOS](https://zetamat-ai.github.io/matsci-viz-kit/?path=/story/electronic-band-structure-dos--coupled-band-and-dos): Coupled single-canvas Band+DOS, spin-polarized bands, and linked independent panels
+- [Phonon Dispersion + DOS](https://zetamat-ai.github.io/matsci-viz-kit/?path=/story/phonon-dispersion-dos--coupled-phonon-band-and-dos): Coupled phonon band/DOS and synced `THz <-> cm⁻¹` unit toggle
+- [2D Mechanical Polar Anisotropy](https://zetamat-ai.github.io/matsci-viz-kit/?path=/story/mechanical-2d-polar-anisotropy--synced-three-panel-group): Young's modulus, auxetic Poisson's ratio, shear modulus, and $C_{ij}$ stiffness derivation
+- [Linear Optical Absorption & Anisotropy](https://zetamat-ai.github.io/matsci-viz-kit/?path=/story/optical-absorption-anisotropy--synced-optical-group): Synced `eV <-> nm` unit toggle, box zoom, and dynamic visible Y-rescaling
+- [Binary, Ternary & Quaternary Phase Diagrams](https://zetamat-ai.github.io/matsci-viz-kit/?path=/story/phase-diagram-binary-ternary-quaternary--unified-ternary-with-synced-table): Binary 2D (`scattergl`), Ternary 2D/3D prism, Quaternary 3D multi-color tetrahedron, and bidirectional synced candidate table
+
 ## Links
 
 - [GitHub Repository](https://github.com/ZetaMat-AI/matsci-viz-kit)
 - [npm Package](https://www.npmjs.com/package/@zetamat-ai/matsci-viz-kit)
 - [Companion Package: @zetamat-ai/matsci-crystal-viewer-kit](https://github.com/ZetaMat-AI/matsci-crystal-viewer-kit)
+- [Companion Package: @zetamat-ai/matsci-search-periodic-kit](https://github.com/ZetaMat-AI/matsci-search-periodic-kit)

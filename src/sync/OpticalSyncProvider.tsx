@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { NumericRange } from './EnergyRangeSyncProvider';
 
+// @agent-extract-start:optical-sync-types
 export type OpticalAxisUnit = 'ev' | 'nm';
 
 export interface OpticalSyncContextValue {
@@ -24,6 +25,7 @@ export interface OpticalSyncProviderProps {
   onHoverXChange?: (value: number | null) => void;
   children: ReactNode;
 }
+// @agent-extract-end:optical-sync-types
 
 const OpticalSyncContext = createContext<OpticalSyncContextValue | null>(null);
 

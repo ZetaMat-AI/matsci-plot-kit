@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { PhononFrequencyUnit } from '../schemas/phonon';
 
+// @agent-extract-start:energy-sync-types
 export type NumericRange = readonly [number, number];
 
 export interface EnergyRangeSyncContextValue {
@@ -32,6 +33,7 @@ export interface EnergyRangeSyncProviderProps {
   onFrequencyUnitChange?: (unit: PhononFrequencyUnit) => void;
   children: ReactNode;
 }
+// @agent-extract-end:energy-sync-types
 
 const EnergyRangeSyncContext = createContext<EnergyRangeSyncContextValue | null>(null);
 

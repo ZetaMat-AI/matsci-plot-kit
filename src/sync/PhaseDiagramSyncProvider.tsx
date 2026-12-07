@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { NumericRange } from './EnergyRangeSyncProvider';
 
+// @agent-extract-start:phase-sync-types
 export type PhaseStatusKey = 'stable' | 'metastable' | 'other';
 export type TernaryViewMode = '3d' | '2d';
 export type PhaseStatusVisibility = Record<PhaseStatusKey, boolean>;
@@ -44,6 +45,7 @@ export interface PhaseDiagramSyncProviderProps {
   onTernaryViewModeChange?: (mode: TernaryViewMode) => void;
   children: ReactNode;
 }
+// @agent-extract-end:phase-sync-types
 
 const PhaseDiagramSyncContext = createContext<PhaseDiagramSyncContextValue | null>(null);
 

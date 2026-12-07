@@ -24,10 +24,10 @@ Peer dependencies: `react >=19 <20`, `react-dom >=19 <20`, optional `plotly.js >
 - `@zetamat-ai/matsci-viz-kit/phonon`: `PhononBandChart`, `PhononDosChart`, `PhononBandDosChart`, `EnergyRangeSyncProvider` (Plotly only, zero Three.js)
 - `@zetamat-ai/matsci-viz-kit/mechanical`: `MechanicalPolarChart`, `YoungsModulusChart`, `PoissonsRatioChart`, `ShearModulusChart`, `MechanicalPolarGroup`, `MechanicalAngleSyncProvider` (Plotly `scatterpolar`, zero Three.js)
 - `@zetamat-ai/matsci-viz-kit/optical`: `AbsorptionSpectrumChart`, `OpticalAnisotropyChart`, `OpticalSpectrumGroup`, `OpticalSyncProvider` (Plotly only, zero Three.js)
-- `@zetamat-ai/matsci-viz-kit/phase-diagram`: Unified Binary, Ternary (2D/3D), and Quaternary (3D) Phase Diagram entry
-- `@zetamat-ai/matsci-viz-kit/phase-diagram/2d`: Binary 2D & Ternary 2D Phase Diagrams (Plotly only, zero Three.js)
-- `@zetamat-ai/matsci-viz-kit/phase-diagram/3d`: Ternary 3D & Quaternary 3D Phase Diagrams (Three.js only, zero Plotly)
-- `@zetamat-ai/matsci-viz-kit/adapters`: Pure conversion utilities (`adaptBandStructure`, `adaptDensityOfStates`, `adaptPhononDispersion`, `adaptPhononDos`, `adaptMechanicalPolar`, `adaptOpticalSpectrum`, `deriveMechanicalPolarFromStiffness2D`, `computeBinaryLowerConvexHull`, `energyEvToWavelengthNm`)
+- `@zetamat-ai/matsci-viz-kit/phase-diagram`: Unified auto-dispatching `PhaseDiagram` (Binary 2D, Ternary 3D <-> 2D Flat, Quaternary 3D), plus `BinaryPhaseDiagram`, `TernaryPhaseDiagram2D`, `TernaryPhaseDiagram3D`, `QuaternaryPhaseDiagram3D`, `PhaseDiagramSyncProvider`
+- `@zetamat-ai/matsci-viz-kit/phase-diagram/2d`: `BinaryPhaseDiagram`, `TernaryPhaseDiagram2D`, `PhaseDiagramSyncProvider` (Plotly only, zero Three.js)
+- `@zetamat-ai/matsci-viz-kit/phase-diagram/3d`: `TernaryPhaseDiagram3D`, `QuaternaryPhaseDiagram3D`, `PhaseDiagram3DScene`, `PhaseDiagramSyncProvider` (Three.js only, zero Plotly)
+- `@zetamat-ai/matsci-viz-kit/adapters`: Pure conversion utilities (`adaptBandStructure`, `adaptDensityOfStates`, `adaptPhononDispersion`, `adaptPhononDos`, `adaptMechanicalPolar`, `adaptOpticalSpectrum`, `adaptPhaseDiagramPlot`, `deriveMechanicalPolarFromStiffness2D`, `computeBinaryLowerConvexHull`, `energyEvToWavelengthNm`)
 - `@zetamat-ai/matsci-viz-kit/style.css`: Scoped zero-specificity stylesheet (`:where(.mvk-theme, .mvk-root)`)
 - `@zetamat-ai/matsci-viz-kit/llms.txt`: This concise LLM guide
 - `@zetamat-ai/matsci-viz-kit/SKILL.md`: Consumer AI-agent integration skill

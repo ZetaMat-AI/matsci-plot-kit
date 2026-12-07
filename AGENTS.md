@@ -14,7 +14,7 @@ This repository builds `@zetamat-ai/matsci-viz-kit`, a React 19 scientific visua
    - `plotly.js` (`>=2.20.0 <5.0.0`, optional peer): always go through `src/core/plotly/plotlyLoader.ts` or `<PlotlyHost />`; never register trace modules at module top-level without SSR guards.
    - `three` (`>=0.152.0 <0.195.0`, optional peer): always import controls from `three/examples/jsm/...` (not `three/addons/...`), use `src/core/three/threeCompat.ts` helpers, and dispose every non-shared GPU resource via `disposeThreeHierarchy`.
 4. **Canonical Data First**:
-   - Chart components accept ONLY canonical types from `src/schemas/*` and validate in dev mode via `warnInDev`.
+   - Chart components accept ONLY canonical types from `src/schemas/*` and validate in dev mode via `warnInvalidSchema`.
    - Backend/pymatgen/CSV/tensor conversions live strictly in `src/adapters/*`.
    - Keep `src/schemas/jsonSchemas.ts` in sync with TypeScript schema interfaces and verified by Vitest contract tests.
 5. **Theming & i18n**:
@@ -28,5 +28,7 @@ This repository builds `@zetamat-ai/matsci-viz-kit`, a React 19 scientific visua
 - Typecheck: `pnpm typecheck`
 - Unit & schema contract tests (Vitest 5 via Vite+): `pnpm test`
 - Library build (`vp pack` / Rolldown + tsdown) + agent asset sync: `pnpm build`
+- Transitive ESM engine isolation audit: `pnpm check:isolation`
+- Performance & 30-round Three.js lifecycle benchmark: `pnpm benchmark`
 - Storybook 11 static build + site agent assets: `pnpm build-storybook`
 - Full check: `pnpm check`

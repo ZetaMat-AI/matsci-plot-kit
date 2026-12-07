@@ -119,10 +119,10 @@ Peer dependencies: \`react >=19 <20\`, \`react-dom >=19 <20\`, optional \`plotly
 - \`${pkg.name}/phonon\`: \`PhononBandChart\`, \`PhononDosChart\`, \`PhononBandDosChart\`, \`EnergyRangeSyncProvider\` (Plotly only, zero Three.js)
 - \`${pkg.name}/mechanical\`: \`MechanicalPolarChart\`, \`YoungsModulusChart\`, \`PoissonsRatioChart\`, \`ShearModulusChart\`, \`MechanicalPolarGroup\`, \`MechanicalAngleSyncProvider\` (Plotly \`scatterpolar\`, zero Three.js)
 - \`${pkg.name}/optical\`: \`AbsorptionSpectrumChart\`, \`OpticalAnisotropyChart\`, \`OpticalSpectrumGroup\`, \`OpticalSyncProvider\` (Plotly only, zero Three.js)
-- \`${pkg.name}/phase-diagram\`: Unified Binary, Ternary (2D/3D), and Quaternary (3D) Phase Diagram entry
-- \`${pkg.name}/phase-diagram/2d\`: Binary 2D & Ternary 2D Phase Diagrams (Plotly only, zero Three.js)
-- \`${pkg.name}/phase-diagram/3d\`: Ternary 3D & Quaternary 3D Phase Diagrams (Three.js only, zero Plotly)
-- \`${pkg.name}/adapters\`: Pure conversion utilities (\`adaptBandStructure\`, \`adaptDensityOfStates\`, \`adaptPhononDispersion\`, \`adaptPhononDos\`, \`adaptMechanicalPolar\`, \`adaptOpticalSpectrum\`, \`deriveMechanicalPolarFromStiffness2D\`, \`computeBinaryLowerConvexHull\`, \`energyEvToWavelengthNm\`)
+- \`${pkg.name}/phase-diagram\`: Unified auto-dispatching \`PhaseDiagram\` (Binary 2D, Ternary 3D <-> 2D Flat, Quaternary 3D), plus \`BinaryPhaseDiagram\`, \`TernaryPhaseDiagram2D\`, \`TernaryPhaseDiagram3D\`, \`QuaternaryPhaseDiagram3D\`, \`PhaseDiagramSyncProvider\`
+- \`${pkg.name}/phase-diagram/2d\`: \`BinaryPhaseDiagram\`, \`TernaryPhaseDiagram2D\`, \`PhaseDiagramSyncProvider\` (Plotly only, zero Three.js)
+- \`${pkg.name}/phase-diagram/3d\`: \`TernaryPhaseDiagram3D\`, \`QuaternaryPhaseDiagram3D\`, \`PhaseDiagram3DScene\`, \`PhaseDiagramSyncProvider\` (Three.js only, zero Plotly)
+- \`${pkg.name}/adapters\`: Pure conversion utilities (\`adaptBandStructure\`, \`adaptDensityOfStates\`, \`adaptPhononDispersion\`, \`adaptPhononDos\`, \`adaptMechanicalPolar\`, \`adaptOpticalSpectrum\`, \`adaptPhaseDiagramPlot\`, \`deriveMechanicalPolarFromStiffness2D\`, \`computeBinaryLowerConvexHull\`, \`energyEvToWavelengthNm\`)
 - \`${pkg.name}/style.css\`: Scoped zero-specificity stylesheet (\`:where(.mvk-theme, .mvk-root)\`)
 - \`${pkg.name}/llms.txt\`: This concise LLM guide
 - \`${pkg.name}/SKILL.md\`: Consumer AI-agent integration skill
@@ -212,6 +212,28 @@ function buildLlmsFullTxt() {
     [
       'OpticalSingleChart Props',
       extractMarkedBlock('src/charts/optical/OpticalCharts.tsx', 'optical-chart-props'),
+    ],
+    [
+      'BinaryPhaseDiagram Props',
+      extractMarkedBlock(
+        'src/charts/phase-diagram/2d/BinaryPhaseDiagram.tsx',
+        'binary-phase-props',
+      ),
+    ],
+    [
+      'TernaryPhaseDiagram2D Props',
+      extractMarkedBlock(
+        'src/charts/phase-diagram/2d/TernaryPhaseDiagram2D.tsx',
+        'ternary-2d-phase-props',
+      ),
+    ],
+    [
+      'TernaryPhaseDiagram3D & QuaternaryPhaseDiagram3D Props',
+      extractMarkedBlock('src/charts/phase-diagram/3d/PhaseDiagram3DView.tsx', 'phase-3d-props'),
+    ],
+    [
+      'Unified PhaseDiagram Props',
+      extractMarkedBlock('src/charts/phase-diagram/PhaseDiagram.tsx', 'unified-phase-props'),
     ],
     [
       'PlotlyHost Props & Handle',

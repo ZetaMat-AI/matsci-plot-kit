@@ -30,15 +30,15 @@ import '@zetamat-ai/matsci-viz-kit/style.css';
 
 Always prefer domain subpaths over the root entry so bundlers avoid pulling unused engines:
 
-- `@zetamat-ai/matsci-viz-kit/electronic` — Band structure, DOS, coupled Band+DOS, `EnergyRangeSyncProvider` (Plotly only)
-- `@zetamat-ai/matsci-viz-kit/phonon` — Phonon dispersion, Phonon DOS, coupled Phonon Band+DOS (Plotly only)
-- `@zetamat-ai/matsci-viz-kit/mechanical` — Young's modulus, Poisson's ratio, Shear modulus 2D polar charts, `MechanicalAngleSyncProvider` (Plotly only)
-- `@zetamat-ai/matsci-viz-kit/optical` — Absorption spectrum, Optical anisotropy, `OpticalSyncProvider` (Plotly only)
-- `@zetamat-ai/matsci-viz-kit/phase-diagram/2d` — Binary 2D & Ternary 2D phase diagrams (Plotly only)
-- `@zetamat-ai/matsci-viz-kit/phase-diagram/3d` — Ternary 3D & Quaternary 3D phase diagrams (Three.js only)
-- `@zetamat-ai/matsci-viz-kit/phase-diagram` — Unified auto-switching `PhaseDiagram` (Plotly + Three.js)
-- `@zetamat-ai/matsci-viz-kit/adapters` — Pure data adapters (`ml2ddb-cloud`, `pymatgen`, `C_ij` stiffness tensor derivation)
-- `@zetamat-ai/matsci-viz-kit/schemas` — Canonical TypeScript interfaces, runtime validators, JSON Schemas
+- `@zetamat-ai/matsci-viz-kit/electronic` — `BandStructureChart`, `DensityOfStatesChart`, `BandDosChart`, `EnergyRangeSyncProvider` (Plotly only, zero Three.js)
+- `@zetamat-ai/matsci-viz-kit/phonon` — `PhononBandChart`, `PhononDosChart`, `PhononBandDosChart`, `EnergyRangeSyncProvider` (Plotly only, zero Three.js)
+- `@zetamat-ai/matsci-viz-kit/mechanical` — `MechanicalPolarChart`, `YoungsModulusChart`, `PoissonsRatioChart`, `ShearModulusChart`, `MechanicalPolarGroup`, `MechanicalAngleSyncProvider` (Plotly `scatterpolar`, zero Three.js)
+- `@zetamat-ai/matsci-viz-kit/optical` — `AbsorptionSpectrumChart`, `OpticalAnisotropyChart`, `OpticalSpectrumGroup`, `OpticalSyncProvider` (Plotly only, zero Three.js)
+- `@zetamat-ai/matsci-viz-kit/phase-diagram/2d` — `BinaryPhaseDiagram`, `TernaryPhaseDiagram2D`, `PhaseDiagramSyncProvider` (Plotly only, zero Three.js)
+- `@zetamat-ai/matsci-viz-kit/phase-diagram/3d` — `TernaryPhaseDiagram3D`, `QuaternaryPhaseDiagram3D`, `PhaseDiagram3DScene`, `PhaseDiagramSyncProvider` (Three.js only, zero Plotly)
+- `@zetamat-ai/matsci-viz-kit/phase-diagram` — Unified auto-switching `PhaseDiagram` with lazy-loaded 2D/3D chunks (Plotly + Three.js)
+- `@zetamat-ai/matsci-viz-kit/adapters` — Pure data adapters (`adaptBandStructure`, `adaptDensityOfStates`, `adaptPhononDispersion`, `adaptPhononDos`, `adaptMechanicalPolar`, `adaptOpticalSpectrum`, `adaptPhaseDiagramPlot`, `deriveMechanicalPolarFromStiffness2D`, `computeBinaryLowerConvexHull`)
+- `@zetamat-ai/matsci-viz-kit/schemas` — Canonical TypeScript interfaces, runtime validators, JSON Schema Draft 2020-12 builders
 - `@zetamat-ai/matsci-viz-kit/plotly` — Low-level React 19 `PlotlyHost`
 - `@zetamat-ai/matsci-viz-kit/three` — Low-level React 19 `ThreeHost` & framework-agnostic `ThreeSceneEngine`
 
@@ -62,6 +62,11 @@ export function App({ children }: { children: React.ReactNode }) {
 - Customizable theming: pass any partial `MatsciVizThemeTokens` object via `theme` (on `MatsciVizProvider` or per component, with nested provider merging) and/or override `--mvk-*` CSS variables under `.mvk-theme` / `.mvk-root` — the library ships a single `DEFAULT_THEME` and leaves light/dark/brand palettes to the host.
 - If your app bundles `plotly.js-dist-min` instead of `plotly.js`, pass `plotly={Plotly}` to `MatsciVizProvider` or individual charts.
 
+## Standalone vs Linked Sync Patterns
+
+- **All-in-one coupled charts**: Use `BandDosChart`, `PhononBandDosChart`, `MechanicalPolarGroup`, `OpticalSpectrumGroup`, or `PhaseDiagram` when you want built-in alignment and linkage.
+- **Custom layouts**: Wrap independent charts (or charts + your own data table) in `EnergyRangeSyncProvider`, `OpticalSyncProvider`, `MechanicalAngleSyncProvider`, or `PhaseDiagramSyncProvider`. For example, reading `selectedId` / `setSelectedId` from `usePhaseDiagramSync()` synchronizes a candidate table bidirectionally with both 2D and 3D phase diagrams.
+
 ## Data Contracts & Machine-Readable Schemas
 
 All chart components expect canonical data matching the packaged JSON Schemas:
@@ -73,4 +78,4 @@ All chart components expect canonical data matching the packaged JSON Schemas:
 - `@zetamat-ai/matsci-viz-kit/schemas/phase-diagram.schema.json`
 - `@zetamat-ai/matsci-viz-kit/schemas/all.schema.json`
 
-When feeding raw API / pymatgen payloads, convert them first using `@zetamat-ai/matsci-viz-kit/adapters` instead of passing raw server DTOs directly into chart components.
+Always convert raw API / `ml2ddb-cloud` / `pymatgen` DTOs first using `@zetamat-ai/matsci-viz-kit/adapters` (for example, `adaptPhaseDiagramPlot(payload)` handles both `MaterialHullPlotView` and camelCase `PredictionHullView` with unsorted segments).

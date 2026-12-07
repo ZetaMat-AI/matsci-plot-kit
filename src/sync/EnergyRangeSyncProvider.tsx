@@ -9,9 +9,10 @@ import {
   type ReactNode,
 } from 'react';
 import type { PhononFrequencyUnit } from '../schemas/phonon';
+import { areNumericRangesEqual, type NumericRange } from './rangeUtils';
 
 // @agent-extract-start:energy-sync-types
-export type NumericRange = readonly [number, number];
+export type { NumericRange };
 
 export interface EnergyRangeSyncContextValue {
   yRange: NumericRange | null;
@@ -45,15 +46,6 @@ export interface EnergyRangeSyncProviderProps {
 // @agent-extract-end:energy-sync-types
 
 export type EnergyRangeStableSyncValue = Omit<EnergyRangeSyncContextValue, 'hoverEnergy'>;
-
-export function areNumericRangesEqual(
-  a: NumericRange | null | undefined,
-  b: NumericRange | null | undefined,
-): boolean {
-  if (a === b) return true;
-  if (!a || !b) return false;
-  return a[0] === b[0] && a[1] === b[1];
-}
 
 const EnergyRangeStableContext = createContext<EnergyRangeStableSyncValue | null>(null);
 const EnergyRangeHoverContext = createContext<number | null>(null);

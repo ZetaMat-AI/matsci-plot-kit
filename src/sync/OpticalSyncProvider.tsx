@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { areNumericRangesEqual, type NumericRange } from './EnergyRangeSyncProvider';
+import { areNumericRangesEqual, type NumericRange } from './rangeUtils';
 
 // @agent-extract-start:optical-sync-types
 export type OpticalAxisUnit = 'ev' | 'nm';

@@ -1,11 +1,11 @@
+import { EV_NM_CONVERSION_CONSTANT, THZ_TO_CM1 } from '../schemas/constants';
 import type {
   MechanicalPolarData,
   MechanicalPolarPoint,
   StiffnessTensor2D,
 } from '../schemas/mechanical';
-import { EV_NM_CONVERSION_CONSTANT } from '../schemas/optical';
 import type { BinaryHullSegment, BinaryPhasePoint } from '../schemas/phaseDiagram';
-import { THZ_TO_CM1, type PhononFrequencyUnit } from '../schemas/phonon';
+import type { PhononFrequencyUnit } from '../schemas/phonon';
 
 /**
  * Converts photon energy (eV) to wavelength (nm) via λ = 1239.84193 / E.

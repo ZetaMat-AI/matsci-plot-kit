@@ -6,8 +6,10 @@ import {
   type SchemaValidationResult,
 } from './validation';
 
+import { EV_NM_CONVERSION_CONSTANT } from './constants';
+export { EV_NM_CONVERSION_CONSTANT };
+
 // @agent-extract-start:optical-schema
-export const EV_NM_CONVERSION_CONSTANT = 1239.84193;
 
 export interface OpticalSpectrumPoint {
   /** Photon energy in eV. */

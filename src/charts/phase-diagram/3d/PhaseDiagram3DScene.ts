@@ -10,7 +10,7 @@ import type {
   QuaternaryPhaseDiagramData,
   TernaryPhaseDiagramData,
 } from '../../../schemas/phaseDiagram';
-import { areNumericRangesEqual, type NumericRange } from '../../../sync/EnergyRangeSyncProvider';
+import { areNumericRangesEqual, type NumericRange } from '../../../sync/rangeUtils';
 import type { PhaseStatusKey, PhaseStatusVisibility } from '../../../sync/PhaseDiagramSyncProvider';
 import { parseHexColorToNumber, themeToThreePalette } from '../../../theme/resolveTheme';
 import type { MatsciVizThemeTokens, ThreeThemePalette } from '../../../theme/types';

@@ -7,10 +7,11 @@ import {
   type SchemaValidationResult,
 } from './validation';
 
+import { THZ_TO_CM1 } from './constants';
+export { THZ_TO_CM1 };
+
 // @agent-extract-start:phonon-schema
 export type PhononFrequencyUnit = 'THz' | 'cm-1';
-
-export const THZ_TO_CM1 = 33.3564095198152;
 
 export interface PhononBranchSeries {
   id: string;

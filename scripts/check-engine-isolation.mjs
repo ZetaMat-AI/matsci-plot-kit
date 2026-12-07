@@ -81,6 +81,53 @@ for (const entry of NO_REACT_ENTRIES) {
   checkForbiddenImport(entry, REACT_IMPORT_RE, 'react');
 }
 
+// Domain & bundle hygiene checks: prevent cross-domain module leakage and extraneous demo/schema bloat
+const DOMAIN_FORBIDDEN_FILES = [
+  {
+    entry: 'phonon.js',
+    forbidden: [/^charts\/electronic\//, /^schemas\/jsonSchemas\.js$/],
+  },
+  {
+    entry: 'electronic.js',
+    forbidden: [/^charts\/phonon\//, /^schemas\/jsonSchemas\.js$/],
+  },
+  {
+    entry: 'mechanical.js',
+    forbidden: [/^schemas\/optical\.js$/, /^schemas\/phonon\.js$/, /^schemas\/jsonSchemas\.js$/],
+  },
+  {
+    entry: 'optical.js',
+    forbidden: [/^sync\/EnergyRangeSyncProvider\.js$/, /^schemas\/jsonSchemas\.js$/],
+  },
+  {
+    entry: 'phase-diagram-2d.js',
+    forbidden: [
+      /^schemas\/optical\.js$/,
+      /^schemas\/phonon\.js$/,
+      /^sync\/EnergyRangeSyncProvider\.js$/,
+      /^schemas\/jsonSchemas\.js$/,
+    ],
+  },
+  {
+    entry: 'phase-diagram-3d.js',
+    forbidden: [
+      /^schemas\/optical\.js$/,
+      /^schemas\/phonon\.js$/,
+      /^sync\/EnergyRangeSyncProvider\.js$/,
+      /^schemas\/jsonSchemas\.js$/,
+    ],
+  },
+];
+
+for (const { entry, forbidden } of DOMAIN_FORBIDDEN_FILES) {
+  const files = collectReachableFiles(entry);
+  for (const file of files) {
+    if (forbidden.some((re) => re.test(file)) || /^(?:demo|stories)\//.test(file)) {
+      throw new Error(`Domain isolation violation: ${entry} unexpectedly pulls in ${file}`);
+    }
+  }
+}
+
 console.log(
-  `Engine isolation PASS: checked ${NO_THREE_ENTRIES.length} non-Three entries, ${NO_PLOTLY_ENTRIES.length} non-Plotly entries, and ${NO_REACT_ENTRIES.length} zero-React entries (full transitive ESM graph).`,
+  `Engine & domain isolation PASS: checked ${NO_THREE_ENTRIES.length} non-Three entries, ${NO_PLOTLY_ENTRIES.length} non-Plotly entries, ${NO_REACT_ENTRIES.length} zero-React entries, and ${DOMAIN_FORBIDDEN_FILES.length} domain subpaths.`,
 );

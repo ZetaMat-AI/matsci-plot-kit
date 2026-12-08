@@ -1,6 +1,6 @@
 import { useCallback, useState, type KeyboardEvent } from 'react';
 import { formatMessage } from '../../../i18n/registry';
-import type { MatsciVizMessages } from '../../../i18n/types';
+import type { MatsciPlotMessages } from '../../../i18n/types';
 import { CheckIcon, CloseIcon, EditIcon, ToolbarButton } from '../../../primitives';
 import type { NumericRange } from '../../../sync/EnergyRangeSyncProvider';
 import {
@@ -9,7 +9,7 @@ import {
   type PhaseStatusKey,
   type PhaseStatusVisibility,
 } from '../../../sync/PhaseDiagramSyncProvider';
-import type { MatsciVizThemeTokens } from '../../../theme/types';
+import type { MatsciPlotThemeTokens } from '../../../theme/types';
 
 const PHASE_THRESHOLD_MIN_MEV = 0;
 const PHASE_THRESHOLD_MAX_MEV = 200;
@@ -18,7 +18,7 @@ function formatThresholdText(mev: number): string {
   return Number.isInteger(mev) ? String(mev) : mev.toFixed(1);
 }
 
-export function getPhaseStatusColor(status: PhaseStatusKey, theme: MatsciVizThemeTokens): string {
+export function getPhaseStatusColor(status: PhaseStatusKey, theme: MatsciPlotThemeTokens): string {
   switch (status) {
     case 'stable':
       return theme.phaseStable;
@@ -32,7 +32,7 @@ export function getPhaseStatusColor(status: PhaseStatusKey, theme: MatsciVizThem
 export function getPhaseStatusLabel(
   status: PhaseStatusKey,
   thresholdMev: number,
-  messages: MatsciVizMessages,
+  messages: MatsciPlotMessages,
 ): string {
   const threshold = formatThresholdText(thresholdMev);
   switch (status) {
@@ -186,8 +186,8 @@ export interface PhaseStatusLegendProps {
   visibleStatuses: PhaseStatusVisibility;
   thresholdMev: number;
   onToggleStatus: (status: PhaseStatusKey) => void;
-  theme: MatsciVizThemeTokens;
-  messages: MatsciVizMessages;
+  theme: MatsciPlotThemeTokens;
+  messages: MatsciPlotMessages;
 }
 
 const ORDERED_STATUSES: readonly PhaseStatusKey[] = ['stable', 'metastable', 'other'];
@@ -239,7 +239,7 @@ export function PhaseStatusLegend({
 export interface MetastableThresholdEditorProps {
   valueMev: number;
   onChangeMev: (mev: number) => void;
-  messages: MatsciVizMessages;
+  messages: MatsciPlotMessages;
   minMev?: number;
   maxMev?: number;
 }

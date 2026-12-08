@@ -11,9 +11,9 @@ import { deriveMechanicalPolarFromStiffness2D } from '../../adapters/math';
 import { assignRef } from '../../core/domUtils';
 import { PlotlyHost, type PlotlyHostHandle } from '../../core/plotly';
 import { extractHoverPolarAngle } from '../../core/plotly/plotlyEvents';
-import { ChartEmptyState, ChartShell, type MatsciVizIcons } from '../../primitives';
-import { useMatsciViz } from '../../provider/MatsciVizProvider';
-import type { MatsciVizLocalOverrides } from '../../provider/types';
+import { ChartEmptyState, ChartShell, type MatsciPlotIcons } from '../../primitives';
+import { useMatsciPlot } from '../../provider/MatsciPlotProvider';
+import type { MatsciPlotLocalOverrides } from '../../provider/types';
 import {
   validateMechanicalPolarData,
   validateMechanicalPolarSeries,
@@ -31,7 +31,7 @@ import {
 } from './mechanicalPolarBuilder';
 
 // @agent-extract-start:mechanical-chart-props
-export interface MechanicalPolarChartProps extends MatsciVizLocalOverrides {
+export interface MechanicalPolarChartProps extends MatsciPlotLocalOverrides {
   data: MechanicalPolarSeries | null | undefined;
   title?: ReactNode;
   subtitle?: ReactNode;
@@ -49,7 +49,7 @@ export interface MechanicalPolarChartProps extends MatsciVizLocalOverrides {
   onActiveAngleChange?: (angle: number | null) => void;
   toolbarSlot?: ReactNode;
   headerExtra?: ReactNode;
-  icons?: Partial<MatsciVizIcons>;
+  icons?: Partial<MatsciPlotIcons>;
   className?: string;
   style?: CSSProperties;
   ref?: Ref<PlotlyHostHandle>;
@@ -87,7 +87,7 @@ export function MechanicalPolarChart({
   style,
   ref,
 }: MechanicalPolarChartProps) {
-  const viz = useMatsciViz({ locale, theme, texts, plotly });
+  const plotCtx = useMatsciPlot({ locale, theme, texts, plotly });
   const sync = useMechanicalAngleSync();
   const hostRef = useRef<PlotlyHostHandle | null>(null);
 
@@ -102,7 +102,7 @@ export function MechanicalPolarChart({
       ? controlledAngle
       : (sync?.activeAngle ?? sync?.pinnedAngle ?? null);
 
-  const curveColor = color ?? viz.theme.primary;
+  const curveColor = color ?? plotCtx.theme.primary;
   // Memoize expensive normalization & signed-curve zero-crossing split independently of hovered angle
   const baseBuilt = useMemo(
     () =>
@@ -111,11 +111,11 @@ export function MechanicalPolarChart({
         symbol,
         color: curveColor,
         unit,
-        theme: viz.theme,
-        messages: viz.messages,
+        theme: plotCtx.theme,
+        messages: plotCtx.messages,
         activeAngle: null,
       }),
-    [data, symbol, curveColor, unit, viz.theme, viz.messages],
+    [data, symbol, curveColor, unit, plotCtx.theme, plotCtx.messages],
   );
 
   const cursorOverlay = useMemo(() => {
@@ -124,9 +124,9 @@ export function MechanicalPolarChart({
       baseBuilt.normalized,
       effectiveAngle,
       curveColor,
-      viz.theme,
+      plotCtx.theme,
     );
-  }, [baseBuilt.normalized, effectiveAngle, curveColor, viz.theme]);
+  }, [baseBuilt.normalized, effectiveAngle, curveColor, plotCtx.theme]);
 
   const traces = useMemo(
     () => (cursorOverlay ? [...baseBuilt.traces, cursorOverlay.trace] : baseBuilt.traces),
@@ -176,12 +176,12 @@ export function MechanicalPolarChart({
     <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', gap: 8 }}>
       <span>
         {stats.isIsotropic
-          ? `${viz.messages.mechanical.isotropic}: ${formatScalar(stats.max)}${unitSuffix}`
-          : `${viz.messages.mechanical.minValue}: ${formatScalar(stats.min)}${unitSuffix} · ${viz.messages.mechanical.maxValue}: ${formatScalar(stats.max)}${unitSuffix}`}
+          ? `${plotCtx.messages.mechanical.isotropic}: ${formatScalar(stats.max)}${unitSuffix}`
+          : `${plotCtx.messages.mechanical.minValue}: ${formatScalar(stats.min)}${unitSuffix} · ${plotCtx.messages.mechanical.maxValue}: ${formatScalar(stats.max)}${unitSuffix}`}
       </span>
       {effectiveAngle !== null && activeValue !== null ? (
-        <span style={{ fontFamily: viz.theme.monoFontFamily }}>
-          {`${viz.messages.mechanical.angleLabel} = ${Math.round(effectiveAngle)}° · ${symbol} = ${formatScalar(activeValue)}${unitSuffix}`}
+        <span style={{ fontFamily: plotCtx.theme.monoFontFamily }}>
+          {`${plotCtx.messages.mechanical.angleLabel} = ${Math.round(effectiveAngle)}° · ${symbol} = ${formatScalar(activeValue)}${unitSuffix}`}
         </span>
       ) : null}
     </div>
@@ -230,7 +230,7 @@ export function MechanicalPolarChart({
           data={traces}
           layout={baseBuilt.layout}
           modules={baseBuilt.modules}
-          plotly={viz.plotly}
+          plotly={plotCtx.plotly}
           onHover={handleHover}
           onUnhover={handleUnhover}
           onClick={handleClick}
@@ -243,45 +243,45 @@ export function MechanicalPolarChart({
 }
 
 export function YoungsModulusChart(props: MechanicalPolarChartProps) {
-  const viz = useMatsciViz({ locale: props.locale, theme: props.theme, texts: props.texts });
+  const plotCtx = useMatsciPlot({ locale: props.locale, theme: props.theme, texts: props.texts });
   return (
     <MechanicalPolarChart
       {...props}
-      title={props.title ?? (props.bare ? undefined : viz.messages.mechanical.youngsModulus)}
+      title={props.title ?? (props.bare ? undefined : plotCtx.messages.mechanical.youngsModulus)}
       symbol={props.symbol ?? 'E(θ)'}
-      color={props.color ?? viz.theme.seriesPalette[1] ?? '#dc2626'}
+      color={props.color ?? plotCtx.theme.seriesPalette[1] ?? '#dc2626'}
       unit={props.unit ?? props.data?.unit ?? 'N/m'}
     />
   );
 }
 
 export function PoissonsRatioChart(props: MechanicalPolarChartProps) {
-  const viz = useMatsciViz({ locale: props.locale, theme: props.theme, texts: props.texts });
+  const plotCtx = useMatsciPlot({ locale: props.locale, theme: props.theme, texts: props.texts });
   return (
     <MechanicalPolarChart
       {...props}
-      title={props.title ?? (props.bare ? undefined : viz.messages.mechanical.poissonsRatio)}
+      title={props.title ?? (props.bare ? undefined : plotCtx.messages.mechanical.poissonsRatio)}
       symbol={props.symbol ?? 'ν(θ)'}
-      color={props.color ?? viz.theme.seriesPalette[0] ?? '#2563eb'}
+      color={props.color ?? plotCtx.theme.seriesPalette[0] ?? '#2563eb'}
       unit={props.unit ?? props.data?.unit ?? ''}
     />
   );
 }
 
 export function ShearModulusChart(props: MechanicalPolarChartProps) {
-  const viz = useMatsciViz({ locale: props.locale, theme: props.theme, texts: props.texts });
+  const plotCtx = useMatsciPlot({ locale: props.locale, theme: props.theme, texts: props.texts });
   return (
     <MechanicalPolarChart
       {...props}
-      title={props.title ?? (props.bare ? undefined : viz.messages.mechanical.shearModulus)}
+      title={props.title ?? (props.bare ? undefined : plotCtx.messages.mechanical.shearModulus)}
       symbol={props.symbol ?? 'G(θ)'}
-      color={props.color ?? viz.theme.seriesPalette[2] ?? '#0f766e'}
+      color={props.color ?? plotCtx.theme.seriesPalette[2] ?? '#0f766e'}
       unit={props.unit ?? props.data?.unit ?? 'N/m'}
     />
   );
 }
 
-export interface MechanicalPolarGroupProps extends MatsciVizLocalOverrides {
+export interface MechanicalPolarGroupProps extends MatsciPlotLocalOverrides {
   data: MechanicalPolarData | null | undefined;
   height?: number | string;
   bare?: boolean;

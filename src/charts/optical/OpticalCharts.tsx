@@ -18,10 +18,10 @@ import {
   RangeNumberInput,
   SegmentedControl,
   ToolbarButton,
-  type MatsciVizIcons,
+  type MatsciPlotIcons,
 } from '../../primitives';
-import { useMatsciViz } from '../../provider/MatsciVizProvider';
-import type { MatsciVizLocalOverrides } from '../../provider/types';
+import { useMatsciPlot } from '../../provider/MatsciPlotProvider';
+import type { MatsciPlotLocalOverrides } from '../../provider/types';
 import { validateOpticalSpectrumData, type OpticalSpectrumData } from '../../schemas/optical';
 import { warnInvalidSchema } from '../../schemas/validation';
 import type { NumericRange } from '../../sync/EnergyRangeSyncProvider';
@@ -38,7 +38,7 @@ import {
 } from './opticalPlotBuilder';
 
 // @agent-extract-start:optical-chart-props
-export interface OpticalSingleChartProps extends MatsciVizLocalOverrides {
+export interface OpticalSingleChartProps extends MatsciPlotLocalOverrides {
   data: OpticalSpectrumData | null | undefined;
   title?: ReactNode;
   subtitle?: ReactNode;
@@ -57,7 +57,7 @@ export interface OpticalSingleChartProps extends MatsciVizLocalOverrides {
   webglThreshold?: number;
   toolbarSlot?: ReactNode;
   headerExtra?: ReactNode;
-  icons?: Partial<MatsciVizIcons>;
+  icons?: Partial<MatsciPlotIcons>;
   className?: string;
   style?: CSSProperties;
   ref?: Ref<PlotlyHostHandle>;
@@ -85,7 +85,7 @@ function useOpticalSingleChartState(
     ref,
   } = props;
 
-  const viz = useMatsciViz({ locale, theme, texts, plotly });
+  const plotCtx = useMatsciPlot({ locale, theme, texts, plotly });
   const sync = useOpticalSync();
   const hostRef = useRef<PlotlyHostHandle | null>(null);
   const [localUnit, setLocalUnit] = useState<OpticalAxisUnit>(defaultXUnit);
@@ -144,27 +144,27 @@ function useOpticalSingleChartState(
         ? buildOpticalAbsorptionPlot({
             data,
             unit: activeUnit,
-            theme: viz.theme,
-            messages: viz.messages,
+            theme: plotCtx.theme,
+            messages: plotCtx.messages,
             xRange: activeXRange,
             webglThreshold,
           })
         : buildOpticalAnisotropyPlot({
             data,
             unit: activeUnit,
-            theme: viz.theme,
-            messages: viz.messages,
+            theme: plotCtx.theme,
+            messages: plotCtx.messages,
             xRange: activeXRange,
             webglThreshold,
           }),
-    [variant, data, activeUnit, viz.theme, viz.messages, activeXRange, webglThreshold],
+    [variant, data, activeUnit, plotCtx.theme, plotCtx.messages, activeXRange, webglThreshold],
   );
 
   const hasData = Boolean(built.prepared && built.traces.length > 0);
   usePlotlyHoverShape(
     hostRef,
     built.baseShapes,
-    { axis: 'x', value: activeHoverX, color: viz.theme.accent, width: 1.25 },
+    { axis: 'x', value: activeHoverX, color: plotCtx.theme.accent, width: 1.25 },
     hasData,
   );
 
@@ -198,7 +198,7 @@ function useOpticalSingleChartState(
   );
 
   return {
-    viz,
+    plotCtx,
     sync,
     hostRef,
     built,
@@ -241,8 +241,17 @@ function OpticalSingleChartView({
   } = props;
 
   const state = useOpticalSingleChartState(props, variant);
-  const { viz, sync, hostRef, built, hasData, activeUnit, activeXRange, commitUnit, commitRange } =
-    state;
+  const {
+    plotCtx,
+    sync,
+    hostRef,
+    built,
+    hasData,
+    activeUnit,
+    activeXRange,
+    commitUnit,
+    commitRange,
+  } = state;
   const prepared = built.prepared;
   const displayedRange = activeXRange ?? prepared?.defaultXRange ?? [0, 10];
   const isFullRange = Boolean(
@@ -253,8 +262,8 @@ function OpticalSingleChartView({
 
   const defaultTitle =
     variant === 'absorption'
-      ? viz.messages.optical.absorptionTitle
-      : viz.messages.optical.anisotropyTitle;
+      ? plotCtx.messages.optical.absorptionTitle
+      : plotCtx.messages.optical.anisotropyTitle;
   const exportBase = variant === 'absorption' ? 'optical-absorption' : 'optical-anisotropy';
 
   return (
@@ -295,7 +304,7 @@ function OpticalSingleChartView({
           {hasData && showControls && showAxisControls ? (
             <>
               <SegmentedControl<OpticalAxisUnit>
-                ariaLabel={viz.messages.optical.horizontalAxis}
+                ariaLabel={plotCtx.messages.optical.horizontalAxis}
                 value={activeUnit}
                 onChange={commitUnit}
                 options={[
@@ -306,20 +315,22 @@ function OpticalSingleChartView({
               <RangeNumberInput
                 label={
                   activeUnit === 'nm'
-                    ? viz.messages.optical.wavelengthRange
-                    : viz.messages.optical.energyRange
+                    ? plotCtx.messages.optical.wavelengthRange
+                    : plotCtx.messages.optical.energyRange
                 }
                 value={displayedRange}
                 onCommit={commitRange}
                 step={activeUnit === 'nm' ? 50 : 0.5}
-                minPlaceholder={viz.messages.common.min}
-                maxPlaceholder={viz.messages.common.max}
+                minPlaceholder={plotCtx.messages.common.min}
+                maxPlaceholder={plotCtx.messages.common.max}
               />
               {prepared ? (
                 <ToolbarButton
                   onClick={() => commitRange(isFullRange ? null : prepared.fullXRange)}
                 >
-                  {isFullRange ? viz.messages.common.defaultRange : viz.messages.common.fullRange}
+                  {isFullRange
+                    ? plotCtx.messages.common.defaultRange
+                    : plotCtx.messages.common.fullRange}
                 </ToolbarButton>
               ) : null}
             </>
@@ -327,7 +338,7 @@ function OpticalSingleChartView({
           {headerExtra}
         </>
       }
-      footer={hasData && !bare ? <span>{viz.messages.common.zoomHint}</span> : undefined}
+      footer={hasData && !bare ? <span>{plotCtx.messages.common.zoomHint}</span> : undefined}
     >
       {hasData ? (
         <PlotlyHost
@@ -335,7 +346,7 @@ function OpticalSingleChartView({
           data={built.traces}
           layout={built.layout}
           modules={built.modules}
-          plotly={viz.plotly}
+          plotly={plotCtx.plotly}
           onRelayout={state.handleRelayout}
           onDoubleClick={() => commitRange(null)}
           onHover={sync || onHoverXChange ? state.handleHover : undefined}
@@ -356,7 +367,7 @@ export function OpticalAnisotropyChart(props: OpticalSingleChartProps) {
   return <OpticalSingleChartView props={props} variant="anisotropy" />;
 }
 
-export interface OpticalSpectrumGroupProps extends MatsciVizLocalOverrides {
+export interface OpticalSpectrumGroupProps extends MatsciPlotLocalOverrides {
   data: OpticalSpectrumData | null | undefined;
   height?: number | string;
   bare?: boolean;
@@ -381,7 +392,7 @@ function OpticalGroupToolbar({
   theme?: OpticalSpectrumGroupProps['theme'];
   texts?: OpticalSpectrumGroupProps['texts'];
 }) {
-  const viz = useMatsciViz({ locale, theme, texts });
+  const plotCtx = useMatsciPlot({ locale, theme, texts });
   const sync = useOpticalStableSync();
   const unit = sync?.xUnit ?? 'ev';
   const prepared = useMemo(() => prepareOpticalPoints(data, unit), [data, unit]);
@@ -394,7 +405,7 @@ function OpticalGroupToolbar({
 
   return (
     <div
-      className="mvk-root"
+      className="mpk-root"
       data-slot="optical-group-toolbar"
       style={{
         display: 'flex',
@@ -406,7 +417,7 @@ function OpticalGroupToolbar({
     >
       <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <SegmentedControl<OpticalAxisUnit>
-          ariaLabel={viz.messages.optical.horizontalAxis}
+          ariaLabel={plotCtx.messages.optical.horizontalAxis}
           value={unit}
           onChange={sync.setXUnit}
           options={[
@@ -416,16 +427,18 @@ function OpticalGroupToolbar({
         />
         <RangeNumberInput
           label={
-            unit === 'nm' ? viz.messages.optical.wavelengthRange : viz.messages.optical.energyRange
+            unit === 'nm'
+              ? plotCtx.messages.optical.wavelengthRange
+              : plotCtx.messages.optical.energyRange
           }
           value={displayedRange}
           onCommit={sync.setXRange}
           step={unit === 'nm' ? 50 : 0.5}
-          minPlaceholder={viz.messages.common.min}
-          maxPlaceholder={viz.messages.common.max}
+          minPlaceholder={plotCtx.messages.common.min}
+          maxPlaceholder={plotCtx.messages.common.max}
         />
         <ToolbarButton onClick={() => sync.setXRange(isFullRange ? null : prepared.fullXRange)}>
-          {isFullRange ? viz.messages.common.defaultRange : viz.messages.common.fullRange}
+          {isFullRange ? plotCtx.messages.common.defaultRange : plotCtx.messages.common.fullRange}
         </ToolbarButton>
       </div>
     </div>
@@ -452,7 +465,7 @@ export function OpticalSpectrumGroup({
   className,
   style,
 }: OpticalSpectrumGroupProps) {
-  const viz = useMatsciViz({ locale, theme, texts, plotly });
+  const plotCtx = useMatsciPlot({ locale, theme, texts, plotly });
   useEffect(() => {
     if (data) {
       warnInvalidSchema('OpticalSpectrumGroup', () => validateOpticalSpectrumData(data));
@@ -496,12 +509,12 @@ export function OpticalSpectrumGroup({
           <AbsorptionSpectrumChart
             {...shared}
             bare={false}
-            title={bare ? undefined : viz.messages.optical.absorptionTitle}
+            title={bare ? undefined : plotCtx.messages.optical.absorptionTitle}
           />
           <OpticalAnisotropyChart
             {...shared}
             bare={false}
-            title={bare ? undefined : viz.messages.optical.anisotropyTitle}
+            title={bare ? undefined : plotCtx.messages.optical.anisotropyTitle}
           />
         </div>
       </div>

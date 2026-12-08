@@ -1,6 +1,6 @@
-import type { MatsciVizThemeTokens } from './types';
+import type { MatsciPlotThemeTokens } from './types';
 
-export const DEFAULT_THEME: MatsciVizThemeTokens = {
+export const DEFAULT_THEME: MatsciPlotThemeTokens = {
   fontFamily:
     'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif',
   monoFontFamily:

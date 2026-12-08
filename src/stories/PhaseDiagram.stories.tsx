@@ -12,7 +12,7 @@ import {
   TernaryPhaseDiagram2D,
   TernaryPhaseDiagram3D,
 } from '../phase-diagram';
-import { useMatsciViz } from '../provider';
+import { useMatsciPlot } from '../provider';
 import type { BinaryPhaseDiagramData, BinaryPhasePoint } from '../schemas/phaseDiagram';
 import { PhaseDiagramSyncProvider, usePhaseDiagramSync } from '../sync/PhaseDiagramSyncProvider';
 
@@ -67,7 +67,7 @@ function createDenseBinaryFixture(count: number): BinaryPhaseDiagramData {
 }
 
 function SyncedTernaryDemo() {
-  const viz = useMatsciViz();
+  const plotCtx = useMatsciPlot();
   const sync = usePhaseDiagramSync();
   const thresholdEv = (sync?.metastableThresholdMev ?? 50) / 1000;
   const visibleRows = useMemo(() => {
@@ -88,7 +88,7 @@ function SyncedTernaryDemo() {
 
   return (
     <div
-      className="mvk-root"
+      className="mpk-root"
       style={{
         display: 'grid',
         gridTemplateColumns: 'minmax(0, 1.75fr) minmax(260px, 1fr)',
@@ -102,20 +102,20 @@ function SyncedTernaryDemo() {
 
       <div
         style={{
-          borderLeft: `1px solid ${viz.theme.border}`,
+          borderLeft: `1px solid ${plotCtx.theme.border}`,
           paddingLeft: 20,
           display: 'flex',
           flexDirection: 'column',
           gap: 8,
         }}
       >
-        <div style={{ fontWeight: 600, fontSize: 14, color: viz.theme.ink }}>
-          {viz.locale.startsWith('zh')
+        <div style={{ fontWeight: 600, fontSize: 14, color: plotCtx.theme.ink }}>
+          {plotCtx.locale.startsWith('zh')
             ? `联动候选结构 (${visibleRows.length})`
             : `Synced Candidates (${visibleRows.length})`}
         </div>
-        <div style={{ color: viz.theme.inkMuted, fontSize: 12 }}>
-          {viz.locale.startsWith('zh')
+        <div style={{ color: plotCtx.theme.inkMuted, fontSize: 12 }}>
+          {plotCtx.locale.startsWith('zh')
             ? '点击列表项可在 3D/2D 相图中同步高亮，或在图中点击散点反向选中。'
             : 'Click a row to highlight in the 3D/2D phase diagram, or click a point on the chart.'}
         </div>
@@ -133,10 +133,10 @@ function SyncedTernaryDemo() {
             const isSelected = sync?.selectedId === pt.id;
             const statusColor =
               pt.status === 'stable'
-                ? viz.theme.phaseStable
+                ? plotCtx.theme.phaseStable
                 : pt.status === 'metastable'
-                  ? viz.theme.phaseMetastable
-                  : viz.theme.phaseOther;
+                  ? plotCtx.theme.phaseMetastable
+                  : plotCtx.theme.phaseOther;
             return (
               <button
                 key={pt.id}
@@ -148,8 +148,10 @@ function SyncedTernaryDemo() {
                   alignItems: 'center',
                   padding: '7px 10px',
                   borderRadius: 6,
-                  border: isSelected ? `1.5px solid ${viz.theme.primary}` : '1px solid transparent',
-                  background: isSelected ? viz.theme.primarySoft : 'transparent',
+                  border: isSelected
+                    ? `1.5px solid ${plotCtx.theme.primary}`
+                    : '1px solid transparent',
+                  background: isSelected ? plotCtx.theme.primarySoft : 'transparent',
                   cursor: 'pointer',
                   textAlign: 'left',
                   fontSize: 13,
@@ -167,8 +169,8 @@ function SyncedTernaryDemo() {
                       flexShrink: 0,
                     }}
                   />
-                  <strong style={{ color: viz.theme.ink }}>{pt.formula}</strong>
-                  <span style={{ color: viz.theme.inkMuted, fontSize: 11 }}>
+                  <strong style={{ color: plotCtx.theme.ink }}>{pt.formula}</strong>
+                  <span style={{ color: plotCtx.theme.inkMuted, fontSize: 11 }}>
                     {pt.energyAboveHull > 0
                       ? `+${Math.round(pt.energyAboveHull * 1000)} meV`
                       : 'hull'}
@@ -177,7 +179,7 @@ function SyncedTernaryDemo() {
                 <span
                   style={{
                     fontVariantNumeric: 'tabular-nums',
-                    color: viz.theme.inkMuted,
+                    color: plotCtx.theme.inkMuted,
                     fontSize: 12,
                   }}
                 >

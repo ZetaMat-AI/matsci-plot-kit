@@ -7,7 +7,7 @@ import {
 } from '../charts/optical';
 import { SAMPLE_OPTICAL_DATA } from '../demo/fixtures';
 import { EN_MESSAGES } from '../i18n';
-import { MatsciVizProvider } from '../provider';
+import { MatsciPlotProvider } from '../provider';
 import type { PlotlyRuntimeLike } from '../provider/types';
 import { DEFAULT_THEME } from '../theme';
 
@@ -49,9 +49,9 @@ describe('Linear Optical Spectra Charts (Absorption & Anisotropy)', () => {
   it('syncs eV <-> nm toggle across both Absorption and Anisotropy charts in-place without purging Plotly', async () => {
     const mock = createMockPlotly();
     render(
-      <MatsciVizProvider plotly={mock.runtime}>
+      <MatsciPlotProvider plotly={mock.runtime}>
         <OpticalSpectrumGroup data={SAMPLE_OPTICAL_DATA} />
-      </MatsciVizProvider>,
+      </MatsciPlotProvider>,
     );
 
     await waitFor(() => expect(mock.react).toHaveBeenCalledTimes(2));

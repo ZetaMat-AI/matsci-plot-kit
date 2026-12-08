@@ -404,7 +404,7 @@ async function run() {
     },
   };
 
-  console.log('\n=== @zetamat-ai/matsci-viz-kit Performance & Lifecycle Benchmark ===');
+  console.log('\n=== @zetamat-ai/matsci-plot-kit Performance & Lifecycle Benchmark ===');
   console.log(
     `1. Electronic Band+DOS (100x200 + 1k DOS): median ${report.benchmarks.electronicBandDos100x200.medianMs} ms (p95 ${report.benchmarks.electronicBandDos100x200.p95Ms} ms) | traces=${bandTraces.length} | scattergl=true`,
   );

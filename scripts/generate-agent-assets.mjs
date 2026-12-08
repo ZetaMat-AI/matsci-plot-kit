@@ -11,8 +11,8 @@ const changelog = fs.existsSync(path.join(cwd, 'CHANGELOG.md'))
   ? fs.readFileSync(path.join(cwd, 'CHANGELOG.md'), 'utf8')
   : '';
 
-const SITE_BASE = 'https://zetamat-ai.github.io/matsci-viz-kit';
-const REPO_URL = 'https://github.com/ZetaMat-AI/matsci-viz-kit';
+const SITE_BASE = 'https://zetamat-ai.github.io/matsci-plot-kit';
+const REPO_URL = 'https://github.com/ZetaMat-AI/matsci-plot-kit';
 const NPM_URL = `https://www.npmjs.com/package/${pkg.name}`;
 
 const args = process.argv.slice(2);
@@ -60,7 +60,7 @@ if (outDir) {
   fs.writeFileSync(path.join(outDir, 'llms-full.txt'), llmsFullTxt, 'utf8');
   fs.writeFileSync(path.join(outDir, 'rss.xml'), rssXml, 'utf8');
   fs.writeFileSync(path.join(outDir, 'robots.txt'), 'User-agent: *\nAllow: /\n', 'utf8');
-  const skillSrc = path.join(cwd, 'skills', 'matsci-viz-kit', 'SKILL.md');
+  const skillSrc = path.join(cwd, 'skills', 'matsci-plot-kit', 'SKILL.md');
   if (fs.existsSync(skillSrc)) {
     fs.copyFileSync(skillSrc, path.join(outDir, 'SKILL.md'));
   }
@@ -128,7 +128,7 @@ Peer dependencies: \`react >=19 <20\`, \`react-dom >=19 <20\`, optional \`plotly
 - \`${pkg.name}/phase-diagram/2d\`: \`BinaryPhaseDiagram\`, \`TernaryPhaseDiagram2D\`, \`PhaseDiagramSyncProvider\` (Plotly only, zero Three.js)
 - \`${pkg.name}/phase-diagram/3d\`: \`TernaryPhaseDiagram3D\`, \`QuaternaryPhaseDiagram3D\`, \`PhaseDiagram3DScene\`, \`PhaseDiagramSyncProvider\` (Three.js only, zero Plotly)
 - \`${pkg.name}/adapters\`: Pure conversion utilities (\`adaptBandStructure\`, \`adaptDensityOfStates\`, \`adaptPhononDispersion\`, \`adaptPhononDos\`, \`adaptMechanicalPolar\`, \`adaptOpticalSpectrum\`, \`adaptPhaseDiagramPlot\`, \`deriveMechanicalPolarFromStiffness2D\`, \`computeBinaryLowerConvexHull\`, \`energyEvToWavelengthNm\`)
-- \`${pkg.name}/style.css\`: Scoped zero-specificity stylesheet (\`:where(.mvk-theme, .mvk-root)\`)
+- \`${pkg.name}/style.css\`: Scoped zero-specificity stylesheet (\`:where(.mpk-theme, .mpk-root)\`)
 - \`${pkg.name}/llms.txt\`: This concise LLM guide
 - \`${pkg.name}/SKILL.md\`: Consumer AI-agent integration skill
 - \`${pkg.name}/schemas/all.schema.json\`: Combined JSON Schema Draft 2020-12 catalog
@@ -136,17 +136,17 @@ Peer dependencies: \`react >=19 <20\`, \`react-dom >=19 <20\`, optional \`plotly
 ## Minimal Provider Example
 
 \`\`\`tsx
-import { MatsciVizProvider } from '${pkg.name}';
+import { MatsciPlotProvider } from '${pkg.name}';
 import '${pkg.name}/style.css';
 
 export function App({ children }: { children: React.ReactNode }) {
   return (
-    <MatsciVizProvider
+    <MatsciPlotProvider
       locale="zh-CN"
       theme={{ primary: '#0f766e', bandPrimary: '#0f766e', plotBackground: '#f4f7f9' }}
     >
       {children}
-    </MatsciVizProvider>
+    </MatsciPlotProvider>
   );
 }
 \`\`\`

@@ -8,7 +8,7 @@ import {
 } from '../charts/phonon';
 import { SAMPLE_PHONON_DATA } from '../demo/fixtures';
 import { SegmentedControl, ToolbarButton } from '../primitives';
-import { useMatsciViz } from '../provider';
+import { useMatsciPlot } from '../provider';
 import type { PhononFrequencyUnit } from '../schemas/phonon';
 import { EnergyRangeSyncProvider, useEnergyRangeSync } from '../sync';
 
@@ -31,7 +31,7 @@ export const CoupledPhononBandAndDos: StoryObj = {
 };
 
 function LinkedIndependentPhononDemo() {
-  const viz = useMatsciViz();
+  const plotCtx = useMatsciPlot();
   const sync = useEnergyRangeSync();
   const activeUnit: PhononFrequencyUnit = sync?.frequencyUnit ?? 'THz';
   const sharedDefaultRange = useMemo(
@@ -46,7 +46,7 @@ function LinkedIndependentPhononDemo() {
   const sharedYRange = sync?.yRange ?? sharedDefaultRange;
 
   return (
-    <div className="mvk-root" style={{ maxWidth: 1120, margin: '0 auto' }}>
+    <div className="mpk-root" style={{ maxWidth: 1120, margin: '0 auto' }}>
       <div
         style={{
           display: 'flex',
@@ -58,20 +58,20 @@ function LinkedIndependentPhononDemo() {
         }}
       >
         <h3 data-slot="chart-title">
-          {viz.messages.phonon.dispersionTitle} + {viz.messages.phonon.dosTitle}
+          {plotCtx.messages.phonon.dispersionTitle} + {plotCtx.messages.phonon.dosTitle}
         </h3>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           <SegmentedControl<PhononFrequencyUnit>
-            ariaLabel={viz.messages.phonon.unitLabel}
+            ariaLabel={plotCtx.messages.phonon.unitLabel}
             value={activeUnit}
             onChange={(next) => sync?.setFrequencyUnit(next)}
             options={[
-              { value: 'THz', label: viz.messages.phonon.unitThz },
-              { value: 'cm-1', label: viz.messages.phonon.unitCm1 },
+              { value: 'THz', label: plotCtx.messages.phonon.unitThz },
+              { value: 'cm-1', label: plotCtx.messages.phonon.unitCm1 },
             ]}
           />
           <ToolbarButton onClick={() => sync?.setYRange(null)}>
-            {viz.messages.common.resetView}
+            {plotCtx.messages.common.resetView}
           </ToolbarButton>
         </div>
       </div>
@@ -106,7 +106,7 @@ function LinkedIndependentPhononDemo() {
       </div>
 
       <div data-slot="chart-footer">
-        <span>{viz.messages.common.zoomHint}</span>
+        <span>{plotCtx.messages.common.zoomHint}</span>
       </div>
     </div>
   );

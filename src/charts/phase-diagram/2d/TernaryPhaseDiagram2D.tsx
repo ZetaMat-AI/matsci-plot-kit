@@ -10,9 +10,9 @@ import {
 import { assignRef } from '../../../core/domUtils';
 import { PlotlyHost, type PlotlyHostHandle } from '../../../core/plotly';
 import { extractClickedPhaseId } from '../../../core/plotly/plotlyEvents';
-import { ChartEmptyState, ChartShell, type MatsciVizIcons } from '../../../primitives';
-import { useMatsciViz } from '../../../provider/MatsciVizProvider';
-import type { MatsciVizLocalOverrides } from '../../../provider/types';
+import { ChartEmptyState, ChartShell, type MatsciPlotIcons } from '../../../primitives';
+import { useMatsciPlot } from '../../../provider/MatsciPlotProvider';
+import type { MatsciPlotLocalOverrides } from '../../../provider/types';
 import {
   validateMulticomponentPhaseDiagramData,
   type TernaryPhaseDiagramData,
@@ -27,7 +27,7 @@ import {
 import { buildTernary2DPlot } from './ternary2dPlotBuilder';
 
 // @agent-extract-start:ternary-2d-phase-props
-export interface TernaryPhaseDiagram2DProps extends MatsciVizLocalOverrides {
+export interface TernaryPhaseDiagram2DProps extends MatsciPlotLocalOverrides {
   data: TernaryPhaseDiagramData | null | undefined;
   title?: ReactNode;
   subtitle?: ReactNode;
@@ -46,7 +46,7 @@ export interface TernaryPhaseDiagram2DProps extends MatsciVizLocalOverrides {
   onMetastableThresholdMevChange?: (mev: number) => void;
   toolbarSlot?: ReactNode;
   headerExtra?: ReactNode;
-  icons?: Partial<MatsciVizIcons>;
+  icons?: Partial<MatsciPlotIcons>;
   className?: string;
   style?: CSSProperties;
   ref?: Ref<PlotlyHostHandle>;
@@ -81,7 +81,7 @@ export function TernaryPhaseDiagram2D({
   style,
   ref,
 }: TernaryPhaseDiagram2DProps) {
-  const viz = useMatsciViz({ locale, theme, texts, plotly });
+  const plotCtx = useMatsciPlot({ locale, theme, texts, plotly });
   const {
     sync,
     selectedId,
@@ -113,14 +113,22 @@ export function TernaryPhaseDiagram2D({
     () =>
       buildTernary2DPlot({
         data,
-        theme: viz.theme,
-        messages: viz.messages,
+        theme: plotCtx.theme,
+        messages: plotCtx.messages,
         visibleStatuses,
         selectedId,
         metastableThresholdMev: thresholdMev,
         showFacetFill,
       }),
-    [data, viz.theme, viz.messages, visibleStatuses, selectedId, thresholdMev, showFacetFill],
+    [
+      data,
+      plotCtx.theme,
+      plotCtx.messages,
+      visibleStatuses,
+      selectedId,
+      thresholdMev,
+      showFacetFill,
+    ],
   );
 
   const handleClick = useCallback(
@@ -157,8 +165,8 @@ export function TernaryPhaseDiagram2D({
 
   const hasData = Boolean(data && data.points.length > 0);
   const systemTitle = data
-    ? `${data.elements.join('–')} ${viz.messages.phaseDiagram.ternary2dTitle}`
-    : viz.messages.phaseDiagram.ternary2dTitle;
+    ? `${data.elements.join('–')} ${plotCtx.messages.phaseDiagram.ternary2dTitle}`
+    : plotCtx.messages.phaseDiagram.ternary2dTitle;
 
   return (
     <ChartShell
@@ -193,21 +201,21 @@ export function TernaryPhaseDiagram2D({
               visibleStatuses={visibleStatuses}
               thresholdMev={thresholdMev}
               onToggleStatus={toggleStatus}
-              theme={viz.theme}
-              messages={viz.messages}
+              theme={plotCtx.theme}
+              messages={plotCtx.messages}
             />
           ) : null}
           {hasData && showControls && showThresholdControl ? (
             <MetastableThresholdEditor
               valueMev={thresholdMev}
               onChangeMev={commitThreshold}
-              messages={viz.messages}
+              messages={plotCtx.messages}
             />
           ) : null}
           {headerExtra}
         </>
       }
-      footer={hasData && !bare ? <span>{viz.messages.common.zoomHint}</span> : undefined}
+      footer={hasData && !bare ? <span>{plotCtx.messages.common.zoomHint}</span> : undefined}
     >
       {hasData ? (
         <PlotlyHost
@@ -215,7 +223,7 @@ export function TernaryPhaseDiagram2D({
           data={built.traces}
           layout={built.layout}
           modules={built.modules}
-          plotly={viz.plotly}
+          plotly={plotCtx.plotly}
           onClick={handleClick}
           onHover={sync || onHoverChange ? handleHover : undefined}
           onUnhover={sync || onHoverChange ? handleUnhover : undefined}

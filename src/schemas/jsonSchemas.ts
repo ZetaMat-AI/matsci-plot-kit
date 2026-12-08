@@ -1,5 +1,5 @@
 const SCHEMA_DRAFT = 'https://json-schema.org/draft/2020-12/schema';
-const DEFAULT_BASE_URL = 'https://zetamat-ai.github.io/matsci-viz-kit/schemas';
+const DEFAULT_BASE_URL = 'https://zetamat-ai.github.io/matsci-plot-kit/schemas';
 
 export type SchemaDomainKey = 'electronic' | 'phonon' | 'mechanical' | 'optical' | 'phase-diagram';
 
@@ -7,7 +7,7 @@ export function buildElectronicJsonSchema(baseUrl = DEFAULT_BASE_URL): Record<st
   return {
     $schema: SCHEMA_DRAFT,
     $id: `${baseUrl}/electronic.schema.json`,
-    title: 'MatSci Viz Kit — Electronic Band Structure & DOS Schema',
+    title: 'MatSci Plot Kit — Electronic Band Structure & DOS Schema',
     type: 'object',
     properties: {
       band: { $ref: '#/$defs/BandStructureData' },
@@ -93,7 +93,7 @@ export function buildPhononJsonSchema(baseUrl = DEFAULT_BASE_URL): Record<string
   return {
     $schema: SCHEMA_DRAFT,
     $id: `${baseUrl}/phonon.schema.json`,
-    title: 'MatSci Viz Kit — Phonon Dispersion & DOS Schema',
+    title: 'MatSci Plot Kit — Phonon Dispersion & DOS Schema',
     type: 'object',
     properties: {
       dispersion: { $ref: '#/$defs/PhononDispersionData' },
@@ -163,7 +163,7 @@ export function buildMechanicalJsonSchema(baseUrl = DEFAULT_BASE_URL): Record<st
   return {
     $schema: SCHEMA_DRAFT,
     $id: `${baseUrl}/mechanical.schema.json`,
-    title: 'MatSci Viz Kit — Mechanical 2D Polar Anisotropy Schema',
+    title: 'MatSci Plot Kit — Mechanical 2D Polar Anisotropy Schema',
     type: 'object',
     properties: {
       youngsModulus: { $ref: '#/$defs/MechanicalPolarSeries' },
@@ -214,7 +214,7 @@ export function buildOpticalJsonSchema(baseUrl = DEFAULT_BASE_URL): Record<strin
   return {
     $schema: SCHEMA_DRAFT,
     $id: `${baseUrl}/optical.schema.json`,
-    title: 'MatSci Viz Kit — Linear Optical Absorption & Anisotropy Schema',
+    title: 'MatSci Plot Kit — Linear Optical Absorption & Anisotropy Schema',
     type: 'object',
     required: ['points'],
     properties: {
@@ -247,7 +247,7 @@ export function buildPhaseDiagramJsonSchema(baseUrl = DEFAULT_BASE_URL): Record<
   return {
     $schema: SCHEMA_DRAFT,
     $id: `${baseUrl}/phase-diagram.schema.json`,
-    title: 'MatSci Viz Kit — Binary, Ternary & Quaternary Phase Diagram Schema',
+    title: 'MatSci Plot Kit — Binary, Ternary & Quaternary Phase Diagram Schema',
     oneOf: [
       { $ref: '#/$defs/BinaryPhaseDiagramData' },
       { $ref: '#/$defs/TernaryPhaseDiagramData' },
@@ -366,9 +366,9 @@ export function buildAllJsonSchemas(baseUrl = DEFAULT_BASE_URL): {
   const bundle = {
     $schema: SCHEMA_DRAFT,
     $id: `${baseUrl}/all.schema.json`,
-    title: 'MatSci Viz Kit — Complete Canonical Data Schemas',
+    title: 'MatSci Plot Kit — Complete Canonical Data Schemas',
     description:
-      'Combined JSON Schema catalog for all @zetamat-ai/matsci-viz-kit canonical chart payloads.',
+      'Combined JSON Schema catalog for all @zetamat-ai/matsci-plot-kit canonical chart payloads.',
     properties: {
       electronic: { $ref: `${baseUrl}/electronic.schema.json` },
       phonon: { $ref: `${baseUrl}/phonon.schema.json` },

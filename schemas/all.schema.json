@@ -1,30 +1,30 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://zetamat-ai.github.io/matsci-viz-kit/schemas/all.schema.json",
-  "title": "MatSci Viz Kit — Complete Canonical Data Schemas",
-  "description": "Combined JSON Schema catalog for all @zetamat-ai/matsci-viz-kit canonical chart payloads.",
+  "$id": "https://zetamat-ai.github.io/matsci-plot-kit/schemas/all.schema.json",
+  "title": "MatSci Plot Kit — Complete Canonical Data Schemas",
+  "description": "Combined JSON Schema catalog for all @zetamat-ai/matsci-plot-kit canonical chart payloads.",
   "properties": {
     "electronic": {
-      "$ref": "https://zetamat-ai.github.io/matsci-viz-kit/schemas/electronic.schema.json"
+      "$ref": "https://zetamat-ai.github.io/matsci-plot-kit/schemas/electronic.schema.json"
     },
     "phonon": {
-      "$ref": "https://zetamat-ai.github.io/matsci-viz-kit/schemas/phonon.schema.json"
+      "$ref": "https://zetamat-ai.github.io/matsci-plot-kit/schemas/phonon.schema.json"
     },
     "mechanical": {
-      "$ref": "https://zetamat-ai.github.io/matsci-viz-kit/schemas/mechanical.schema.json"
+      "$ref": "https://zetamat-ai.github.io/matsci-plot-kit/schemas/mechanical.schema.json"
     },
     "optical": {
-      "$ref": "https://zetamat-ai.github.io/matsci-viz-kit/schemas/optical.schema.json"
+      "$ref": "https://zetamat-ai.github.io/matsci-plot-kit/schemas/optical.schema.json"
     },
     "phaseDiagram": {
-      "$ref": "https://zetamat-ai.github.io/matsci-viz-kit/schemas/phase-diagram.schema.json"
+      "$ref": "https://zetamat-ai.github.io/matsci-plot-kit/schemas/phase-diagram.schema.json"
     }
   },
   "$defs": {
     "electronic": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "$id": "https://zetamat-ai.github.io/matsci-viz-kit/schemas/electronic.schema.json",
-      "title": "MatSci Viz Kit — Electronic Band Structure & DOS Schema",
+      "$id": "https://zetamat-ai.github.io/matsci-plot-kit/schemas/electronic.schema.json",
+      "title": "MatSci Plot Kit — Electronic Band Structure & DOS Schema",
       "type": "object",
       "properties": {
         "band": {
@@ -258,8 +258,8 @@
     },
     "phonon": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "$id": "https://zetamat-ai.github.io/matsci-viz-kit/schemas/phonon.schema.json",
-      "title": "MatSci Viz Kit — Phonon Dispersion & DOS Schema",
+      "$id": "https://zetamat-ai.github.io/matsci-plot-kit/schemas/phonon.schema.json",
+      "title": "MatSci Plot Kit — Phonon Dispersion & DOS Schema",
       "type": "object",
       "properties": {
         "dispersion": {
@@ -428,8 +428,8 @@
     },
     "mechanical": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "$id": "https://zetamat-ai.github.io/matsci-viz-kit/schemas/mechanical.schema.json",
-      "title": "MatSci Viz Kit — Mechanical 2D Polar Anisotropy Schema",
+      "$id": "https://zetamat-ai.github.io/matsci-plot-kit/schemas/mechanical.schema.json",
+      "title": "MatSci Plot Kit — Mechanical 2D Polar Anisotropy Schema",
       "type": "object",
       "properties": {
         "youngsModulus": {
@@ -518,8 +518,8 @@
     },
     "optical": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "$id": "https://zetamat-ai.github.io/matsci-viz-kit/schemas/optical.schema.json",
-      "title": "MatSci Viz Kit — Linear Optical Absorption & Anisotropy Schema",
+      "$id": "https://zetamat-ai.github.io/matsci-plot-kit/schemas/optical.schema.json",
+      "title": "MatSci Plot Kit — Linear Optical Absorption & Anisotropy Schema",
       "type": "object",
       "required": [
         "points"
@@ -581,8 +581,8 @@
     },
     "phase-diagram": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "$id": "https://zetamat-ai.github.io/matsci-viz-kit/schemas/phase-diagram.schema.json",
-      "title": "MatSci Viz Kit — Binary, Ternary & Quaternary Phase Diagram Schema",
+      "$id": "https://zetamat-ai.github.io/matsci-plot-kit/schemas/phase-diagram.schema.json",
+      "title": "MatSci Plot Kit — Binary, Ternary & Quaternary Phase Diagram Schema",
       "oneOf": [
         {
           "$ref": "#/$defs/BinaryPhaseDiagramData"

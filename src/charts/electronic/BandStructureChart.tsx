@@ -16,10 +16,10 @@ import {
   ChartEmptyState,
   ChartShell,
   RangeNumberInput,
-  type MatsciVizIcons,
+  type MatsciPlotIcons,
 } from '../../primitives';
-import { useMatsciViz } from '../../provider/MatsciVizProvider';
-import type { MatsciVizLocalOverrides } from '../../provider/types';
+import { useMatsciPlot } from '../../provider/MatsciPlotProvider';
+import type { MatsciPlotLocalOverrides } from '../../provider/types';
 import { validateBandStructureData, type BandStructureData } from '../../schemas/electronic';
 import { warnInvalidSchema } from '../../schemas/validation';
 import { useEnergyRangeSync, type NumericRange } from '../../sync/EnergyRangeSyncProvider';
@@ -31,7 +31,7 @@ import {
 } from './electronicPlotBuilder';
 
 // @agent-extract-start:band-chart-props
-export interface BandStructureChartProps extends MatsciVizLocalOverrides {
+export interface BandStructureChartProps extends MatsciPlotLocalOverrides {
   data: BandStructureData | null | undefined;
   title?: ReactNode;
   subtitle?: ReactNode;
@@ -50,7 +50,7 @@ export interface BandStructureChartProps extends MatsciVizLocalOverrides {
   webglThreshold?: number;
   toolbarSlot?: ReactNode;
   headerExtra?: ReactNode;
-  icons?: Partial<MatsciVizIcons>;
+  icons?: Partial<MatsciPlotIcons>;
   className?: string;
   style?: CSSProperties;
   ref?: Ref<PlotlyHostHandle>;
@@ -83,7 +83,7 @@ export function BandStructureChart({
   style,
   ref,
 }: BandStructureChartProps) {
-  const viz = useMatsciViz({ locale, theme, texts, plotly });
+  const plotCtx = useMatsciPlot({ locale, theme, texts, plotly });
   const sync = useEnergyRangeSync();
   const hostRef = useRef<PlotlyHostHandle | null>(null);
   const [localYRange, setLocalYRange] = useState<NumericRange | null>(null);
@@ -127,8 +127,8 @@ export function BandStructureChart({
     () =>
       buildElectronicPlot({
         band: data,
-        theme: viz.theme,
-        messages: viz.messages,
+        theme: plotCtx.theme,
+        messages: plotCtx.messages,
         yRange: activeYRange,
         hiddenChannels,
         showBandEdgeMarkers,
@@ -137,8 +137,8 @@ export function BandStructureChart({
       }),
     [
       data,
-      viz.theme,
-      viz.messages,
+      plotCtx.theme,
+      plotCtx.messages,
       activeYRange,
       hiddenChannels,
       showBandEdgeMarkers,
@@ -151,13 +151,13 @@ export function BandStructureChart({
   usePlotlyHoverShape(
     hostRef,
     built.baseShapes,
-    { axis: 'y', value: activeHoverEnergy, color: viz.theme.accent },
+    { axis: 'y', value: activeHoverEnergy, color: plotCtx.theme.accent },
     hasData,
   );
 
   const legendItems = useMemo(
-    () => getElectronicBandLegendItems(data, viz.theme, viz.messages),
-    [data, viz.theme, viz.messages],
+    () => getElectronicBandLegendItems(data, plotCtx.theme, plotCtx.messages),
+    [data, plotCtx.theme, plotCtx.messages],
   );
 
   const toggleChannel = useCallback((key: ElectronicBandChannelKey) => {
@@ -202,7 +202,7 @@ export function BandStructureChart({
 
   return (
     <ChartShell
-      title={title ?? (bare ? undefined : viz.messages.electronic.bandTitle)}
+      title={title ?? (bare ? undefined : plotCtx.messages.electronic.bandTitle)}
       subtitle={subtitle}
       bare={bare}
       height={height}
@@ -244,17 +244,17 @@ export function BandStructureChart({
           ) : null}
           {hasData && showControls && showEnergyRangeInput ? (
             <RangeNumberInput
-              label={viz.messages.electronic.energyRange}
+              label={plotCtx.messages.electronic.energyRange}
               value={displayedRange}
               onCommit={commitYRange}
-              minPlaceholder={viz.messages.common.min}
-              maxPlaceholder={viz.messages.common.max}
+              minPlaceholder={plotCtx.messages.common.min}
+              maxPlaceholder={plotCtx.messages.common.max}
             />
           ) : null}
           {headerExtra}
         </>
       }
-      footer={hasData && !bare ? <span>{viz.messages.common.zoomHint}</span> : undefined}
+      footer={hasData && !bare ? <span>{plotCtx.messages.common.zoomHint}</span> : undefined}
     >
       {hasData ? (
         <PlotlyHost
@@ -262,7 +262,7 @@ export function BandStructureChart({
           data={built.traces}
           layout={built.layout}
           modules={built.modules}
-          plotly={viz.plotly}
+          plotly={plotCtx.plotly}
           onRelayout={handleRelayout}
           onDoubleClick={() => commitYRange(null)}
           onHover={sync || onHoverEnergyChange ? handleHover : undefined}

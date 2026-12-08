@@ -1,6 +1,6 @@
 {
-  "name": "@zetamat-ai/matsci-viz-kit",
-  "version": "0.1.1",
+  "name": "@zetamat-ai/matsci-plot-kit",
+  "version": "0.1.0",
   "description": "High-performance React 19 scientific visualization toolkit for materials science built on Plotly.js and Three.js.",
   "keywords": [
     "band-structure",
@@ -15,22 +15,22 @@
     "three.js",
     "visualization"
   ],
-  "homepage": "https://zetamat-ai.github.io/matsci-viz-kit/",
+  "homepage": "https://zetamat-ai.github.io/matsci-plot-kit/",
   "bugs": {
-    "url": "https://github.com/ZetaMat-AI/matsci-viz-kit/issues"
+    "url": "https://github.com/ZetaMat-AI/matsci-plot-kit/issues"
   },
   "license": "MIT",
   "author": "ZetaMat-AI",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ZetaMat-AI/matsci-viz-kit.git"
+    "url": "git+https://github.com/ZetaMat-AI/matsci-plot-kit.git"
   },
   "files": [
     "dist",
     "!dist/**/*.map",
     "llms.txt",
     "schemas",
-    "skills/matsci-viz-kit/SKILL.md",
+    "skills/matsci-plot-kit/SKILL.md",
     "README.md",
     "README.zh-CN.md",
     "CHANGELOG.md",
@@ -97,7 +97,7 @@
     },
     "./style.css": "./dist/style.css",
     "./llms.txt": "./llms.txt",
-    "./SKILL.md": "./skills/matsci-viz-kit/SKILL.md",
+    "./SKILL.md": "./skills/matsci-plot-kit/SKILL.md",
     "./schemas/all.schema.json": "./schemas/all.schema.json",
     "./schemas/electronic.schema.json": "./schemas/electronic.schema.json",
     "./schemas/phonon.schema.json": "./schemas/phonon.schema.json",

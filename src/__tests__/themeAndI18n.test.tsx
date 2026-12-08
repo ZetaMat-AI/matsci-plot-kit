@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vite-plus/test';
 import { formatMessage, registerLocale } from '../i18n';
-import { MatsciVizProvider, useMatsciViz } from '../provider';
-import { createMatsciVizTheme, DEFAULT_THEME, themeToThreePalette } from '../theme';
+import { MatsciPlotProvider, useMatsciPlot } from '../provider';
+import { createMatsciPlotTheme, DEFAULT_THEME, themeToThreePalette } from '../theme';
 
 function ContextProbe() {
-  const { locale, theme, messages } = useMatsciViz();
+  const { locale, theme, messages } = useMatsciPlot();
   return (
     <div>
       <span data-testid="locale">{locale}</span>
@@ -16,12 +16,12 @@ function ContextProbe() {
   );
 }
 
-describe('MatsciVizProvider, Customizable Theme & i18n', () => {
+describe('MatsciPlotProvider, Customizable Theme & i18n', () => {
   it('provides English and DEFAULT_THEME when unconfigured', () => {
     render(
-      <MatsciVizProvider>
+      <MatsciPlotProvider>
         <ContextProbe />
-      </MatsciVizProvider>,
+      </MatsciPlotProvider>,
     );
     expect(screen.getByTestId('locale')).toHaveTextContent('en');
     expect(screen.getByTestId('surface')).toHaveTextContent(DEFAULT_THEME.surface);
@@ -31,11 +31,11 @@ describe('MatsciVizProvider, Customizable Theme & i18n', () => {
 
   it('merges partial host theme overrides cleanly across nested providers', () => {
     render(
-      <MatsciVizProvider locale="zh-CN" theme={{ surface: '#111827', primary: '#0f766e' }}>
-        <MatsciVizProvider theme={{ primary: '#2563eb' }}>
+      <MatsciPlotProvider locale="zh-CN" theme={{ surface: '#111827', primary: '#0f766e' }}>
+        <MatsciPlotProvider theme={{ primary: '#2563eb' }}>
           <ContextProbe />
-        </MatsciVizProvider>
-      </MatsciVizProvider>,
+        </MatsciPlotProvider>
+      </MatsciPlotProvider>,
     );
     expect(screen.getByTestId('locale')).toHaveTextContent('zh-CN');
     expect(screen.getByTestId('surface')).toHaveTextContent('#111827');
@@ -48,9 +48,9 @@ describe('MatsciVizProvider, Customizable Theme & i18n', () => {
       electronic: { bandTitle: '電子バンド構造' },
     });
     render(
-      <MatsciVizProvider locale="ja-JP">
+      <MatsciPlotProvider locale="ja-JP">
         <ContextProbe />
-      </MatsciVizProvider>,
+      </MatsciPlotProvider>,
     );
     expect(screen.getByTestId('band-title')).toHaveTextContent('電子バンド構造');
     expect(formatMessage('Metastable (≤ {threshold} meV/atom)', { threshold: 50 })).toBe(
@@ -59,7 +59,7 @@ describe('MatsciVizProvider, Customizable Theme & i18n', () => {
   });
 
   it('converts customized semantic theme tokens into numeric Three.js palette colors', () => {
-    const customTheme = createMatsciVizTheme({
+    const customTheme = createMatsciPlotTheme({
       surface: '#0f1722',
       phaseStable: '#60a5fa',
     });

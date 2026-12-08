@@ -8,7 +8,7 @@ import {
   shouldUseScatterGl,
   type PlotlyHostHandle,
 } from '../core/plotly';
-import { MatsciVizProvider } from '../provider';
+import { MatsciPlotProvider } from '../provider';
 import type { PlotlyRuntimeLike } from '../provider/types';
 
 function createMockPlotly() {
@@ -35,18 +35,18 @@ describe('PlotlyHost & Plotly performance utilities', () => {
     const handleRef = createRef<PlotlyHostHandle>();
 
     const { rerender, unmount } = render(
-      <MatsciVizProvider plotly={mock.runtime}>
+      <MatsciPlotProvider plotly={mock.runtime}>
         <PlotlyHost ref={handleRef} data={data} layout={layout} config={{ scrollZoom: false }} />
-      </MatsciVizProvider>,
+      </MatsciPlotProvider>,
     );
 
     await waitFor(() => expect(mock.react).toHaveBeenCalledTimes(1));
 
     // Re-render with a fresh inline config object containing identical keys/values
     rerender(
-      <MatsciVizProvider plotly={mock.runtime}>
+      <MatsciPlotProvider plotly={mock.runtime}>
         <PlotlyHost ref={handleRef} data={data} layout={layout} config={{ scrollZoom: false }} />
-      </MatsciVizProvider>,
+      </MatsciPlotProvider>,
     );
 
     await waitFor(() => expect(mock.react).toHaveBeenCalledTimes(1));

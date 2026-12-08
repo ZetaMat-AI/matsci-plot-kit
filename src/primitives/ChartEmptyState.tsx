@@ -1,6 +1,6 @@
 import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
-import { useMatsciViz } from '../provider/MatsciVizProvider';
+import { useMatsciPlot } from '../provider/MatsciPlotProvider';
 
 export interface ChartEmptyStateProps {
   title?: string;
@@ -10,7 +10,7 @@ export interface ChartEmptyStateProps {
 }
 
 export function ChartEmptyState({ title, description, action, className }: ChartEmptyStateProps) {
-  const { messages } = useMatsciViz();
+  const { messages } = useMatsciPlot();
 
   return (
     <output data-slot="empty-state" className={clsx(className)}>

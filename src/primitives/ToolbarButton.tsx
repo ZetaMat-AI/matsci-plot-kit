@@ -40,7 +40,7 @@ export function ToolbarButton({
       <BaseTooltip.Trigger render={button} />
       <BaseTooltip.Portal>
         <BaseTooltip.Positioner side="top" sideOffset={6} collisionPadding={8}>
-          <BaseTooltip.Popup className="mvk-tooltip-popup" data-slot="tooltip">
+          <BaseTooltip.Popup className="mpk-tooltip-popup" data-slot="tooltip">
             {tooltip}
           </BaseTooltip.Popup>
         </BaseTooltip.Positioner>

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export interface MatsciVizIcons {
+export interface MatsciPlotIcons {
   download: ReactNode;
   fullscreen: ReactNode;
   exitFullscreen: ReactNode;
@@ -75,7 +75,7 @@ export const CloseIcon = () => (
   </svg>
 );
 
-export const DEFAULT_CHART_ICONS: MatsciVizIcons = {
+export const DEFAULT_CHART_ICONS: MatsciPlotIcons = {
   download: <DownloadIcon />,
   fullscreen: <FullscreenIcon />,
   exitFullscreen: <ExitFullscreenIcon />,
@@ -85,7 +85,7 @@ export const DEFAULT_CHART_ICONS: MatsciVizIcons = {
   close: <CloseIcon />,
 };
 
-export function mergeChartIcons(overrides?: Partial<MatsciVizIcons>): MatsciVizIcons {
+export function mergeChartIcons(overrides?: Partial<MatsciPlotIcons>): MatsciPlotIcons {
   if (!overrides) return DEFAULT_CHART_ICONS;
   return { ...DEFAULT_CHART_ICONS, ...overrides };
 }

@@ -1,6 +1,6 @@
-import type { MatsciVizMessages } from '../types';
+import type { MatsciPlotMessages } from '../types';
 
-export const ZH_CN_MESSAGES: MatsciVizMessages = {
+export const ZH_CN_MESSAGES: MatsciPlotMessages = {
   common: {
     loading: '正在加载可视化图表…',
     noData: '暂无可展示的图表数据',

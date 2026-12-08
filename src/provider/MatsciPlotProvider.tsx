@@ -5,29 +5,29 @@ import { mergeMessages, resolveMessages } from '../i18n/registry';
 import { DEFAULT_THEME } from '../theme/presets';
 import { resolveTheme, themeToCssVariables } from '../theme/resolveTheme';
 import type {
-  MatsciVizContextValue,
-  MatsciVizLocalOverrides,
-  MatsciVizProviderProps,
+  MatsciPlotContextValue,
+  MatsciPlotLocalOverrides,
+  MatsciPlotProviderProps,
 } from './types';
 
-const DEFAULT_CONTEXT: MatsciVizContextValue = {
+const DEFAULT_CONTEXT: MatsciPlotContextValue = {
   locale: 'en',
   theme: DEFAULT_THEME,
   messages: EN_MESSAGES,
   plotly: null,
 };
 
-const MatsciVizContext = createContext<MatsciVizContextValue>(DEFAULT_CONTEXT);
+const MatsciPlotContext = createContext<MatsciPlotContextValue>(DEFAULT_CONTEXT);
 
-export function MatsciVizProvider({
+export function MatsciPlotProvider({
   locale,
   theme,
   messages,
   plotly,
   className,
   children,
-}: MatsciVizProviderProps) {
-  const parent = useContext(MatsciVizContext);
+}: MatsciPlotProviderProps) {
+  const parent = useContext(MatsciPlotContext);
   const resolvedLocale = locale ?? parent.locale;
   const resolvedTheme = useMemo(() => resolveTheme(theme, parent.theme), [theme, parent.theme]);
   const resolvedMessages = useMemo(() => {
@@ -36,7 +36,7 @@ export function MatsciVizProvider({
   }, [locale, messages, parent.messages]);
   const resolvedPlotly = plotly !== undefined ? plotly : parent.plotly;
 
-  const contextValue = useMemo<MatsciVizContextValue>(
+  const contextValue = useMemo<MatsciPlotContextValue>(
     () => ({
       locale: resolvedLocale,
       theme: resolvedTheme,
@@ -52,16 +52,16 @@ export function MatsciVizProvider({
   );
 
   return (
-    <MatsciVizContext.Provider value={contextValue}>
-      <div className={clsx('mvk-theme', className)} style={customCssVars}>
+    <MatsciPlotContext.Provider value={contextValue}>
+      <div className={clsx('mpk-theme', className)} style={customCssVars}>
         {children}
       </div>
-    </MatsciVizContext.Provider>
+    </MatsciPlotContext.Provider>
   );
 }
 
-export function useMatsciViz(overrides?: MatsciVizLocalOverrides): MatsciVizContextValue {
-  const ctx = useContext(MatsciVizContext);
+export function useMatsciPlot(overrides?: MatsciPlotLocalOverrides): MatsciPlotContextValue {
+  const ctx = useContext(MatsciPlotContext);
   const localeOverride = overrides?.locale;
   const themeOverride = overrides?.theme;
   const textsOverride = overrides?.texts;

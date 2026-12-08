@@ -8,7 +8,7 @@ import {
 } from '../charts/electronic';
 import { SAMPLE_ELECTRONIC_DATA } from '../demo/fixtures';
 import { EN_MESSAGES } from '../i18n';
-import { MatsciVizProvider } from '../provider';
+import { MatsciPlotProvider } from '../provider';
 import type { PlotlyRuntimeLike } from '../provider/types';
 import { EnergyRangeSyncProvider } from '../sync';
 import { DEFAULT_THEME } from '../theme';
@@ -69,13 +69,13 @@ describe('Electronic Structure Charts (Band, DOS, BandDos)', () => {
   it('renders standalone BandStructureChart, DensityOfStatesChart, and coupled BandDosChart cleanly', async () => {
     const mock = createMockPlotly();
     render(
-      <MatsciVizProvider plotly={mock.runtime}>
+      <MatsciPlotProvider plotly={mock.runtime}>
         <EnergyRangeSyncProvider defaultYRange={[-1.5, 3.5]}>
           <BandStructureChart data={SAMPLE_ELECTRONIC_DATA.band} />
           <DensityOfStatesChart data={SAMPLE_ELECTRONIC_DATA.dos} />
         </EnergyRangeSyncProvider>
         <BandDosChart band={SAMPLE_ELECTRONIC_DATA.band} dos={SAMPLE_ELECTRONIC_DATA.dos} />
-      </MatsciVizProvider>,
+      </MatsciPlotProvider>,
     );
 
     await waitFor(() => expect(mock.react).toHaveBeenCalledTimes(3));

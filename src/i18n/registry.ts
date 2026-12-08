@@ -1,8 +1,8 @@
 import { EN_MESSAGES } from './locales/en';
 import { ZH_CN_MESSAGES } from './locales/zh-CN';
-import type { MatsciVizLocale, MatsciVizMessages, MatsciVizMessagesOverride } from './types';
+import type { MatsciPlotLocale, MatsciPlotMessages, MatsciPlotMessagesOverride } from './types';
 
-const localeRegistry = new Map<string, MatsciVizMessages>([
+const localeRegistry = new Map<string, MatsciPlotMessages>([
   ['en', EN_MESSAGES],
   ['zh-CN', ZH_CN_MESSAGES],
 ]);
@@ -17,7 +17,7 @@ function normalizeLocaleKey(locale: string | undefined): string {
   return trimmed;
 }
 
-export function registerLocale(locale: string, messages: MatsciVizMessagesOverride): void {
+export function registerLocale(locale: string, messages: MatsciPlotMessagesOverride): void {
   const base = localeRegistry.get(normalizeLocaleKey(locale)) ?? EN_MESSAGES;
   localeRegistry.set(locale.trim(), mergeMessages(base, messages));
 }
@@ -27,9 +27,9 @@ export function getRegisteredLocales(): string[] {
 }
 
 export function mergeMessages(
-  base: MatsciVizMessages,
-  overrides?: MatsciVizMessagesOverride,
-): MatsciVizMessages {
+  base: MatsciPlotMessages,
+  overrides?: MatsciPlotMessagesOverride,
+): MatsciPlotMessages {
   if (!overrides) return base;
   return {
     common: { ...base.common, ...overrides.common },
@@ -42,9 +42,9 @@ export function mergeMessages(
 }
 
 export function resolveMessages(
-  locale: MatsciVizLocale | undefined,
-  overrides?: MatsciVizMessagesOverride,
-): MatsciVizMessages {
+  locale: MatsciPlotLocale | undefined,
+  overrides?: MatsciPlotMessagesOverride,
+): MatsciPlotMessages {
   const key = normalizeLocaleKey(locale);
   const base = localeRegistry.get(key) ?? EN_MESSAGES;
   return mergeMessages(base, overrides);

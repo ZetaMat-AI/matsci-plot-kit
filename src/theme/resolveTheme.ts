@@ -1,11 +1,11 @@
 import type { CSSProperties } from 'react';
 import { DEFAULT_THEME } from './presets';
-import type { MatsciVizThemeOverride, MatsciVizThemeTokens, ThreeThemePalette } from './types';
+import type { MatsciPlotThemeOverride, MatsciPlotThemeTokens, ThreeThemePalette } from './types';
 
 export function resolveTheme(
-  override?: MatsciVizThemeOverride,
-  base: MatsciVizThemeTokens = DEFAULT_THEME,
-): MatsciVizThemeTokens {
+  override?: MatsciPlotThemeOverride,
+  base: MatsciPlotThemeTokens = DEFAULT_THEME,
+): MatsciPlotThemeTokens {
   if (!override) {
     return base;
   }
@@ -16,37 +16,37 @@ export function resolveTheme(
   };
 }
 
-export function createMatsciVizTheme(
-  override?: MatsciVizThemeOverride,
-  base: MatsciVizThemeTokens = DEFAULT_THEME,
-): MatsciVizThemeTokens {
+export function createMatsciPlotTheme(
+  override?: MatsciPlotThemeOverride,
+  base: MatsciPlotThemeTokens = DEFAULT_THEME,
+): MatsciPlotThemeTokens {
   return resolveTheme(override, base);
 }
 
-export function themeToCssVariables(theme: MatsciVizThemeTokens): CSSProperties {
+export function themeToCssVariables(theme: MatsciPlotThemeTokens): CSSProperties {
   return {
-    '--mvk-font-family': theme.fontFamily,
-    '--mvk-font-mono': theme.monoFontFamily,
-    '--mvk-surface': theme.surface,
-    '--mvk-surface-soft': theme.surfaceSoft,
-    '--mvk-plot-bg': theme.plotBackground,
-    '--mvk-paper-bg': theme.paperBackground,
-    '--mvk-ink': theme.ink,
-    '--mvk-ink-muted': theme.inkMuted,
-    '--mvk-border': theme.border,
-    '--mvk-border-strong': theme.borderStrong,
-    '--mvk-primary': theme.primary,
-    '--mvk-primary-soft': theme.primarySoft,
-    '--mvk-accent': theme.accent,
-    '--mvk-danger': theme.danger,
-    '--mvk-focus': theme.focus,
-    '--mvk-tooltip-bg': theme.tooltipBackground,
-    '--mvk-tooltip-border': theme.tooltipBorder,
-    '--mvk-tooltip-text': theme.tooltipText,
+    '--mpk-font-family': theme.fontFamily,
+    '--mpk-font-mono': theme.monoFontFamily,
+    '--mpk-surface': theme.surface,
+    '--mpk-surface-soft': theme.surfaceSoft,
+    '--mpk-plot-bg': theme.plotBackground,
+    '--mpk-paper-bg': theme.paperBackground,
+    '--mpk-ink': theme.ink,
+    '--mpk-ink-muted': theme.inkMuted,
+    '--mpk-border': theme.border,
+    '--mpk-border-strong': theme.borderStrong,
+    '--mpk-primary': theme.primary,
+    '--mpk-primary-soft': theme.primarySoft,
+    '--mpk-accent': theme.accent,
+    '--mpk-danger': theme.danger,
+    '--mpk-focus': theme.focus,
+    '--mpk-tooltip-bg': theme.tooltipBackground,
+    '--mpk-tooltip-border': theme.tooltipBorder,
+    '--mpk-tooltip-text': theme.tooltipText,
   } as CSSProperties;
 }
 
-export function themeToPlotlyBaseLayout(theme: MatsciVizThemeTokens): Record<string, unknown> {
+export function themeToPlotlyBaseLayout(theme: MatsciPlotThemeTokens): Record<string, unknown> {
   return {
     autosize: true,
     paper_bgcolor: theme.paperBackground,
@@ -100,7 +100,7 @@ export function hexToRgba(hex: string, alpha: number, fallbackRgb = '31, 59, 92'
   return `rgba(${(int >> 16) & 255}, ${(int >> 8) & 255}, ${int & 255}, ${alpha})`;
 }
 
-export function themeToThreePalette(theme: MatsciVizThemeTokens): ThreeThemePalette {
+export function themeToThreePalette(theme: MatsciPlotThemeTokens): ThreeThemePalette {
   return {
     background: parseHexColorToNumber(theme.surface, 0xffffff),
     exportBackground: theme.exportBackground,

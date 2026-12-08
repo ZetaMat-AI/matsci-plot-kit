@@ -1,5 +1,5 @@
 // @agent-extract-start:theme-types
-export interface MatsciVizThemeTokens {
+export interface MatsciPlotThemeTokens {
   fontFamily: string;
   monoFontFamily: string;
   surface: string;
@@ -41,8 +41,8 @@ export interface MatsciVizThemeTokens {
   phaseSelection: string;
 }
 
-export type MatsciVizThemeOverride = Partial<MatsciVizThemeTokens>;
-export type MatsciVizThemeInput = MatsciVizThemeOverride;
+export type MatsciPlotThemeOverride = Partial<MatsciPlotThemeTokens>;
+export type MatsciPlotThemeInput = MatsciPlotThemeOverride;
 // @agent-extract-end:theme-types
 
 export interface ThreeThemePalette {

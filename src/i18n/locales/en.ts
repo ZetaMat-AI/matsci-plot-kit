@@ -1,6 +1,6 @@
-import type { MatsciVizMessages } from '../types';
+import type { MatsciPlotMessages } from '../types';
 
-export const EN_MESSAGES: MatsciVizMessages = {
+export const EN_MESSAGES: MatsciPlotMessages = {
   common: {
     loading: 'Loading visualization...',
     noData: 'No visualization data available',

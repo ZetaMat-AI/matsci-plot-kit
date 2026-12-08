@@ -1,12 +1,12 @@
 export type {
-  MatsciVizThemeInput,
-  MatsciVizThemeOverride,
-  MatsciVizThemeTokens,
+  MatsciPlotThemeInput,
+  MatsciPlotThemeOverride,
+  MatsciPlotThemeTokens,
   ThreeThemePalette,
 } from './types';
 export { DEFAULT_THEME } from './presets';
 export {
-  createMatsciVizTheme,
+  createMatsciPlotTheme,
   hexToRgba,
   parseHexColorToNumber,
   resolveTheme,

@@ -5,12 +5,12 @@ import {
   type PlotlyTraceModule,
 } from '../../core/plotly';
 import { createHoverCrosshairShape } from '../../core/plotly/usePlotlyHoverShape';
-import type { MatsciVizMessages } from '../../i18n/types';
+import type { MatsciPlotMessages } from '../../i18n/types';
 import { EV_NM_CONVERSION_CONSTANT, type OpticalSpectrumData } from '../../schemas/optical';
 import type { NumericRange } from '../../sync/EnergyRangeSyncProvider';
 import type { OpticalAxisUnit } from '../../sync/OpticalSyncProvider';
 import { themeToPlotlyBaseLayout } from '../../theme/resolveTheme';
-import type { MatsciVizThemeTokens } from '../../theme/types';
+import type { MatsciPlotThemeTokens } from '../../theme/types';
 
 export const DEFAULT_EV_MAX = 10;
 export const DEFAULT_NM_MIN = 150;
@@ -145,8 +145,8 @@ export function computeVisibleOpticalYRange(
 export interface BuildOpticalPlotOptions {
   data: OpticalSpectrumData | null | undefined;
   unit: OpticalAxisUnit;
-  theme: MatsciVizThemeTokens;
-  messages: MatsciVizMessages;
+  theme: MatsciPlotThemeTokens;
+  messages: MatsciPlotMessages;
   xRange?: NumericRange | null;
   hoverX?: number | null;
   webglThreshold?: number;
@@ -166,8 +166,8 @@ function buildOpticalCommonLayout(
   yRange: NumericRange,
   yAxisTitle: string,
   shapes: Record<string, unknown>[],
-  theme: MatsciVizThemeTokens,
-  messages: MatsciVizMessages,
+  theme: MatsciPlotThemeTokens,
+  messages: MatsciPlotMessages,
 ): PlotlyLayout {
   return {
     ...themeToPlotlyBaseLayout(theme),

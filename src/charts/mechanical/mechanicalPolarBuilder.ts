@@ -1,8 +1,8 @@
 import type { PlotlyLayout, PlotlyTrace, PlotlyTraceModule } from '../../core/plotly';
-import type { MatsciVizMessages } from '../../i18n/types';
+import type { MatsciPlotMessages } from '../../i18n/types';
 import type { MechanicalPolarPoint, MechanicalPolarSeries } from '../../schemas/mechanical';
 import { hexToRgba, themeToPlotlyBaseLayout } from '../../theme/resolveTheme';
-import type { MatsciVizThemeTokens } from '../../theme/types';
+import type { MatsciPlotThemeTokens } from '../../theme/types';
 
 export interface MechanicalPolarStats {
   min: number;
@@ -172,7 +172,7 @@ export function buildMechanicalAngleCursorTrace(
   normalized: NormalizedMechanicalPolar,
   activeAngle: number,
   color: string,
-  theme: MatsciVizThemeTokens,
+  theme: MatsciPlotThemeTokens,
 ): { trace: PlotlyTrace; value: number } | null {
   if (!Number.isFinite(activeAngle)) return null;
   const value = interpolatePolarValueAtAngle(normalized, activeAngle);
@@ -205,8 +205,8 @@ export interface BuildMechanicalPolarPlotOptions {
   symbol: string;
   color: string;
   unit?: string;
-  theme: MatsciVizThemeTokens;
-  messages: MatsciVizMessages;
+  theme: MatsciPlotThemeTokens;
+  messages: MatsciPlotMessages;
   activeAngle?: number | null;
 }
 

@@ -8,7 +8,7 @@ import {
 } from '../charts/phase-diagram/2d';
 import { SAMPLE_BINARY_PHASE_DATA, SAMPLE_TERNARY_PHASE_DATA } from '../demo/fixtures';
 import { EN_MESSAGES } from '../i18n';
-import { MatsciVizProvider } from '../provider';
+import { MatsciPlotProvider } from '../provider';
 import type { PlotlyRuntimeLike } from '../provider/types';
 import { DEFAULT_PHASE_STATUS_VISIBILITY, PhaseDiagramSyncProvider } from '../sync';
 import { DEFAULT_THEME } from '../theme';
@@ -67,12 +67,12 @@ describe('2D Phase Diagrams (Binary & Ternary Planar)', () => {
   it('renders BinaryPhaseDiagram and TernaryPhaseDiagram2D inside shared PhaseDiagramSyncProvider', async () => {
     const mock = createMockPlotly();
     render(
-      <MatsciVizProvider plotly={mock.runtime}>
+      <MatsciPlotProvider plotly={mock.runtime}>
         <PhaseDiagramSyncProvider>
           <BinaryPhaseDiagram data={SAMPLE_BINARY_PHASE_DATA} />
           <TernaryPhaseDiagram2D data={SAMPLE_TERNARY_PHASE_DATA} />
         </PhaseDiagramSyncProvider>
-      </MatsciVizProvider>,
+      </MatsciPlotProvider>,
     );
     await waitFor(() => expect(mock.react).toHaveBeenCalledTimes(2));
   });

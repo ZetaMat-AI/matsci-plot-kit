@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useState, type CSSProperties, type ReactNode } from 'react';
-import { ChartEmptyState, SegmentedControl, type MatsciVizIcons } from '../../primitives';
-import { useMatsciViz } from '../../provider/MatsciVizProvider';
-import type { MatsciVizLocalOverrides } from '../../provider/types';
+import { ChartEmptyState, SegmentedControl, type MatsciPlotIcons } from '../../primitives';
+import { useMatsciPlot } from '../../provider/MatsciPlotProvider';
+import type { MatsciPlotLocalOverrides } from '../../provider/types';
 import type { PhaseDiagramData } from '../../schemas/phaseDiagram';
 import type { NumericRange } from '../../sync/EnergyRangeSyncProvider';
 import {
@@ -24,7 +24,7 @@ const LazyQuaternaryPhaseDiagram3D = lazy(() =>
 );
 
 // @agent-extract-start:unified-phase-props
-export interface PhaseDiagramProps extends MatsciVizLocalOverrides {
+export interface PhaseDiagramProps extends MatsciPlotLocalOverrides {
   data: PhaseDiagramData | null | undefined;
   title?: ReactNode;
   subtitle?: ReactNode;
@@ -50,7 +50,7 @@ export interface PhaseDiagramProps extends MatsciVizLocalOverrides {
   webglThreshold?: number;
   toolbarSlot?: ReactNode;
   headerExtra?: ReactNode;
-  icons?: Partial<MatsciVizIcons>;
+  icons?: Partial<MatsciPlotIcons>;
   className?: string;
   style?: CSSProperties;
 }
@@ -69,7 +69,7 @@ export function PhaseDiagram({
   headerExtra,
   ...rest
 }: PhaseDiagramProps) {
-  const viz = useMatsciViz({ locale: rest.locale, theme: rest.theme, texts: rest.texts });
+  const plotCtx = useMatsciPlot({ locale: rest.locale, theme: rest.theme, texts: rest.texts });
   const sync = usePhaseDiagramStableSync();
   const [localTernaryMode, setLocalTernaryMode] = useState<TernaryViewMode>(defaultTernaryViewMode);
 
@@ -92,16 +92,16 @@ export function PhaseDiagram({
 
   const fallback = (
     <div
-      className="mvk-root"
+      className="mpk-root"
       style={{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         minHeight: typeof rest.height === 'number' ? rest.height : 360,
-        color: viz.theme.inkMuted,
+        color: plotCtx.theme.inkMuted,
       }}
     >
-      {viz.messages.common.loading}
+      {plotCtx.messages.common.loading}
     </div>
   );
 
@@ -117,12 +117,12 @@ export function PhaseDiagram({
     const viewToggle =
       rest.showControls !== false ? (
         <SegmentedControl<TernaryViewMode>
-          ariaLabel={viz.messages.phaseDiagram.viewMode}
+          ariaLabel={plotCtx.messages.phaseDiagram.viewMode}
           value={activeTernaryMode}
           onChange={commitTernaryMode}
           options={[
-            { value: '3d', label: viz.messages.phaseDiagram.threeDimensionalView },
-            { value: '2d', label: viz.messages.phaseDiagram.flatView },
+            { value: '3d', label: plotCtx.messages.phaseDiagram.threeDimensionalView },
+            { value: '2d', label: plotCtx.messages.phaseDiagram.flatView },
           ]}
         />
       ) : null;

@@ -1,13 +1,13 @@
-# Contributing to @zetamat-ai/matsci-viz-kit
+# Contributing to @zetamat-ai/matsci-plot-kit
 
 [English](./CONTRIBUTING.md) | [中文](./CONTRIBUTING.zh-CN.md)
 
-Thank you for your interest in contributing to `@zetamat-ai/matsci-viz-kit`! We warmly welcome **Stars**, **Issues**, and **Pull Requests** from the community.
+Thank you for your interest in contributing to `@zetamat-ai/matsci-plot-kit`! We warmly welcome **Stars**, **Issues**, and **Pull Requests** from the community.
 
 ## Ways to Contribute
 
 - **Star the repository** on GitHub to help more researchers and developers discover the project.
-- **Report bugs or request features** by opening a [GitHub Issue](https://github.com/ZetaMat-AI/matsci-viz-kit/issues).
+- **Report bugs or request features** by opening a [GitHub Issue](https://github.com/ZetaMat-AI/matsci-plot-kit/issues).
 - **Submit Pull Requests** for bug fixes, new chart capabilities, data adapters, performance optimizations, tests, documentation, accessibility, or i18n.
 
 ## Development Setup
@@ -20,8 +20,8 @@ Prerequisites:
 Clone and install dependencies:
 
 ```bash
-git clone https://github.com/ZetaMat-AI/matsci-viz-kit.git
-cd matsci-viz-kit
+git clone https://github.com/ZetaMat-AI/matsci-plot-kit.git
+cd matsci-plot-kit
 pnpm install
 ```
 
@@ -43,13 +43,13 @@ pnpm check            # Run vp check + test + build + check:isolation
 
 Before submitting a PR, please ensure your changes respect these core engineering rules (also documented in [AGENTS.md](./AGENTS.md)):
 
-1. **Zero Heavy UI Dependencies**: Do not add `antd`, `@lobehub/ui`, `tailwindcss`, `recharts`, `react-plotly.js`, or `lucide-react`. Built-in UI primitives use `@base-ui/react`, inline SVGs, and scoped CSS (`:where(.mvk-theme, .mvk-root)`).
+1. **Zero Heavy UI Dependencies**: Do not add `antd`, `@lobehub/ui`, `tailwindcss`, `recharts`, `react-plotly.js`, or `lucide-react`. Built-in UI primitives use `@base-ui/react`, inline SVGs, and scoped CSS (`:where(.mpk-theme, .mpk-root)`).
 2. **Strict Subpath Engine Isolation**:
    - `./plotly`, `./electronic`, `./phonon`, `./mechanical`, `./optical`, and `./phase-diagram/2d` must never import `three`.
    - `./three` and `./phase-diagram/3d` must never import `plotly.js`.
    - `./core`, `./schemas`, and `./adapters` must never import `react` or `react-dom`.
 3. **Canonical Schemas + Pure Adapters**: Chart components accept canonical schemas from `src/schemas/*` only; backend/file/pymatgen/tensor conversions belong strictly in `src/adapters/*`.
-4. **Customizable Theme Tokens & i18n**: Resolve all colors from `MatsciVizThemeTokens` (`--mvk-*`) and all UI strings from `MatsciVizMessages` via `useMatsciViz()`. Do not hardcode locale-specific strings or force opinionated light/dark themes.
+4. **Customizable Theme Tokens & i18n**: Resolve all colors from `MatsciPlotThemeTokens` (`--mpk-*`) and all UI strings from `MatsciPlotMessages` via `useMatsciPlot()`. Do not hardcode locale-specific strings or force opinionated light/dark themes.
 5. **AI-Agent Extraction Markers**: Preserve `// @agent-extract-start:<id>` and `// @agent-extract-end:<id>` markers so `pnpm build` keeps `llms.txt`, `llms-full.txt`, and `schemas/*.schema.json` synchronized with source types.
 
 ## Pull Request Guidelines

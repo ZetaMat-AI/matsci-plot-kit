@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   publish:
-    name: Verify, Build & Publish (@zetamat-ai/matsci-viz-kit)
+    name: Verify, Build & Publish (@zetamat-ai/matsci-plot-kit)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

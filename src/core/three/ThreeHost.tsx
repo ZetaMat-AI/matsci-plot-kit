@@ -8,9 +8,9 @@ import {
   type Ref,
 } from 'react';
 import { useResizeObserver } from 'use-resize-observer';
-import { useMatsciViz } from '../../provider/MatsciVizProvider';
+import { useMatsciPlot } from '../../provider/MatsciPlotProvider';
 import { parseHexColorToNumber } from '../../theme/resolveTheme';
-import type { MatsciVizThemeInput } from '../../theme/types';
+import type { MatsciPlotThemeInput } from '../../theme/types';
 import { triggerDataUrlDownload } from '../domUtils';
 import {
   ThreeSceneEngine,
@@ -29,10 +29,10 @@ export interface ThreeHostHandle {
 export interface ThreeHostProps {
   /** Engine initialization options (camera framing, DPR budget, render hooks). */
   engineOptions?: Omit<ThreeSceneEngineOptions, 'background'>;
-  /** Optional explicit background override; defaults to active MatsciViz theme surface color. */
+  /** Optional explicit background override; defaults to active MatsciPlot theme surface color. */
   background?: number;
   /** Optional theme override synced in-place without recreating the WebGL context. */
-  theme?: MatsciVizThemeInput;
+  theme?: MatsciPlotThemeInput;
   /** Invoked once after WebGL engine & OrbitControls initialize so domain scenes can populate `engine.rootGroup`. */
   onSceneReady?: (engine: ThreeSceneEngine) => void | (() => void);
   /** Invoked if WebGL initialization fails (e.g. headless environment without WebGL). */
@@ -59,10 +59,10 @@ export function ThreeHost({
   style,
   ref,
 }: ThreeHostProps) {
-  const viz = useMatsciViz({ theme });
+  const plotCtx = useMatsciPlot({ theme });
   const resolvedBackground = useMemo(
-    () => background ?? parseHexColorToNumber(viz.theme.surface, 0xffffff),
-    [background, viz.theme.surface],
+    () => background ?? parseHexColorToNumber(plotCtx.theme.surface, 0xffffff),
+    [background, plotCtx.theme.surface],
   );
 
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -161,7 +161,7 @@ export function ThreeHost({
   return (
     <div
       ref={containerRef}
-      className={clsx('mvk-host-canvas', className)}
+      className={clsx('mpk-host-canvas', className)}
       data-slot="three-host"
       style={style}
     />

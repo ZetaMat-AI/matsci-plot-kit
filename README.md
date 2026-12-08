@@ -1,17 +1,17 @@
-# @zetamat-ai/matsci-viz-kit
+# @zetamat-ai/matsci-plot-kit
 
 [English](./README.md) | [中文](./README.zh-CN.md)
 
-[![npm version](https://img.shields.io/npm/v/%40zetamat-ai%2Fmatsci-viz-kit.svg)](https://www.npmjs.com/package/@zetamat-ai/matsci-viz-kit)
-[![Live Demo](https://img.shields.io/badge/Storybook-Live%20Demo-ff4785.svg)](https://zetamat-ai.github.io/matsci-viz-kit/)
-[![CI](https://github.com/ZetaMat-AI/matsci-viz-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/ZetaMat-AI/matsci-viz-kit/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/%40zetamat-ai%2Fmatsci-plot-kit.svg)](https://www.npmjs.com/package/@zetamat-ai/matsci-plot-kit)
+[![Live Demo](https://img.shields.io/badge/Storybook-Live%20Demo-ff4785.svg)](https://zetamat-ai.github.io/matsci-plot-kit/)
+[![CI](https://github.com/ZetaMat-AI/matsci-plot-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/ZetaMat-AI/matsci-plot-kit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 
-`@zetamat-ai/matsci-viz-kit` is an open-source, high-performance **React 19** scientific visualization toolkit for materials science applications. Built on a strictly isolated **Plotly.js + Three.js** dual-engine architecture and powered by **Vite+ (Vite 8 + Rolldown + Oxc + Vitest 5)**, it delivers publication-grade interactive charts for electronic band/DOS, phonon dispersion/DOS, 2D mechanical polar anisotropy, linear optical spectra, and binary/ternary/quaternary phase diagrams.
+`@zetamat-ai/matsci-plot-kit` is an open-source, high-performance **React 19** scientific visualization toolkit for materials science applications. Built on a strictly isolated **Plotly.js + Three.js** dual-engine architecture and powered by **Vite+ (Vite 8 + Rolldown + Oxc + Vitest 5)**, it delivers publication-grade interactive charts for electronic band/DOS, phonon dispersion/DOS, 2D mechanical polar anisotropy, linear optical spectra, and binary/ternary/quaternary phase diagrams.
 
-- **Interactive Storybook Demo**: https://zetamat-ai.github.io/matsci-viz-kit/
-- **For AI Agents**: [llms.txt](https://zetamat-ai.github.io/matsci-viz-kit/llms.txt) · [llms-full.txt](https://zetamat-ai.github.io/matsci-viz-kit/llms-full.txt) · [SKILL.md](https://zetamat-ai.github.io/matsci-viz-kit/SKILL.md) · [all.schema.json](https://zetamat-ai.github.io/matsci-viz-kit/schemas/all.schema.json) · [rss.xml](https://zetamat-ai.github.io/matsci-viz-kit/rss.xml)
+- **Interactive Storybook Demo**: https://zetamat-ai.github.io/matsci-plot-kit/
+- **For AI Agents**: [llms.txt](https://zetamat-ai.github.io/matsci-plot-kit/llms.txt) · [llms-full.txt](https://zetamat-ai.github.io/matsci-plot-kit/llms-full.txt) · [SKILL.md](https://zetamat-ai.github.io/matsci-plot-kit/SKILL.md) · [all.schema.json](https://zetamat-ai.github.io/matsci-plot-kit/schemas/all.schema.json) · [rss.xml](https://zetamat-ai.github.io/matsci-plot-kit/rss.xml)
 
 ![Interactive 3D Ternary Phase Diagram with Synchronized Candidate Selection](./src/stories/assets/phase-diagram-ternary-synced.png)
 
@@ -40,18 +40,18 @@
 
 ## Overview
 
-`matsci-viz-kit` is a reusable scientific charting toolkit engineered specifically for production materials-science frontends. Rather than bundling heavy UI frameworks or legacy charting wrappers, it provides native React 19 hosts over **Plotly.js** (2D/polar/ternary) and **Three.js** (3D multicomponent phase diagrams), paired with canonical JSON Schemas, pure data adapters, cross-layout synchronization contexts, built-in `en` / `zh-CN` i18n, and fully customizable semantic theme tokens.
+`matsci-plot-kit` is a reusable scientific charting toolkit engineered specifically for production materials-science frontends. Rather than bundling heavy UI frameworks or legacy charting wrappers, it provides native React 19 hosts over **Plotly.js** (2D/polar/ternary) and **Three.js** (3D multicomponent phase diagrams), paired with canonical JSON Schemas, pure data adapters, cross-layout synchronization contexts, built-in `en` / `zh-CN` i18n, and fully customizable semantic theme tokens.
 
-If you find this project helpful, please consider giving it a **Star** on [GitHub](https://github.com/ZetaMat-AI/matsci-viz-kit) — **Issues** and **Pull Requests** are always welcome!
+If you find this project helpful, please consider giving it a **Star** on [GitHub](https://github.com/ZetaMat-AI/matsci-plot-kit) — **Issues** and **Pull Requests** are always welcome!
 
 ## Package Availability
 
 The open-source package is published to the public npm registry under the `@zetamat-ai` scope:
 
 ```bash
-pnpm add @zetamat-ai/matsci-viz-kit
+pnpm add @zetamat-ai/matsci-plot-kit
 # or
-npm install @zetamat-ai/matsci-viz-kit
+npm install @zetamat-ai/matsci-plot-kit
 ```
 
 It is a focused scientific visualization capability package, not a page-level application bundle. It can be understood as:
@@ -87,7 +87,7 @@ For integration, start with [Quick Start](#quick-start) and [Common Props & Sync
 
 ## Project Scope
 
-`matsci-viz-kit` has intentionally crisp responsibilities:
+`matsci-plot-kit` has intentionally crisp responsibilities:
 
 - accept clean, versioned canonical data payloads (validated via TypeScript & JSON Schema Draft 2020-12)
 - render interactive, responsive 2D, polar, ternary, and 3D materials-science plots with native Plotly.js and Three.js runtimes
@@ -113,15 +113,15 @@ The package is **not** responsible for:
 
 - **Unified Dual-Engine Strategy**: Plotly.js (`scatter`, `scattergl`, `scatterpolar`, `scatterternary`) for all 2D/polar/ternary-2D plots + Three.js for 3D multicomponent phase diagrams.
 - **Strict Subpath Isolation**: Granular ESM entry points (`unbundle: true`) verified against the full transitive module graph — 2D subpaths never load `three`; 3D subpaths never load `plotly.js`; `core`/`schemas`/`adapters` never load `react`.
-- **Zero Heavy UI Dependencies**: No `react-plotly.js`, Recharts, AntD, Tailwind, or `lucide-react`. Built-in controls use `@base-ui/react`, zero-dependency inline SVGs, and scoped CSS (`:where(.mvk-theme, .mvk-root)`).
+- **Zero Heavy UI Dependencies**: No `react-plotly.js`, Recharts, AntD, Tailwind, or `lucide-react`. Built-in controls use `@base-ui/react`, zero-dependency inline SVGs, and scoped CSS (`:where(.mpk-theme, .mpk-root)`).
 - **Standalone & Linked Composability**: Works standalone, as pre-aligned composite groups, or synchronized across arbitrary custom page layouts via four lightweight React sync contexts.
 - **Flat, Seamless Default Design**: Clean borderless presentation out of the box (with optional `bordered` card mode), pixel-aligned side-by-side panels, and unobtrusive borderless interactive legend chips.
-- **Host-Controlled Theming & Built-in i18n**: Single `DEFAULT_THEME` fully customizable via partial semantic tokens (`theme`) and `--mvk-*` CSS variables; built-in `en` & `zh-CN` locales + `registerLocale()`.
+- **Host-Controlled Theming & Built-in i18n**: Single `DEFAULT_THEME` fully customizable via partial semantic tokens (`theme`) and `--mpk-*` CSS variables; built-in `en` & `zh-CN` locales + `registerLocale()`.
 - **Export & Imperative Refs**: Direct `PNG` / `SVG` export and camera/zoom reset from toolbar controls or React 19 `ref` handles.
 
 ## Why This Package Exists
 
-Scientific charts in materials platforms often suffer from fragmented engines (mixing Recharts, `react-plotly.js`, custom SVGs, and ad-hoc Three.js canvases), duplicated data parsing, WebGL context leaks, and heavy UI framework lock-in. `matsci-viz-kit` establishes clear engineering boundaries:
+Scientific charts in materials platforms often suffer from fragmented engines (mixing Recharts, `react-plotly.js`, custom SVGs, and ad-hoc Three.js canvases), duplicated data parsing, WebGL context leaks, and heavy UI framework lock-in. `matsci-plot-kit` establishes clear engineering boundaries:
 
 - **Complete engine lifecycles**: Direct `Plotly.react` / `ResizeObserver` management and persistent Three.js `WebGLRenderer` lifecycle with deterministic GPU disposal.
 - **Focused performance paths**: `null`-gap trace batching, automatic `scattergl` promotion, iterative array scans, in-place unit/theme/status updates, and deduplicated 3D hull buffers.
@@ -133,7 +133,7 @@ Scientific charts in materials platforms often suffer from fragmented engines (m
 Install from npm along with only the rendering peer engine(s) you need:
 
 ```bash
-pnpm add @zetamat-ai/matsci-viz-kit
+pnpm add @zetamat-ai/matsci-plot-kit
 # Install only what your app uses:
 pnpm add plotly.js   # Needed for electronic, phonon, mechanical, optical, phase-diagram/2d
 pnpm add three       # Needed for phase-diagram/3d and ThreeHost
@@ -143,57 +143,57 @@ Peer dependencies:
 
 - `react >=19 <20`
 - `react-dom >=19 <20`
-- `plotly.js >=2.20.0 <5.0.0` (optional; or inject `plotly.js-dist-min` via `<MatsciVizProvider plotly={Plotly} />`)
+- `plotly.js >=2.20.0 <5.0.0` (optional; or inject `plotly.js-dist-min` via `<MatsciPlotProvider plotly={Plotly} />`)
 - `three >=0.152.0 <0.195.0` (optional)
 
 Import the package stylesheet once in your app entry:
 
 ```ts
-import '@zetamat-ai/matsci-viz-kit/style.css';
+import '@zetamat-ai/matsci-plot-kit/style.css';
 ```
 
 ## Public Exports
 
 Subpath entry points for lean host bundles and strict engine isolation:
 
-| Subpath                                              | Contents                                                                                                                                                                                                                                                                                       | Peer Engine           |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `@zetamat-ai/matsci-viz-kit`                         | Full root re-export (`MatsciVizProvider`, themes, i18n, all charts & sync providers)                                                                                                                                                                                                           | Optional              |
-| `@zetamat-ai/matsci-viz-kit/electronic`              | `BandStructureChart`, `DensityOfStatesChart`, `BandDosChart`, `EnergyRangeSyncProvider`                                                                                                                                                                                                        | `plotly.js`           |
-| `@zetamat-ai/matsci-viz-kit/phonon`                  | `PhononBandChart`, `PhononDosChart`, `PhononBandDosChart`, `EnergyRangeSyncProvider`                                                                                                                                                                                                           | `plotly.js`           |
-| `@zetamat-ai/matsci-viz-kit/mechanical`              | `MechanicalPolarChart`, `YoungsModulusChart`, `PoissonsRatioChart`, `ShearModulusChart`, `MechanicalPolarGroup`, `MechanicalAngleSyncProvider`                                                                                                                                                 | `plotly.js`           |
-| `@zetamat-ai/matsci-viz-kit/optical`                 | `AbsorptionSpectrumChart`, `OpticalAnisotropyChart`, `OpticalSpectrumGroup`, `OpticalSyncProvider`                                                                                                                                                                                             | `plotly.js`           |
-| `@zetamat-ai/matsci-viz-kit/phase-diagram/2d`        | `BinaryPhaseDiagram`, `TernaryPhaseDiagram2D`, `PhaseDiagramSyncProvider`                                                                                                                                                                                                                      | `plotly.js`           |
-| `@zetamat-ai/matsci-viz-kit/phase-diagram/3d`        | `TernaryPhaseDiagram3D`, `QuaternaryPhaseDiagram3D`, `PhaseDiagram3DScene`, `PhaseDiagramSyncProvider`                                                                                                                                                                                         | `three`               |
-| `@zetamat-ai/matsci-viz-kit/phase-diagram`           | Unified lazy-loaded `PhaseDiagram` (Binary 2D, Ternary 3D ↔ 2D Flat, Quaternary 3D)                                                                                                                                                                                                            | `plotly.js` + `three` |
-| `@zetamat-ai/matsci-viz-kit/adapters`                | Pure conversion utilities (`adaptBandStructure`, `adaptDensityOfStates`, `adaptPhononDispersion`, `adaptPhononDos`, `adaptMechanicalPolar`, `adaptOpticalSpectrum`, `adaptPhaseDiagramPlot`, `deriveMechanicalPolarFromStiffness2D`, `computeBinaryLowerConvexHull`, `energyEvToWavelengthNm`) | None                  |
-| `@zetamat-ai/matsci-viz-kit/schemas`                 | Canonical TypeScript types, runtime validators, JSON Schema Draft 2020-12 builders                                                                                                                                                                                                             | None                  |
-| `@zetamat-ai/matsci-viz-kit/plotly`                  | Low-level React 19 `PlotlyHost`, lazy partial loader, trace batching & WebGL utilities                                                                                                                                                                                                         | `plotly.js`           |
-| `@zetamat-ai/matsci-viz-kit/three`                   | Low-level React 19 `ThreeHost`, framework-agnostic `ThreeSceneEngine`, Three.js disposal helpers                                                                                                                                                                                               | `three`               |
-| `@zetamat-ai/matsci-viz-kit/core`                    | Framework-agnostic theme tokens, i18n, schemas, Plotly loader, `ThreeSceneEngine` (zero React)                                                                                                                                                                                                 | Optional              |
-| `@zetamat-ai/matsci-viz-kit/style.css`               | Scoped package stylesheet (`:where(.mvk-theme, .mvk-root)`)                                                                                                                                                                                                                                    | None                  |
-| `@zetamat-ai/matsci-viz-kit/llms.txt` & `./SKILL.md` | Bundled AI-agent guide and consumer integration skill                                                                                                                                                                                                                                          | None                  |
-| `@zetamat-ai/matsci-viz-kit/schemas/*.schema.json`   | Machine-readable JSON Schemas (`all`, `electronic`, `phonon`, `mechanical`, `optical`, `phase-diagram`)                                                                                                                                                                                        | None                  |
+| Subpath                                               | Contents                                                                                                                                                                                                                                                                                       | Peer Engine           |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `@zetamat-ai/matsci-plot-kit`                         | Full root re-export (`MatsciPlotProvider`, themes, i18n, all charts & sync providers)                                                                                                                                                                                                          | Optional              |
+| `@zetamat-ai/matsci-plot-kit/electronic`              | `BandStructureChart`, `DensityOfStatesChart`, `BandDosChart`, `EnergyRangeSyncProvider`                                                                                                                                                                                                        | `plotly.js`           |
+| `@zetamat-ai/matsci-plot-kit/phonon`                  | `PhononBandChart`, `PhononDosChart`, `PhononBandDosChart`, `EnergyRangeSyncProvider`                                                                                                                                                                                                           | `plotly.js`           |
+| `@zetamat-ai/matsci-plot-kit/mechanical`              | `MechanicalPolarChart`, `YoungsModulusChart`, `PoissonsRatioChart`, `ShearModulusChart`, `MechanicalPolarGroup`, `MechanicalAngleSyncProvider`                                                                                                                                                 | `plotly.js`           |
+| `@zetamat-ai/matsci-plot-kit/optical`                 | `AbsorptionSpectrumChart`, `OpticalAnisotropyChart`, `OpticalSpectrumGroup`, `OpticalSyncProvider`                                                                                                                                                                                             | `plotly.js`           |
+| `@zetamat-ai/matsci-plot-kit/phase-diagram/2d`        | `BinaryPhaseDiagram`, `TernaryPhaseDiagram2D`, `PhaseDiagramSyncProvider`                                                                                                                                                                                                                      | `plotly.js`           |
+| `@zetamat-ai/matsci-plot-kit/phase-diagram/3d`        | `TernaryPhaseDiagram3D`, `QuaternaryPhaseDiagram3D`, `PhaseDiagram3DScene`, `PhaseDiagramSyncProvider`                                                                                                                                                                                         | `three`               |
+| `@zetamat-ai/matsci-plot-kit/phase-diagram`           | Unified lazy-loaded `PhaseDiagram` (Binary 2D, Ternary 3D ↔ 2D Flat, Quaternary 3D)                                                                                                                                                                                                            | `plotly.js` + `three` |
+| `@zetamat-ai/matsci-plot-kit/adapters`                | Pure conversion utilities (`adaptBandStructure`, `adaptDensityOfStates`, `adaptPhononDispersion`, `adaptPhononDos`, `adaptMechanicalPolar`, `adaptOpticalSpectrum`, `adaptPhaseDiagramPlot`, `deriveMechanicalPolarFromStiffness2D`, `computeBinaryLowerConvexHull`, `energyEvToWavelengthNm`) | None                  |
+| `@zetamat-ai/matsci-plot-kit/schemas`                 | Canonical TypeScript types, runtime validators, JSON Schema Draft 2020-12 builders                                                                                                                                                                                                             | None                  |
+| `@zetamat-ai/matsci-plot-kit/plotly`                  | Low-level React 19 `PlotlyHost`, lazy partial loader, trace batching & WebGL utilities                                                                                                                                                                                                         | `plotly.js`           |
+| `@zetamat-ai/matsci-plot-kit/three`                   | Low-level React 19 `ThreeHost`, framework-agnostic `ThreeSceneEngine`, Three.js disposal helpers                                                                                                                                                                                               | `three`               |
+| `@zetamat-ai/matsci-plot-kit/core`                    | Framework-agnostic theme tokens, i18n, schemas, Plotly loader, `ThreeSceneEngine` (zero React)                                                                                                                                                                                                 | Optional              |
+| `@zetamat-ai/matsci-plot-kit/style.css`               | Scoped package stylesheet (`:where(.mpk-theme, .mpk-root)`)                                                                                                                                                                                                                                    | None                  |
+| `@zetamat-ai/matsci-plot-kit/llms.txt` & `./SKILL.md` | Bundled AI-agent guide and consumer integration skill                                                                                                                                                                                                                                          | None                  |
+| `@zetamat-ai/matsci-plot-kit/schemas/*.schema.json`   | Machine-readable JSON Schemas (`all`, `electronic`, `phonon`, `mechanical`, `optical`, `phase-diagram`)                                                                                                                                                                                        | None                  |
 
 ## Quick Start
 
 ### Coupled Electronic Band Structure + DOS
 
 ```tsx
-import { MatsciVizProvider } from '@zetamat-ai/matsci-viz-kit';
-import { adaptBandStructure, adaptDensityOfStates } from '@zetamat-ai/matsci-viz-kit/adapters';
-import { BandDosChart } from '@zetamat-ai/matsci-viz-kit/electronic';
-import '@zetamat-ai/matsci-viz-kit/style.css';
+import { MatsciPlotProvider } from '@zetamat-ai/matsci-plot-kit';
+import { adaptBandStructure, adaptDensityOfStates } from '@zetamat-ai/matsci-plot-kit/adapters';
+import { BandDosChart } from '@zetamat-ai/matsci-plot-kit/electronic';
+import '@zetamat-ai/matsci-plot-kit/style.css';
 
 export function ElectronicPanel({ rawBand, rawDos }: { rawBand: unknown; rawDos: unknown }) {
   return (
-    <MatsciVizProvider locale="en" theme={{ primary: '#0f766e', bandPrimary: '#0f766e' }}>
+    <MatsciPlotProvider locale="en" theme={{ primary: '#0f766e', bandPrimary: '#0f766e' }}>
       <BandDosChart
         band={adaptBandStructure(rawBand)}
         dos={adaptDensityOfStates(rawDos)}
         height={420}
       />
-    </MatsciVizProvider>
+    </MatsciPlotProvider>
   );
 }
 ```
@@ -201,12 +201,12 @@ export function ElectronicPanel({ rawBand, rawDos }: { rawBand: unknown; rawDos:
 ### Unified Phase Diagram (Binary / Ternary 3D ↔ 2D / Quaternary 3D) with Synced Table
 
 ```tsx
-import { adaptPhaseDiagramPlot } from '@zetamat-ai/matsci-viz-kit/adapters';
+import { adaptPhaseDiagramPlot } from '@zetamat-ai/matsci-plot-kit/adapters';
 import {
   PhaseDiagram,
   PhaseDiagramSyncProvider,
   usePhaseDiagramSync,
-} from '@zetamat-ai/matsci-viz-kit/phase-diagram';
+} from '@zetamat-ai/matsci-plot-kit/phase-diagram';
 
 function SyncedCandidateList({ points }: { points: Array<{ id: string; formula: string }> }) {
   const sync = usePhaseDiagramSync();
@@ -241,9 +241,9 @@ export function HullPanel({ apiPayload }: { apiPayload: unknown }) {
 ### Other Domain Composites
 
 ```tsx
-import { PhononBandDosChart } from '@zetamat-ai/matsci-viz-kit/phonon';
-import { MechanicalPolarGroup } from '@zetamat-ai/matsci-viz-kit/mechanical';
-import { OpticalSpectrumGroup } from '@zetamat-ai/matsci-viz-kit/optical';
+import { PhononBandDosChart } from '@zetamat-ai/matsci-plot-kit/phonon';
+import { MechanicalPolarGroup } from '@zetamat-ai/matsci-plot-kit/mechanical';
+import { OpticalSpectrumGroup } from '@zetamat-ai/matsci-plot-kit/optical';
 
 // Phonon dispersion + DOS with in-place THz <-> cm^-1 unit toggle
 <PhononBandDosChart dispersion={phononDisp} dos={phononDos} defaultUnit="THz" height={420} />
@@ -265,7 +265,7 @@ import { OpticalSpectrumGroup } from '@zetamat-ai/matsci-viz-kit/optical';
 - `bordered` (on `ChartShell`): opts into a bordered card container (flat borderless layout is the default)
 - `showControls`: toggles built-in interactive controls (range inputs, unit switchers, reset, export, fullscreen)
 - `toolbarSlot` / `headerExtra`: replace or extend toolbar actions
-- `icons`: partial `MatsciVizIcons` overrides for any toolbar icon slot
+- `icons`: partial `MatsciPlotIcons` overrides for any toolbar icon slot
 - `className` / `style`: host container hooks
 
 ### Rendering & Performance
@@ -305,7 +305,7 @@ Domain-specific chart components (`src/charts/{electronic,phonon,mechanical,opti
 
 ### 2. Synchronization & Provider Layer
 
-`MatsciVizProvider` supplies merged semantic theme tokens, localized message dictionaries, and optional injected Plotly runtimes. Four isolated Sync Context Providers (`src/sync/*`) coordinate multi-panel interaction without coupling unrelated charts.
+`MatsciPlotProvider` supplies merged semantic theme tokens, localized message dictionaries, and optional injected Plotly runtimes. Four isolated Sync Context Providers (`src/sync/*`) coordinate multi-panel interaction without coupling unrelated charts.
 
 ### 3. Dual-Engine Host Layer
 
@@ -324,7 +324,7 @@ Zero-React, zero-engine modules (`src/schemas/*`, `src/adapters/*`) define canon
 
 ### Plotly 2D / Polar / Ternary-2D Flow
 
-1. Host normalizes upstream data via `@zetamat-ai/matsci-viz-kit/adapters` (or passes canonical JSON directly).
+1. Host normalizes upstream data via `@zetamat-ai/matsci-plot-kit/adapters` (or passes canonical JSON directly).
 2. Chart component validates payload in dev mode and memoizes pure `traces`, `layout`, and required `modules`.
 3. `PlotlyHost` lazily loads only the needed Plotly trace modules (or uses the host-injected runtime) and calls `Plotly.react`.
 4. Container size changes coalesce via `use-resize-observer` + `requestAnimationFrame` into `Plotly.Plots.resize`.
@@ -385,7 +385,7 @@ Charts render flat and flush by default (`ChartShell` renders without outer card
 
 ### Built-In Zero-Dependency Toolbar & Icons
 
-All toolbar icons (`resetView`, `download`, `fullscreen`, `exitFullscreen`, `edit`, `check`, `close`) are built-in inline SVGs. Override any slot with custom `ReactNode` icons via `icons?: Partial<MatsciVizIcons>`, hide built-in controls with `showControls={false}`, or supply custom controls via `toolbarSlot` / `headerExtra`.
+All toolbar icons (`resetView`, `download`, `fullscreen`, `exitFullscreen`, `edit`, `check`, `close`) are built-in inline SVGs. Override any slot with custom `ReactNode` icons via `icons?: Partial<MatsciPlotIcons>`, hide built-in controls with `showControls={false}`, or supply custom controls via `toolbarSlot` / `headerExtra`.
 
 ### Fullscreen Mode
 
@@ -395,12 +395,12 @@ Fullscreen transitions expand the chart container via fixed overlay (`Escape` ke
 
 ### Semantic Theme Tokens & CSS Variables
 
-Rather than shipping opinionated light/dark mode switchers, `@zetamat-ai/matsci-viz-kit` exports a single `DEFAULT_THEME` and `createMatsciVizTheme()`. Pass any partial `MatsciVizThemeTokens` to `<MatsciVizProvider theme={...} />` (supports nested provider merging) or per component, and/or override `--mvk-*` CSS variables under `.mvk-theme` / `.mvk-root` — one token model automatically synchronizes UI controls, Plotly layouts/traces, and Three.js canvases:
+Rather than shipping opinionated light/dark mode switchers, `@zetamat-ai/matsci-plot-kit` exports a single `DEFAULT_THEME` and `createMatsciPlotTheme()`. Pass any partial `MatsciPlotThemeTokens` to `<MatsciPlotProvider theme={...} />` (supports nested provider merging) or per component, and/or override `--mpk-*` CSS variables under `.mpk-theme` / `.mpk-root` — one token model automatically synchronizes UI controls, Plotly layouts/traces, and Three.js canvases:
 
 ```tsx
-import { createMatsciVizTheme, MatsciVizProvider } from '@zetamat-ai/matsci-viz-kit';
+import { createMatsciPlotTheme, MatsciPlotProvider } from '@zetamat-ai/matsci-plot-kit';
 
-const darkHostTheme = createMatsciVizTheme({
+const darkHostTheme = createMatsciPlotTheme({
   surface: '#0f172a',
   plotBackground: '#162033',
   ink: '#e2e8f0',
@@ -412,13 +412,13 @@ const darkHostTheme = createMatsciVizTheme({
 });
 
 export function App({ children }: { children: React.ReactNode }) {
-  return <MatsciVizProvider theme={darkHostTheme}>{children}</MatsciVizProvider>;
+  return <MatsciPlotProvider theme={darkHostTheme}>{children}</MatsciPlotProvider>;
 }
 ```
 
 ### Internationalization
 
-- Built-in locales: `'en'` and `'zh-CN'` (`<MatsciVizProvider locale="zh-CN">`).
+- Built-in locales: `'en'` and `'zh-CN'` (`<MatsciPlotProvider locale="zh-CN">`).
 - Add custom locales globally with `registerLocale('ja', partialMessages)` or override specific strings per component via `texts`.
 
 ## Export Capabilities
@@ -428,20 +428,20 @@ export function App({ children }: { children: React.ReactNode }) {
 
 ## Host Integration Guidance
 
-- **Prefer Granular Subpaths**: Import `@zetamat-ai/matsci-viz-kit/electronic` or `@zetamat-ai/matsci-viz-kit/phase-diagram/2d` instead of the root entry whenever you only need 2D charts, ensuring `three` is never bundled.
-- **Reuse an Existing Plotly Bundle**: If your host already bundles `plotly.js-dist-min` or a custom partial Plotly build, pass `plotly={Plotly}` to `<MatsciVizProvider />` to avoid bundling duplicate Plotly code.
-- **Normalize Upstream with `./adapters`**: Convert raw backend DTOs, `pymatgen` JSON, CSV tables, or $C_{ij}$ matrices via `@zetamat-ai/matsci-viz-kit/adapters` in your data layer.
+- **Prefer Granular Subpaths**: Import `@zetamat-ai/matsci-plot-kit/electronic` or `@zetamat-ai/matsci-plot-kit/phase-diagram/2d` instead of the root entry whenever you only need 2D charts, ensuring `three` is never bundled.
+- **Reuse an Existing Plotly Bundle**: If your host already bundles `plotly.js-dist-min` or a custom partial Plotly build, pass `plotly={Plotly}` to `<MatsciPlotProvider />` to avoid bundling duplicate Plotly code.
+- **Normalize Upstream with `./adapters`**: Convert raw backend DTOs, `pymatgen` JSON, CSV tables, or $C_{ij}$ matrices via `@zetamat-ai/matsci-plot-kit/adapters` in your data layer.
 - **Deduplicate Peer Dependencies**: Let the host own `react`, `react-dom`, `plotly.js`, and `three` via peer dependencies.
 
 ## AI-Agent Resources
 
 This repository and npm package ship dedicated machine-readable artifacts for AI coding assistants:
 
-- **Concise LLM Guide**: `@zetamat-ai/matsci-viz-kit/llms.txt` · https://zetamat-ai.github.io/matsci-viz-kit/llms.txt
-- **Full Single-File Context**: https://zetamat-ai.github.io/matsci-viz-kit/llms-full.txt (auto-extracted TypeScript props, schemas, sync interfaces, and full README)
-- **Consumer Integration Skill**: `@zetamat-ai/matsci-viz-kit/SKILL.md` · https://zetamat-ai.github.io/matsci-viz-kit/SKILL.md
-- **JSON Schema Draft 2020-12 Catalog**: `@zetamat-ai/matsci-viz-kit/schemas/*.schema.json` · https://zetamat-ai.github.io/matsci-viz-kit/schemas/all.schema.json
-- **Release RSS Feed**: https://zetamat-ai.github.io/matsci-viz-kit/rss.xml
+- **Concise LLM Guide**: `@zetamat-ai/matsci-plot-kit/llms.txt` · https://zetamat-ai.github.io/matsci-plot-kit/llms.txt
+- **Full Single-File Context**: https://zetamat-ai.github.io/matsci-plot-kit/llms-full.txt (auto-extracted TypeScript props, schemas, sync interfaces, and full README)
+- **Consumer Integration Skill**: `@zetamat-ai/matsci-plot-kit/SKILL.md` · https://zetamat-ai.github.io/matsci-plot-kit/SKILL.md
+- **JSON Schema Draft 2020-12 Catalog**: `@zetamat-ai/matsci-plot-kit/schemas/*.schema.json` · https://zetamat-ai.github.io/matsci-plot-kit/schemas/all.schema.json
+- **Release RSS Feed**: https://zetamat-ai.github.io/matsci-plot-kit/rss.xml
 
 ## Development Commands
 
@@ -472,8 +472,8 @@ pnpm release:publish:npm --dry-run
 pnpm release:publish:mirror
 ```
 
-- **GitHub Pages (Storybook + AI Assets)**: Every push to `main` runs [.github/workflows/deploy-storybook.yml](./.github/workflows/deploy-storybook.yml), building the library and static Storybook (including `llms.txt`, `llms-full.txt`, `SKILL.md`, `rss.xml`, and `schemas/*.schema.json`) and deploying to https://zetamat-ai.github.io/matsci-viz-kit/.
-- **Open-source npm release (`@zetamat-ai/matsci-viz-kit`)**: Recommended via [.github/workflows/publish-npm.yml](./.github/workflows/publish-npm.yml) by pushing a version tag `v<version>` matching `package.json` (or triggering manually via `workflow_dispatch` with optional `dry_run` / `tag`). Supports **npm Trusted Publishing (OIDC)** with `--provenance` when `NPM_TOKEN` is unset, as well as `NPM_TOKEN` fallback.
+- **GitHub Pages (Storybook + AI Assets)**: Every push to `main` runs [.github/workflows/deploy-storybook.yml](./.github/workflows/deploy-storybook.yml), building the library and static Storybook (including `llms.txt`, `llms-full.txt`, `SKILL.md`, `rss.xml`, and `schemas/*.schema.json`) and deploying to https://zetamat-ai.github.io/matsci-plot-kit/.
+- **Open-source npm release (`@zetamat-ai/matsci-plot-kit`)**: Recommended via [.github/workflows/publish-npm.yml](./.github/workflows/publish-npm.yml) by pushing a version tag `v<version>` matching `package.json` (or triggering manually via `workflow_dispatch` with optional `dry_run` / `tag`). Supports **npm Trusted Publishing (OIDC)** with `--provenance` when `NPM_TOKEN` is unset, as well as `NPM_TOKEN` fallback.
 - **Custom/private mirror release**: Copy [.env.publish.example](./.env.publish.example) to `.env.publish.local` (gitignored), configure `MIRROR_REGISTRY` / `MIRROR_SCOPE` / `MIRROR_NPMRC`, and run `pnpm release:publish:mirror`.
 
 ## Contributing

@@ -29,7 +29,7 @@ async function importPlotlyCore(): Promise<PlotlyRuntimeLike> {
         const candidate = unwrapModuleDefault<unknown>(mod);
         if (!isPlotlyRuntime(candidate)) {
           throw new Error(
-            '[@zetamat-ai/matsci-viz-kit] Loaded plotly.js/lib/core does not expose react/purge APIs.',
+            '[@zetamat-ai/matsci-plot-kit] Loaded plotly.js/lib/core does not expose react/purge APIs.',
           );
         }
         return candidate;
@@ -39,7 +39,7 @@ async function importPlotlyCore(): Promise<PlotlyRuntimeLike> {
         throw error instanceof Error
           ? error
           : new Error(
-              '[@zetamat-ai/matsci-viz-kit] Failed to load plotly.js. Install "plotly.js" or pass a Plotly runtime to <MatsciVizProvider plotly={Plotly} />.',
+              '[@zetamat-ai/matsci-plot-kit] Failed to load plotly.js. Install "plotly.js" or pass a Plotly runtime to <MatsciPlotProvider plotly={Plotly} />.',
             );
       });
   }
@@ -72,7 +72,7 @@ export async function loadPlotlyRuntime(
     return injected;
   }
   if (typeof window === 'undefined') {
-    throw new Error('[@zetamat-ai/matsci-viz-kit] Plotly rendering requires a browser DOM.');
+    throw new Error('[@zetamat-ai/matsci-plot-kit] Plotly rendering requires a browser DOM.');
   }
 
   const runtime = await importPlotlyCore();

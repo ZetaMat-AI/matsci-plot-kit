@@ -1,6 +1,6 @@
 import type { Preview } from '@storybook/react-vite';
-import type { MatsciVizLocale } from '../src/i18n/types';
-import { MatsciVizProvider } from '../src/provider/MatsciVizProvider';
+import type { MatsciPlotLocale } from '../src/i18n/types';
+import { MatsciPlotProvider } from '../src/provider/MatsciPlotProvider';
 import '../src/styles/index.css';
 
 const preview: Preview = {
@@ -23,13 +23,13 @@ const preview: Preview = {
   },
   decorators: [
     (Story, context) => {
-      const locale: MatsciVizLocale = context.globals.locale === 'zh-CN' ? 'zh-CN' : 'en';
+      const locale: MatsciPlotLocale = context.globals.locale === 'zh-CN' ? 'zh-CN' : 'en';
       return (
-        <MatsciVizProvider locale={locale}>
+        <MatsciPlotProvider locale={locale}>
           <div style={{ minHeight: '100vh', padding: 24, background: '#f4f6f9' }}>
             <Story />
           </div>
-        </MatsciVizProvider>
+        </MatsciPlotProvider>
       );
     },
   ],

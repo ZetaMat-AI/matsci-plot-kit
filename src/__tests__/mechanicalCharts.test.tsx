@@ -7,7 +7,7 @@ import {
 } from '../charts/mechanical';
 import { SAMPLE_MECHANICAL_DATA } from '../demo/fixtures';
 import { EN_MESSAGES } from '../i18n';
-import { MatsciVizProvider } from '../provider';
+import { MatsciPlotProvider } from '../provider';
 import type { PlotlyRuntimeLike } from '../provider/types';
 import { DEFAULT_THEME } from '../theme';
 
@@ -60,9 +60,9 @@ describe('Mechanical 2D Polar Charts (Plotly scatterpolar)', () => {
   it('renders synced 3-chart MechanicalPolarGroup and supports C_ij stiffnessTensor-only input', async () => {
     const mock = createMockPlotly();
     render(
-      <MatsciVizProvider plotly={mock.runtime}>
+      <MatsciPlotProvider plotly={mock.runtime}>
         <MechanicalPolarGroup data={{ stiffnessTensor: SAMPLE_MECHANICAL_DATA.stiffnessTensor }} />
-      </MatsciVizProvider>,
+      </MatsciPlotProvider>,
     );
     await waitFor(() => expect(mock.react).toHaveBeenCalledTimes(3));
   });

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://zetamat-ai.github.io/matsci-viz-kit/schemas/phase-diagram.schema.json",
-  "title": "MatSci Viz Kit — Binary, Ternary & Quaternary Phase Diagram Schema",
+  "$id": "https://zetamat-ai.github.io/matsci-plot-kit/schemas/phase-diagram.schema.json",
+  "title": "MatSci Plot Kit — Binary, Ternary & Quaternary Phase Diagram Schema",
   "oneOf": [
     {
       "$ref": "#/$defs/BinaryPhaseDiagramData"

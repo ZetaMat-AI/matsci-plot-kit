@@ -13,7 +13,7 @@ import type {
 import { areNumericRangesEqual, type NumericRange } from '../../../sync/rangeUtils';
 import type { PhaseStatusKey, PhaseStatusVisibility } from '../../../sync/PhaseDiagramSyncProvider';
 import { parseHexColorToNumber, themeToThreePalette } from '../../../theme/resolveTheme';
-import type { MatsciVizThemeTokens, ThreeThemePalette } from '../../../theme/types';
+import type { MatsciPlotThemeTokens, ThreeThemePalette } from '../../../theme/types';
 import {
   buildTernaryHullBuffers,
   computeAdaptivePointPixelSize,
@@ -177,7 +177,7 @@ export class PhaseDiagram3DScene {
   private positionsById = new Map<string, THREE.Vector3>();
   private statusById = new Map<string, PhaseStatusKey>();
   private currentData: Multicomponent3DData | null = null;
-  private currentTheme: MatsciVizThemeTokens;
+  private currentTheme: MatsciPlotThemeTokens;
   private cachedPalette: ThreeThemePalette;
   private currentEnergyRange: NumericRange | null = null;
   private activeEnergyRange: NumericRange = [-1.5, 0];
@@ -198,7 +198,7 @@ export class PhaseDiagram3DScene {
 
   constructor(
     engine: ThreeSceneEngine,
-    theme: MatsciVizThemeTokens,
+    theme: MatsciPlotThemeTokens,
     callbacks: PhaseDiagram3DSceneCallbacks = {},
   ) {
     this.engine = engine;
@@ -271,7 +271,7 @@ export class PhaseDiagram3DScene {
     }
   }
 
-  setTheme(theme: MatsciVizThemeTokens): void {
+  setTheme(theme: MatsciPlotThemeTokens): void {
     if (this.currentTheme === theme) return;
     this.currentTheme = theme;
     const palette = themeToThreePalette(theme);

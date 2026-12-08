@@ -8,13 +8,13 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { useMatsciViz } from '../provider/MatsciVizProvider';
-import type { MatsciVizLocalOverrides } from '../provider/types';
+import { useMatsciPlot } from '../provider/MatsciPlotProvider';
+import type { MatsciPlotLocalOverrides } from '../provider/types';
 import { themeToCssVariables } from '../theme/resolveTheme';
-import { mergeChartIcons, type MatsciVizIcons } from './Icons';
+import { mergeChartIcons, type MatsciPlotIcons } from './Icons';
 import { ToolbarButton } from './ToolbarButton';
 
-export interface ChartShellProps extends MatsciVizLocalOverrides {
+export interface ChartShellProps extends MatsciPlotLocalOverrides {
   title?: ReactNode;
   subtitle?: ReactNode;
   /** Strip outer header/footer chrome for seamless embedding inside composite layouts. */
@@ -34,7 +34,7 @@ export interface ChartShellProps extends MatsciVizLocalOverrides {
   /** Explicit chart body height in px or CSS length. */
   height?: number | string;
   /** Optional icon overrides. */
-  icons?: Partial<MatsciVizIcons>;
+  icons?: Partial<MatsciPlotIcons>;
   onResetView?: () => void;
   onExportPng?: () => void;
   onExportSvg?: () => void;
@@ -68,7 +68,7 @@ export function ChartShell({
   style,
   children,
 }: ChartShellProps) {
-  const viz = useMatsciViz({ locale, theme, texts, plotly });
+  const plotCtx = useMatsciPlot({ locale, theme, texts, plotly });
   const icons = useMemo(() => mergeChartIcons(iconOverrides), [iconOverrides]);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -92,10 +92,10 @@ export function ChartShell({
   const showHeader = Boolean(title || subtitle || headerExtra || toolbarSlot || hasBuiltinActions);
 
   const rootStyle = useMemo<CSSProperties | undefined>(() => {
-    const customVars = theme ? themeToCssVariables(viz.theme) : undefined;
+    const customVars = theme ? themeToCssVariables(plotCtx.theme) : undefined;
     if (!customVars && !style) return undefined;
     return { ...customVars, ...style };
-  }, [theme, viz.theme, style]);
+  }, [theme, plotCtx.theme, style]);
 
   const bodyStyle = useMemo<CSSProperties | undefined>(() => {
     if (isFullscreen) {
@@ -106,7 +106,7 @@ export function ChartShell({
   }, [height, isFullscreen]);
 
   return (
-    <div className={clsx('mvk-root', className)} style={rootStyle}>
+    <div className={clsx('mpk-root', className)} style={rootStyle}>
       <section
         data-slot="chart-shell"
         data-bare={bare ? 'true' : undefined}
@@ -129,14 +129,14 @@ export function ChartShell({
                     {onResetView ? (
                       <ToolbarButton
                         icon={icons.resetView}
-                        tooltip={viz.messages.common.resetView}
+                        tooltip={plotCtx.messages.common.resetView}
                         onClick={onResetView}
                       />
                     ) : null}
                     {onExportPng ? (
                       <ToolbarButton
                         icon={icons.download}
-                        tooltip={viz.messages.common.exportPng}
+                        tooltip={plotCtx.messages.common.exportPng}
                         onClick={onExportPng}
                       >
                         PNG
@@ -145,7 +145,7 @@ export function ChartShell({
                     {onExportSvg ? (
                       <ToolbarButton
                         icon={icons.download}
-                        tooltip={viz.messages.common.exportSvg}
+                        tooltip={plotCtx.messages.common.exportSvg}
                         onClick={onExportSvg}
                       >
                         SVG
@@ -156,8 +156,8 @@ export function ChartShell({
                         icon={isFullscreen ? icons.exitFullscreen : icons.fullscreen}
                         tooltip={
                           isFullscreen
-                            ? viz.messages.common.exitFullscreen
-                            : viz.messages.common.enterFullscreen
+                            ? plotCtx.messages.common.exitFullscreen
+                            : plotCtx.messages.common.enterFullscreen
                         }
                         active={isFullscreen}
                         onClick={toggleFullscreen}
@@ -174,7 +174,7 @@ export function ChartShell({
           {children}
           {loading ? (
             <output data-slot="loading-overlay" aria-live="polite">
-              {viz.messages.common.loading}
+              {plotCtx.messages.common.loading}
             </output>
           ) : null}
         </div>

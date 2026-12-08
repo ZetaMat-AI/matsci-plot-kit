@@ -1,7 +1,7 @@
 import { clsx } from 'clsx';
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { useResizeObserver } from 'use-resize-observer';
-import { useMatsciViz } from '../../provider/MatsciVizProvider';
+import { useMatsciPlot } from '../../provider/MatsciPlotProvider';
 import type { PlotlyRuntimeLike } from '../../provider/types';
 import { triggerDataUrlDownload } from '../domUtils';
 import { loadPlotlyRuntime } from './plotlyLoader';
@@ -49,13 +49,13 @@ export function PlotlyHost({
   onError,
   ref,
 }: PlotlyHostProps) {
-  const viz = useMatsciViz({ plotly: plotlyProp });
+  const plotCtx = useMatsciPlot({ plotly: plotlyProp });
   const graphDivRef = useRef<PlotlyEventElement | null>(null);
-  const runtimeRef = useRef<PlotlyRuntimeLike | null>(viz.plotly);
+  const runtimeRef = useRef<PlotlyRuntimeLike | null>(plotCtx.plotly);
   const resizeRafRef = useRef<number | null>(null);
   const unbindListenersRef = useRef<(() => void) | null>(null);
   const boundRuntimeRef = useRef<PlotlyRuntimeLike | null>(null);
-  const [runtime, setRuntime] = useState<PlotlyRuntimeLike | null>(() => viz.plotly);
+  const [runtime, setRuntime] = useState<PlotlyRuntimeLike | null>(() => plotCtx.plotly);
 
   const callbacksRef = useRef({
     onRelayout,
@@ -151,7 +151,7 @@ export function PlotlyHost({
 
   useEffect(() => {
     let cancelled = false;
-    loadPlotlyRuntime(stableModules, viz.plotly)
+    loadPlotlyRuntime(stableModules, plotCtx.plotly)
       .then((loaded) => {
         if (cancelled) return;
         const prevRuntime = runtimeRef.current;
@@ -171,7 +171,7 @@ export function PlotlyHost({
     return () => {
       cancelled = true;
     };
-  }, [stableModules, viz.plotly, unbindPlotlyListeners]);
+  }, [stableModules, plotCtx.plotly, unbindPlotlyListeners]);
 
   const scheduleResize = useCallback(() => {
     if (typeof window === 'undefined') return;
@@ -277,7 +277,7 @@ export function PlotlyHost({
   return (
     <div
       ref={graphDivRef}
-      className={clsx('mvk-host-canvas', className)}
+      className={clsx('mpk-host-canvas', className)}
       data-slot="plotly-host"
       style={style}
     />

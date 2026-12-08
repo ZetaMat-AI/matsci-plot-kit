@@ -9,7 +9,7 @@ import {
 import { computeP98Extent } from '../../core/plotly/plotlyEvents';
 import { createHoverCrosshairShape } from '../../core/plotly/usePlotlyHoverShape';
 import { formatMessage } from '../../i18n/registry';
-import type { MatsciVizMessages } from '../../i18n/types';
+import type { MatsciPlotMessages } from '../../i18n/types';
 import {
   THZ_TO_CM1,
   type PhononDispersionData,
@@ -18,7 +18,7 @@ import {
 } from '../../schemas/phonon';
 import type { NumericRange } from '../../sync/EnergyRangeSyncProvider';
 import { themeToPlotlyBaseLayout } from '../../theme/resolveTheme';
-import type { MatsciVizThemeTokens } from '../../theme/types';
+import type { MatsciPlotThemeTokens } from '../../theme/types';
 
 export function getPhononUnitScale(from: PhononFrequencyUnit, to: PhononFrequencyUnit): number {
   if (from === to) return 1;
@@ -27,7 +27,7 @@ export function getPhononUnitScale(from: PhononFrequencyUnit, to: PhononFrequenc
 
 export function getPhononUnitDisplayLabel(
   unit: PhononFrequencyUnit,
-  messages: MatsciVizMessages,
+  messages: MatsciPlotMessages,
 ): string {
   return unit === 'THz' ? messages.phonon.unitThz : messages.phonon.unitCm1;
 }
@@ -103,8 +103,8 @@ export interface BuildPhononPlotOptions {
   dispersion?: PhononDispersionData | null;
   dos?: PhononDosData | null;
   unit: PhononFrequencyUnit;
-  theme: MatsciVizThemeTokens;
-  messages: MatsciVizMessages;
+  theme: MatsciPlotThemeTokens;
+  messages: MatsciPlotMessages;
   yRange?: NumericRange | null;
   hoverFrequency?: number | null;
   /** Render Y-axis tick labels and axis title. Set false on a side-by-side linked Phonon DOS panel. */

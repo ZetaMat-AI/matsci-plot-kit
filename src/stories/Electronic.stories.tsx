@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { BandDosChart, BandStructureChart, DensityOfStatesChart } from '../charts/electronic';
 import { SAMPLE_ELECTRONIC_DATA } from '../demo/fixtures';
 import { RangeNumberInput, ToolbarButton } from '../primitives';
-import { useMatsciViz } from '../provider';
+import { useMatsciPlot } from '../provider';
 import type { BandStructureData, DensityOfStatesData } from '../schemas/electronic';
 import { EnergyRangeSyncProvider, useEnergyRangeSync } from '../sync';
 
@@ -69,12 +69,12 @@ export const SpinPolarizedBandAndDos: StoryObj = {
 };
 
 function LinkedIndependentElectronicDemo() {
-  const viz = useMatsciViz();
+  const plotCtx = useMatsciPlot();
   const sync = useEnergyRangeSync();
   const activeRange = sync?.yRange ?? [-2.5, 4.0];
 
   return (
-    <div className="mvk-root" style={{ maxWidth: 1120, margin: '0 auto' }}>
+    <div className="mpk-root" style={{ maxWidth: 1120, margin: '0 auto' }}>
       <div
         style={{
           display: 'flex',
@@ -86,18 +86,18 @@ function LinkedIndependentElectronicDemo() {
         }}
       >
         <h3 data-slot="chart-title">
-          {viz.messages.electronic.bandTitle} + {viz.messages.electronic.dosTitle}
+          {plotCtx.messages.electronic.bandTitle} + {plotCtx.messages.electronic.dosTitle}
         </h3>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <RangeNumberInput
-            label={viz.messages.electronic.energyRange}
+            label={plotCtx.messages.electronic.energyRange}
             value={activeRange}
             onCommit={(next) => sync?.setYRange(next)}
-            minPlaceholder={viz.messages.common.min}
-            maxPlaceholder={viz.messages.common.max}
+            minPlaceholder={plotCtx.messages.common.min}
+            maxPlaceholder={plotCtx.messages.common.max}
           />
           <ToolbarButton onClick={() => sync?.resetYRange()}>
-            {viz.messages.common.resetView}
+            {plotCtx.messages.common.resetView}
           </ToolbarButton>
         </div>
       </div>
@@ -126,7 +126,7 @@ function LinkedIndependentElectronicDemo() {
       </div>
 
       <div data-slot="chart-footer">
-        <span>{viz.messages.common.zoomHint}</span>
+        <span>{plotCtx.messages.common.zoomHint}</span>
       </div>
     </div>
   );

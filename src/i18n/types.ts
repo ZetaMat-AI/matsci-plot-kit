@@ -1,12 +1,12 @@
 // @agent-extract-start:i18n-types
 export type BuiltinLocale = 'en' | 'zh-CN';
-export type MatsciVizLocale = BuiltinLocale | (string & {});
+export type MatsciPlotLocale = BuiltinLocale | (string & {});
 
 export type DeepPartial<T> = {
   [K in keyof T]?: T[K] extends Record<string, unknown> ? DeepPartial<T[K]> : T[K];
 };
 
-export interface MatsciVizMessages {
+export interface MatsciPlotMessages {
   common: {
     loading: string;
     noData: string;
@@ -107,5 +107,5 @@ export interface MatsciVizMessages {
   };
 }
 
-export type MatsciVizMessagesOverride = DeepPartial<MatsciVizMessages>;
+export type MatsciPlotMessagesOverride = DeepPartial<MatsciPlotMessages>;
 // @agent-extract-end:i18n-types

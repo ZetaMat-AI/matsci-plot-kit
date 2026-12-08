@@ -1,13 +1,13 @@
-# 贡献指南（@zetamat-ai/matsci-viz-kit）
+# 贡献指南（@zetamat-ai/matsci-plot-kit）
 
 [中文](./CONTRIBUTING.zh-CN.md) | [English](./CONTRIBUTING.md)
 
-感谢你关注并支持 `@zetamat-ai/matsci-viz-kit`！我们非常欢迎社区的 **Star**、**Issue** 和 **Pull Request**。
+感谢你关注并支持 `@zetamat-ai/matsci-plot-kit`！我们非常欢迎社区的 **Star**、**Issue** 和 **Pull Request**。
 
 ## 参与方式
 
 - **点亮 Star**：如果你觉得项目有帮助，欢迎在 GitHub 点 Star 支持。
-- **反馈问题与建议**：欢迎提交 [GitHub Issue](https://github.com/ZetaMat-AI/matsci-viz-kit/issues) 报告 bug、反馈兼容性问题或提出新图表/适配器需求。
+- **反馈问题与建议**：欢迎提交 [GitHub Issue](https://github.com/ZetaMat-AI/matsci-plot-kit/issues) 报告 bug、反馈兼容性问题或提出新图表/适配器需求。
 - **提交代码与文档**：欢迎提交 PR 参与 bug 修复、性能优化、数据适配器扩展、测试补充、文档完善、可访问性提升或国际化支持。
 
 ## 本地开发环境
@@ -20,8 +20,8 @@
 克隆仓库并安装依赖：
 
 ```bash
-git clone https://github.com/ZetaMat-AI/matsci-viz-kit.git
-cd matsci-viz-kit
+git clone https://github.com/ZetaMat-AI/matsci-plot-kit.git
+cd matsci-plot-kit
 pnpm install
 ```
 
@@ -43,13 +43,13 @@ pnpm check            # 一键执行 vp check + test + build + check:isolation
 
 提交 PR 前，请确保变更遵守以下核心工程原则（详见 [AGENTS.md](./AGENTS.md)）：
 
-1. **零重型业务 UI 依赖**：不要引入 `antd`、`@lobehub/ui`、`tailwindcss`、`recharts`、`react-plotly.js` 或 `lucide-react`。内置基础控件统一基于 `@base-ui/react`、内联 SVG 与作用域样式（`:where(.mvk-theme, .mvk-root)`）。
+1. **零重型业务 UI 依赖**：不要引入 `antd`、`@lobehub/ui`、`tailwindcss`、`recharts`、`react-plotly.js` 或 `lucide-react`。内置基础控件统一基于 `@base-ui/react`、内联 SVG 与作用域样式（`:where(.mpk-theme, .mpk-root)`）。
 2. **严格按子路径隔离引擎**：
    - `./plotly`、`./electronic`、`./phonon`、`./mechanical`、`./optical`、`./phase-diagram/2d` 绝不可引入 `three`。
    - `./three` 与 `./phase-diagram/3d` 绝不可引入 `plotly.js`。
    - `./core`、`./schemas`、`./adapters` 绝不可引入 `react` 或 `react-dom`。
 3. **规范数据契约与纯适配器分离**：图表组件只接收 `src/schemas/*` 定义的规范数据结构；后端 DTO、pymatgen、CSV 或弹性张量转换统一放在 `src/adapters/*`。
-4. **可定制主题与国际化**：所有色值通过 `useMatsciViz()` 读取 `MatsciVizThemeTokens`（`--mvk-*`），所有界面文案通过 `MatsciVizMessages` 读取，不在组件内硬编码固定色板或单语种文案。
+4. **可定制主题与国际化**：所有色值通过 `useMatsciPlot()` 读取 `MatsciPlotThemeTokens`（`--mpk-*`），所有界面文案通过 `MatsciPlotMessages` 读取，不在组件内硬编码固定色板或单语种文案。
 5. **维护 AI 资产提取标记**：请保留源码中的 `// @agent-extract-start:<id>` 与 `// @agent-extract-end:<id>` 标记，确保 `pnpm build` 生成的 `llms.txt`、`llms-full.txt` 与 `schemas/*.schema.json` 与源码类型始终一致。
 
 ## Pull Request 规范

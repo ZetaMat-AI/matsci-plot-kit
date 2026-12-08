@@ -1,20 +1,20 @@
 import type { PlotlyLayout, PlotlyTrace, PlotlyTraceModule } from '../../../core/plotly';
-import type { MatsciVizMessages } from '../../../i18n/types';
+import type { MatsciPlotMessages } from '../../../i18n/types';
 import type {
   MulticomponentPhasePoint,
   TernaryPhaseDiagramData,
 } from '../../../schemas/phaseDiagram';
 import type { PhaseStatusKey, PhaseStatusVisibility } from '../../../sync/PhaseDiagramSyncProvider';
 import { hexToRgba, themeToPlotlyBaseLayout } from '../../../theme/resolveTheme';
-import type { MatsciVizThemeTokens } from '../../../theme/types';
+import type { MatsciPlotThemeTokens } from '../../../theme/types';
 import { getPhaseStatusColor, getPhaseStatusLabel } from '../shared/phaseDiagramControls';
 
 const DRAW_ORDER: readonly PhaseStatusKey[] = ['other', 'metastable', 'stable'];
 
 export interface BuildTernary2DPlotOptions {
   data: TernaryPhaseDiagramData | null | undefined;
-  theme: MatsciVizThemeTokens;
-  messages: MatsciVizMessages;
+  theme: MatsciPlotThemeTokens;
+  messages: MatsciPlotMessages;
   visibleStatuses: PhaseStatusVisibility;
   selectedId?: string | null;
   metastableThresholdMev?: number;

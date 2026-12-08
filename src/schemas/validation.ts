@@ -54,7 +54,7 @@ export function warnInvalidSchema(
   if (warnedSignatures.size < MAX_WARNED_SIGNATURES) {
     warnedSignatures.add(signature);
   }
-  console.warn(`[@zetamat-ai/matsci-viz-kit] Invalid data passed to ${componentName}: ${summary}`);
+  console.warn(`[@zetamat-ai/matsci-plot-kit] Invalid data passed to ${componentName}: ${summary}`);
 }
 
 export function clearSchemaWarningCache(): void {

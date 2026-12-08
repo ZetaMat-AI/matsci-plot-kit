@@ -1,4 +1,4 @@
-export type { MatsciVizIcons } from './Icons';
+export type { MatsciPlotIcons } from './Icons';
 export {
   CheckIcon,
   CloseIcon,

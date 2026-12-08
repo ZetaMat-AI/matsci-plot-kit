@@ -15,10 +15,10 @@ import {
   ChartEmptyState,
   ChartShell,
   RangeNumberInput,
-  type MatsciVizIcons,
+  type MatsciPlotIcons,
 } from '../../primitives';
-import { useMatsciViz } from '../../provider/MatsciVizProvider';
-import type { MatsciVizLocalOverrides } from '../../provider/types';
+import { useMatsciPlot } from '../../provider/MatsciPlotProvider';
+import type { MatsciPlotLocalOverrides } from '../../provider/types';
 import {
   validateBandStructureData,
   validateDensityOfStatesData,
@@ -35,7 +35,7 @@ import {
 } from './electronicPlotBuilder';
 
 // @agent-extract-start:band-dos-chart-props
-export interface BandDosChartProps extends MatsciVizLocalOverrides {
+export interface BandDosChartProps extends MatsciPlotLocalOverrides {
   band?: BandStructureData | null;
   dos?: DensityOfStatesData | null;
   title?: ReactNode;
@@ -51,7 +51,7 @@ export interface BandDosChartProps extends MatsciVizLocalOverrides {
   webglThreshold?: number;
   toolbarSlot?: ReactNode;
   headerExtra?: ReactNode;
-  icons?: Partial<MatsciVizIcons>;
+  icons?: Partial<MatsciPlotIcons>;
   className?: string;
   style?: CSSProperties;
   ref?: Ref<PlotlyHostHandle>;
@@ -87,7 +87,7 @@ export function BandDosChart({
   style,
   ref,
 }: BandDosChartProps) {
-  const viz = useMatsciViz({ locale, theme, texts, plotly });
+  const plotCtx = useMatsciPlot({ locale, theme, texts, plotly });
   const sync = useEnergyRangeStableSync();
   const hostRef = useRef<PlotlyHostHandle | null>(null);
   const [localYRange, setLocalYRange] = useState<NumericRange | null>(null);
@@ -119,8 +119,8 @@ export function BandDosChart({
       buildElectronicPlot({
         band,
         dos,
-        theme: viz.theme,
-        messages: viz.messages,
+        theme: plotCtx.theme,
+        messages: plotCtx.messages,
         yRange: activeYRange,
         hiddenChannels,
         showBandEdgeMarkers,
@@ -130,8 +130,8 @@ export function BandDosChart({
     [
       band,
       dos,
-      viz.theme,
-      viz.messages,
+      plotCtx.theme,
+      plotCtx.messages,
       activeYRange,
       hiddenChannels,
       showBandEdgeMarkers,
@@ -141,8 +141,8 @@ export function BandDosChart({
   );
 
   const legendItems = useMemo(
-    () => getElectronicBandLegendItems(band, viz.theme, viz.messages),
-    [band, viz.theme, viz.messages],
+    () => getElectronicBandLegendItems(band, plotCtx.theme, plotCtx.messages),
+    [band, plotCtx.theme, plotCtx.messages],
   );
 
   const toggleChannel = useCallback((key: ElectronicBandChannelKey) => {
@@ -178,10 +178,10 @@ export function BandDosChart({
 
   const defaultTitle =
     hasBand && hasDos
-      ? viz.messages.electronic.bandDosTitle
+      ? plotCtx.messages.electronic.bandDosTitle
       : hasBand
-        ? viz.messages.electronic.bandTitle
-        : viz.messages.electronic.dosTitle;
+        ? plotCtx.messages.electronic.bandTitle
+        : plotCtx.messages.electronic.dosTitle;
 
   return (
     <ChartShell
@@ -223,17 +223,17 @@ export function BandDosChart({
           ) : null}
           {hasData && showControls && showEnergyRangeInput ? (
             <RangeNumberInput
-              label={viz.messages.electronic.energyRange}
+              label={plotCtx.messages.electronic.energyRange}
               value={displayedRange}
               onCommit={commitYRange}
-              minPlaceholder={viz.messages.common.min}
-              maxPlaceholder={viz.messages.common.max}
+              minPlaceholder={plotCtx.messages.common.min}
+              maxPlaceholder={plotCtx.messages.common.max}
             />
           ) : null}
           {headerExtra}
         </>
       }
-      footer={hasData && !bare ? <span>{viz.messages.common.zoomHint}</span> : undefined}
+      footer={hasData && !bare ? <span>{plotCtx.messages.common.zoomHint}</span> : undefined}
     >
       {hasData ? (
         <PlotlyHost
@@ -241,7 +241,7 @@ export function BandDosChart({
           data={built.traces}
           layout={built.layout}
           modules={built.modules}
-          plotly={viz.plotly}
+          plotly={plotCtx.plotly}
           onRelayout={handleRelayout}
           onDoubleClick={() => commitYRange(null)}
         />

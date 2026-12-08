@@ -1,17 +1,17 @@
-# @zetamat-ai/matsci-viz-kit
+# @zetamat-ai/matsci-plot-kit
 
 [中文](./README.zh-CN.md) | [English](./README.md)
 
-[![npm version](https://img.shields.io/npm/v/%40zetamat-ai%2Fmatsci-viz-kit.svg)](https://www.npmjs.com/package/@zetamat-ai/matsci-viz-kit)
-[![Live Demo](https://img.shields.io/badge/Storybook-%E5%9C%A8%E7%BA%BF%E6%BC%94%E7%A4%BA-ff4785.svg)](https://zetamat-ai.github.io/matsci-viz-kit/)
-[![CI](https://github.com/ZetaMat-AI/matsci-viz-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/ZetaMat-AI/matsci-viz-kit/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/%40zetamat-ai%2Fmatsci-plot-kit.svg)](https://www.npmjs.com/package/@zetamat-ai/matsci-plot-kit)
+[![Live Demo](https://img.shields.io/badge/Storybook-%E5%9C%A8%E7%BA%BF%E6%BC%94%E7%A4%BA-ff4785.svg)](https://zetamat-ai.github.io/matsci-plot-kit/)
+[![CI](https://github.com/ZetaMat-AI/matsci-plot-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/ZetaMat-AI/matsci-plot-kit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.zh-CN.md)
 
-`@zetamat-ai/matsci-viz-kit` 是一个面向材料科学展示场景的开源高性能 **React 19** 科学可视化组件库。它采用严格按子路径隔离的 **Plotly.js + Three.js** 双引擎架构，并基于 **Vite+（Vite 8 + Rolldown + Oxc + Vitest 5）** 构建，覆盖电子能带/态密度、声子色散/态密度、二维力学极坐标各向异性、线性光学吸收与各向异性，以及二元/三元/四元相图（2D & 3D）。
+`@zetamat-ai/matsci-plot-kit` 是一个面向材料科学展示场景的开源高性能 **React 19** 科学可视化组件库。它采用严格按子路径隔离的 **Plotly.js + Three.js** 双引擎架构，并基于 **Vite+（Vite 8 + Rolldown + Oxc + Vitest 5）** 构建，覆盖电子能带/态密度、声子色散/态密度、二维力学极坐标各向异性、线性光学吸收与各向异性，以及二元/三元/四元相图（2D & 3D）。
 
-- **在线 Storybook 演示**：https://zetamat-ai.github.io/matsci-viz-kit/
-- **面向 AI Agent / 订阅**：[llms.txt](https://zetamat-ai.github.io/matsci-viz-kit/llms.txt) · [llms-full.txt](https://zetamat-ai.github.io/matsci-viz-kit/llms-full.txt) · [SKILL.md](https://zetamat-ai.github.io/matsci-viz-kit/SKILL.md) · [all.schema.json](https://zetamat-ai.github.io/matsci-viz-kit/schemas/all.schema.json) · [rss.xml](https://zetamat-ai.github.io/matsci-viz-kit/rss.xml)
+- **在线 Storybook 演示**：https://zetamat-ai.github.io/matsci-plot-kit/
+- **面向 AI Agent / 订阅**：[llms.txt](https://zetamat-ai.github.io/matsci-plot-kit/llms.txt) · [llms-full.txt](https://zetamat-ai.github.io/matsci-plot-kit/llms-full.txt) · [SKILL.md](https://zetamat-ai.github.io/matsci-plot-kit/SKILL.md) · [all.schema.json](https://zetamat-ai.github.io/matsci-plot-kit/schemas/all.schema.json) · [rss.xml](https://zetamat-ai.github.io/matsci-plot-kit/rss.xml)
 
 ![三元 3D 相图与候选结构双向联动演示](./src/stories/assets/phase-diagram-ternary-synced.png)
 
@@ -40,18 +40,18 @@
 
 ## 概览
 
-`matsci-viz-kit` 是专为生产级材料科学前端应用打造的可复用科学图表工具包。它不绑定任何重型业务 UI 框架或老旧包装层，而是直接在 React 19 上封装了原生 **Plotly.js**（2D / 极坐标 / 三元平面）与 **Three.js**（3D 多元相图）宿主运行时，并配套规范 JSON Schema、纯数据适配器、跨布局同步上下文、内置中英双语国际化以及可自由定制的语义主题体系。
+`matsci-plot-kit` 是专为生产级材料科学前端应用打造的可复用科学图表工具包。它不绑定任何重型业务 UI 框架或老旧包装层，而是直接在 React 19 上封装了原生 **Plotly.js**（2D / 极坐标 / 三元平面）与 **Three.js**（3D 多元相图）宿主运行时，并配套规范 JSON Schema、纯数据适配器、跨布局同步上下文、内置中英双语国际化以及可自由定制的语义主题体系。
 
-如果本项目对你有帮助，欢迎到 [GitHub](https://github.com/ZetaMat-AI/matsci-viz-kit) 点个 **Star**，也非常欢迎提交 **Issue** 和 **Pull Request**！
+如果本项目对你有帮助，欢迎到 [GitHub](https://github.com/ZetaMat-AI/matsci-plot-kit) 点个 **Star**，也非常欢迎提交 **Issue** 和 **Pull Request**！
 
 ## 包发布状态
 
 本包的开源版本发布在 npm 公共仓库（`@zetamat-ai` 组织）：
 
 ```bash
-pnpm add @zetamat-ai/matsci-viz-kit
+pnpm add @zetamat-ai/matsci-plot-kit
 # 或
-npm install @zetamat-ai/matsci-viz-kit
+npm install @zetamat-ai/matsci-plot-kit
 ```
 
 它不是一个“页面级应用组件集合”，而是一个专注于材料科学图表可视化的底层能力包。你可以把它理解为：
@@ -88,7 +88,7 @@ npm install @zetamat-ai/matsci-viz-kit
 
 ## 项目定位
 
-`matsci-viz-kit` 的边界非常清晰：
+`matsci-plot-kit` 的边界非常清晰：
 
 - 接收结构清晰的规范科学数据（TypeScript + JSON Schema Draft 2020-12 校验）
 - 基于原生 Plotly.js 与 Three.js 运行时渲染高交互、容器自适应的 2D、极坐标、三元与 3D 图表
@@ -114,15 +114,15 @@ npm install @zetamat-ai/matsci-viz-kit
 
 - **双引擎统一策略**：所有 2D / 极坐标 / 三元平面图走 Plotly.js（`scatter` / `scattergl` / `scatterpolar` / `scatterternary`），3D 多元相图走 Three.js。
 - **严格按子路径隔离引擎**：`unbundle: true` 细粒度 ESM 导出，每次构建自动执行全量传递式模块依赖图审计 —— 2D 子路径绝不引入 `three`，3D 子路径绝不引入 `plotly.js`，`core`/`schemas`/`adapters` 绝不引入 `react`。
-- **零重型业务 UI 依赖**：不依赖 `react-plotly.js`、Recharts、AntD、Tailwind 或 `lucide-react`；内置交互控件基于 `@base-ui/react`、内联 SVG 与零优先级冲突作用域样式（`:where(.mvk-theme, .mvk-root)`）。
+- **零重型业务 UI 依赖**：不依赖 `react-plotly.js`、Recharts、AntD、Tailwind 或 `lucide-react`；内置交互控件基于 `@base-ui/react`、内联 SVG 与零优先级冲突作用域样式（`:where(.mpk-theme, .mpk-root)`）。
 - **单用与联动双模式**：既支持单组件受控，也提供开箱组合组件与 4 套轻量级同步 Context Provider，跨任意页面布局联动。
 - **默认扁平平铺展示**：去除了多余的嵌套卡片边框与阴影（如确实需要卡片框可显式开启 `bordered`），联动图上下画框与网格线像素对齐，状态图例采用轻量无框交互胶囊。
-- **宿主主导的主题与内置国际化**：单一干净的 `DEFAULT_THEME`，通过局部语义 token 与 `--mvk-*` CSS 变量同步驱动 UI、Plotly 与 Three.js；内置 `zh-CN` / `en` 文案并支持 `registerLocale()` 扩展。
+- **宿主主导的主题与内置国际化**：单一干净的 `DEFAULT_THEME`，通过局部语义 token 与 `--mpk-*` CSS 变量同步驱动 UI、Plotly 与 Three.js；内置 `zh-CN` / `en` 文案并支持 `registerLocale()` 扩展。
 - **导出与命令式 Ref**：支持工具栏或 React 19 `ref` 一键导出 `PNG` / `SVG` 与视角/缩放复位。
 
 ## 为什么这个包值得单独存在
 
-材料科学平台中的科学图表往往面临多套渲染库混用、数据解析逻辑散落在页面里、WebGL 上下文频繁重建与内存泄漏、样式与业务 UI 库强耦合等痛点。`matsci-viz-kit` 将这些能力收敛为清晰的工程边界：
+材料科学平台中的科学图表往往面临多套渲染库混用、数据解析逻辑散落在页面里、WebGL 上下文频繁重建与内存泄漏、样式与业务 UI 库强耦合等痛点。`matsci-plot-kit` 将这些能力收敛为清晰的工程边界：
 
 - **完整的运行时生命周期**：原生 `Plotly.react` + `ResizeObserver` 宿主与常驻 Three.js `WebGLRenderer` 引擎，显式管理创建、更新、缩放与销毁。
 - **针对性性能主路径**：`null` 分隔轨迹批处理、大数据自动 `scattergl`、迭代式极值扫描、原地单位/主题/筛选更新、四元共享内面去重。
@@ -134,7 +134,7 @@ npm install @zetamat-ai/matsci-viz-kit
 从 npm 安装，并按需安装你实际用到的渲染引擎 peer 依赖：
 
 ```bash
-pnpm add @zetamat-ai/matsci-viz-kit
+pnpm add @zetamat-ai/matsci-plot-kit
 # 按需安装渲染引擎：
 pnpm add plotly.js   # 用于 electronic、phonon、mechanical、optical、phase-diagram/2d
 pnpm add three       # 用于 phase-diagram/3d 与 ThreeHost
@@ -144,57 +144,57 @@ Peer 依赖范围：
 
 - `react >=19 <20`
 - `react-dom >=19 <20`
-- `plotly.js >=2.20.0 <5.0.0`（可选；或通过 `<MatsciVizProvider plotly={Plotly} />` 注入 `plotly.js-dist-min`）
+- `plotly.js >=2.20.0 <5.0.0`（可选；或通过 `<MatsciPlotProvider plotly={Plotly} />` 注入 `plotly.js-dist-min`）
 - `three >=0.152.0 <0.195.0`（可选）
 
 在应用入口引入一次包内样式：
 
 ```ts
-import '@zetamat-ai/matsci-viz-kit/style.css';
+import '@zetamat-ai/matsci-plot-kit/style.css';
 ```
 
 ## 对外导出
 
 推荐按子路径按需导入，以获得最精简的产物体积与引擎隔离效果：
 
-| 子路径                                                | 导出内容                                                                                                                                                                                                                                                                           | 所需引擎              |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `@zetamat-ai/matsci-viz-kit`                          | 根入口全量导出（`MatsciVizProvider`、主题、i18n、全部图表与同步上下文）                                                                                                                                                                                                            | 可选                  |
-| `@zetamat-ai/matsci-viz-kit/electronic`               | `BandStructureChart`、`DensityOfStatesChart`、`BandDosChart`、`EnergyRangeSyncProvider`                                                                                                                                                                                            | `plotly.js`           |
-| `@zetamat-ai/matsci-viz-kit/phonon`                   | `PhononBandChart`、`PhononDosChart`、`PhononBandDosChart`、`EnergyRangeSyncProvider`                                                                                                                                                                                               | `plotly.js`           |
-| `@zetamat-ai/matsci-viz-kit/mechanical`               | `MechanicalPolarChart`、`YoungsModulusChart`、`PoissonsRatioChart`、`ShearModulusChart`、`MechanicalPolarGroup`、`MechanicalAngleSyncProvider`                                                                                                                                     | `plotly.js`           |
-| `@zetamat-ai/matsci-viz-kit/optical`                  | `AbsorptionSpectrumChart`、`OpticalAnisotropyChart`、`OpticalSpectrumGroup`、`OpticalSyncProvider`                                                                                                                                                                                 | `plotly.js`           |
-| `@zetamat-ai/matsci-viz-kit/phase-diagram/2d`         | `BinaryPhaseDiagram`、`TernaryPhaseDiagram2D`、`PhaseDiagramSyncProvider`                                                                                                                                                                                                          | `plotly.js`           |
-| `@zetamat-ai/matsci-viz-kit/phase-diagram/3d`         | `TernaryPhaseDiagram3D`、`QuaternaryPhaseDiagram3D`、`PhaseDiagram3DScene`、`PhaseDiagramSyncProvider`                                                                                                                                                                             | `three`               |
-| `@zetamat-ai/matsci-viz-kit/phase-diagram`            | 懒加载统一分发器 `PhaseDiagram`（二元 2D / 三元 3D ↔ 2D 平面 / 四元 3D）                                                                                                                                                                                                           | `plotly.js` + `three` |
-| `@zetamat-ai/matsci-viz-kit/adapters`                 | 纯转换适配器（`adaptBandStructure`、`adaptDensityOfStates`、`adaptPhononDispersion`、`adaptPhononDos`、`adaptMechanicalPolar`、`adaptOpticalSpectrum`、`adaptPhaseDiagramPlot`、`deriveMechanicalPolarFromStiffness2D`、`computeBinaryLowerConvexHull`、`energyEvToWavelengthNm`） | 无                    |
-| `@zetamat-ai/matsci-viz-kit/schemas`                  | 规范 TypeScript 接口、运行时校验器、JSON Schema Draft 2020-12 生成器                                                                                                                                                                                                               | 无                    |
-| `@zetamat-ai/matsci-viz-kit/plotly`                   | 底层原生 React 19 `PlotlyHost`、按需模块加载器与轨迹批处理工具                                                                                                                                                                                                                     | `plotly.js`           |
-| `@zetamat-ai/matsci-viz-kit/three`                    | 底层原生 React 19 `ThreeHost`、框架无关 `ThreeSceneEngine` 与 GPU 释放工具                                                                                                                                                                                                         | `three`               |
-| `@zetamat-ai/matsci-viz-kit/core`                     | 零 React 依赖基础内核（主题 token、i18n、schema、Plotly 加载器、`ThreeSceneEngine`）                                                                                                                                                                                               | 可选                  |
-| `@zetamat-ai/matsci-viz-kit/style.css`                | 包级作用域样式表（`:where(.mvk-theme, .mvk-root)`）                                                                                                                                                                                                                                | 无                    |
-| `@zetamat-ai/matsci-viz-kit/llms.txt` 与 `./SKILL.md` | 随包提供的 AI Agent 接入指南与集成 Skill                                                                                                                                                                                                                                           | 无                    |
-| `@zetamat-ai/matsci-viz-kit/schemas/*.schema.json`    | 机器可读 JSON Schema（`all`、`electronic`、`phonon`、`mechanical`、`optical`、`phase-diagram`）                                                                                                                                                                                    | 无                    |
+| 子路径                                                 | 导出内容                                                                                                                                                                                                                                                                           | 所需引擎              |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `@zetamat-ai/matsci-plot-kit`                          | 根入口全量导出（`MatsciPlotProvider`、主题、i18n、全部图表与同步上下文）                                                                                                                                                                                                           | 可选                  |
+| `@zetamat-ai/matsci-plot-kit/electronic`               | `BandStructureChart`、`DensityOfStatesChart`、`BandDosChart`、`EnergyRangeSyncProvider`                                                                                                                                                                                            | `plotly.js`           |
+| `@zetamat-ai/matsci-plot-kit/phonon`                   | `PhononBandChart`、`PhononDosChart`、`PhononBandDosChart`、`EnergyRangeSyncProvider`                                                                                                                                                                                               | `plotly.js`           |
+| `@zetamat-ai/matsci-plot-kit/mechanical`               | `MechanicalPolarChart`、`YoungsModulusChart`、`PoissonsRatioChart`、`ShearModulusChart`、`MechanicalPolarGroup`、`MechanicalAngleSyncProvider`                                                                                                                                     | `plotly.js`           |
+| `@zetamat-ai/matsci-plot-kit/optical`                  | `AbsorptionSpectrumChart`、`OpticalAnisotropyChart`、`OpticalSpectrumGroup`、`OpticalSyncProvider`                                                                                                                                                                                 | `plotly.js`           |
+| `@zetamat-ai/matsci-plot-kit/phase-diagram/2d`         | `BinaryPhaseDiagram`、`TernaryPhaseDiagram2D`、`PhaseDiagramSyncProvider`                                                                                                                                                                                                          | `plotly.js`           |
+| `@zetamat-ai/matsci-plot-kit/phase-diagram/3d`         | `TernaryPhaseDiagram3D`、`QuaternaryPhaseDiagram3D`、`PhaseDiagram3DScene`、`PhaseDiagramSyncProvider`                                                                                                                                                                             | `three`               |
+| `@zetamat-ai/matsci-plot-kit/phase-diagram`            | 懒加载统一分发器 `PhaseDiagram`（二元 2D / 三元 3D ↔ 2D 平面 / 四元 3D）                                                                                                                                                                                                           | `plotly.js` + `three` |
+| `@zetamat-ai/matsci-plot-kit/adapters`                 | 纯转换适配器（`adaptBandStructure`、`adaptDensityOfStates`、`adaptPhononDispersion`、`adaptPhononDos`、`adaptMechanicalPolar`、`adaptOpticalSpectrum`、`adaptPhaseDiagramPlot`、`deriveMechanicalPolarFromStiffness2D`、`computeBinaryLowerConvexHull`、`energyEvToWavelengthNm`） | 无                    |
+| `@zetamat-ai/matsci-plot-kit/schemas`                  | 规范 TypeScript 接口、运行时校验器、JSON Schema Draft 2020-12 生成器                                                                                                                                                                                                               | 无                    |
+| `@zetamat-ai/matsci-plot-kit/plotly`                   | 底层原生 React 19 `PlotlyHost`、按需模块加载器与轨迹批处理工具                                                                                                                                                                                                                     | `plotly.js`           |
+| `@zetamat-ai/matsci-plot-kit/three`                    | 底层原生 React 19 `ThreeHost`、框架无关 `ThreeSceneEngine` 与 GPU 释放工具                                                                                                                                                                                                         | `three`               |
+| `@zetamat-ai/matsci-plot-kit/core`                     | 零 React 依赖基础内核（主题 token、i18n、schema、Plotly 加载器、`ThreeSceneEngine`）                                                                                                                                                                                               | 可选                  |
+| `@zetamat-ai/matsci-plot-kit/style.css`                | 包级作用域样式表（`:where(.mpk-theme, .mpk-root)`）                                                                                                                                                                                                                                | 无                    |
+| `@zetamat-ai/matsci-plot-kit/llms.txt` 与 `./SKILL.md` | 随包提供的 AI Agent 接入指南与集成 Skill                                                                                                                                                                                                                                           | 无                    |
+| `@zetamat-ai/matsci-plot-kit/schemas/*.schema.json`    | 机器可读 JSON Schema（`all`、`electronic`、`phonon`、`mechanical`、`optical`、`phase-diagram`）                                                                                                                                                                                    | 无                    |
 
 ## 快速开始
 
 ### 电子能带 + 态密度耦合联动图
 
 ```tsx
-import { MatsciVizProvider } from '@zetamat-ai/matsci-viz-kit';
-import { adaptBandStructure, adaptDensityOfStates } from '@zetamat-ai/matsci-viz-kit/adapters';
-import { BandDosChart } from '@zetamat-ai/matsci-viz-kit/electronic';
-import '@zetamat-ai/matsci-viz-kit/style.css';
+import { MatsciPlotProvider } from '@zetamat-ai/matsci-plot-kit';
+import { adaptBandStructure, adaptDensityOfStates } from '@zetamat-ai/matsci-plot-kit/adapters';
+import { BandDosChart } from '@zetamat-ai/matsci-plot-kit/electronic';
+import '@zetamat-ai/matsci-plot-kit/style.css';
 
 export function ElectronicPanel({ rawBand, rawDos }: { rawBand: unknown; rawDos: unknown }) {
   return (
-    <MatsciVizProvider locale="zh-CN" theme={{ primary: '#0f766e', bandPrimary: '#0f766e' }}>
+    <MatsciPlotProvider locale="zh-CN" theme={{ primary: '#0f766e', bandPrimary: '#0f766e' }}>
       <BandDosChart
         band={adaptBandStructure(rawBand)}
         dos={adaptDensityOfStates(rawDos)}
         height={420}
       />
-    </MatsciVizProvider>
+    </MatsciPlotProvider>
   );
 }
 ```
@@ -202,12 +202,12 @@ export function ElectronicPanel({ rawBand, rawDos }: { rawBand: unknown; rawDos:
 ### 统一相图组件（二元 / 三元 3D ↔ 2D / 四元 3D）与候选表双向联动
 
 ```tsx
-import { adaptPhaseDiagramPlot } from '@zetamat-ai/matsci-viz-kit/adapters';
+import { adaptPhaseDiagramPlot } from '@zetamat-ai/matsci-plot-kit/adapters';
 import {
   PhaseDiagram,
   PhaseDiagramSyncProvider,
   usePhaseDiagramSync,
-} from '@zetamat-ai/matsci-viz-kit/phase-diagram';
+} from '@zetamat-ai/matsci-plot-kit/phase-diagram';
 
 function SyncedCandidateList({ points }: { points: Array<{ id: string; formula: string }> }) {
   const sync = usePhaseDiagramSync();
@@ -242,9 +242,9 @@ export function HullPanel({ apiPayload }: { apiPayload: unknown }) {
 ### 其他领域组合组件
 
 ```tsx
-import { PhononBandDosChart } from '@zetamat-ai/matsci-viz-kit/phonon';
-import { MechanicalPolarGroup } from '@zetamat-ai/matsci-viz-kit/mechanical';
-import { OpticalSpectrumGroup } from '@zetamat-ai/matsci-viz-kit/optical';
+import { PhononBandDosChart } from '@zetamat-ai/matsci-plot-kit/phonon';
+import { MechanicalPolarGroup } from '@zetamat-ai/matsci-plot-kit/mechanical';
+import { OpticalSpectrumGroup } from '@zetamat-ai/matsci-plot-kit/optical';
 
 // 声子色散 + DOS（支持 THz <-> cm⁻¹ 原地切换）
 <PhononBandDosChart dispersion={phononDisp} dos={phononDos} defaultUnit="THz" height={420} />
@@ -266,7 +266,7 @@ import { OpticalSpectrumGroup } from '@zetamat-ai/matsci-viz-kit/optical';
 - `bordered`（`ChartShell`）：按需开启卡片边框与阴影（默认为无边框平铺）
 - `showControls`：控制是否展示内置交互工具栏（区间输入、单位切换、重置、导出、全屏）
 - `toolbarSlot` / `headerExtra`：替换或扩展工具栏区域
-- `icons`：局部覆写 `MatsciVizIcons` 任意图标槽位
+- `icons`：局部覆写 `MatsciPlotIcons` 任意图标槽位
 - `className` / `style`：宿主外层样式挂钩
 
 ### 渲染与性能
@@ -296,7 +296,7 @@ import { OpticalSpectrumGroup } from '@zetamat-ai/matsci-viz-kit/optical';
 | 线性光学   | `OpticalSpectrumData`                                                             | `./schemas/optical.schema.json`       | `adaptOpticalSpectrum`、`energyEvToWavelengthNm`               |
 | 相图       | `BinaryPhaseDiagramData`、`TernaryPhaseDiagramData`、`QuaternaryPhaseDiagramData` | `./schemas/phase-diagram.schema.json` | `adaptPhaseDiagramPlot`、`computeBinaryLowerConvexHull`        |
 
-建议把后端接口 DTO、`pymatgen` 导出文件、CSV 表格及 $C_{ij}$ 刚度张量转换全部放在 `@zetamat-ai/matsci-viz-kit/adapters` 边界内完成，使图表组件本身保持纯粹、易测、不耦合任何具体后端方言。
+建议把后端接口 DTO、`pymatgen` 导出文件、CSV 表格及 $C_{ij}$ 刚度张量转换全部放在 `@zetamat-ai/matsci-plot-kit/adapters` 边界内完成，使图表组件本身保持纯粹、易测、不耦合任何具体后端方言。
 
 ## 组件与架构概览
 
@@ -306,7 +306,7 @@ import { OpticalSpectrumGroup } from '@zetamat-ai/matsci-viz-kit/optical';
 
 ### 2. 同步上下文与全局配置层
 
-`MatsciVizProvider` 提供支持多层嵌套合并的语义主题 token、国际化文案与可选 Plotly 运行时注入；4 套相互独立的同步 Provider（`src/sync/*`）在跨布局联动时互不干扰。
+`MatsciPlotProvider` 提供支持多层嵌套合并的语义主题 token、国际化文案与可选 Plotly 运行时注入；4 套相互独立的同步 Provider（`src/sync/*`）在跨布局联动时互不干扰。
 
 ### 3. 双引擎宿主层
 
@@ -325,7 +325,7 @@ import { OpticalSpectrumGroup } from '@zetamat-ai/matsci-viz-kit/optical';
 
 ### Plotly 2D / 极坐标 / 三元平面主链路
 
-1. 宿主通过 `@zetamat-ai/matsci-viz-kit/adapters` 将上游原始数据归一化（或直接传入规范 JSON）。
+1. 宿主通过 `@zetamat-ai/matsci-plot-kit/adapters` 将上游原始数据归一化（或直接传入规范 JSON）。
 2. 图表组件在开发模式下校验 Schema，并通过 `useMemo` 生成纯 `traces`、`layout` 与所需 `modules`。
 3. `PlotlyHost` 按需加载对应 Plotly 子模块（或复用宿主注入实例），调用 `Plotly.react` 完成绘制。
 4. 容器尺寸变化经 `use-resize-observer` + `requestAnimationFrame` 合并后调用 `Plotly.Plots.resize`。
@@ -386,7 +386,7 @@ import { OpticalSpectrumGroup } from '@zetamat-ai/matsci-viz-kit/optical';
 
 ### 零依赖内置工具栏与图标自定义
 
-全部工具栏图标（`resetView`、`download`、`fullscreen`、`exitFullscreen`、`edit`、`check`、`close`）均为内置内联 SVG，可通过 `icons?: Partial<MatsciVizIcons>` 按槽位替换为任意 `ReactNode`，也可通过 `showControls={false}`、`toolbarSlot`、`headerExtra` 自由裁剪。
+全部工具栏图标（`resetView`、`download`、`fullscreen`、`exitFullscreen`、`edit`、`check`、`close`）均为内置内联 SVG，可通过 `icons?: Partial<MatsciPlotIcons>` 按槽位替换为任意 `ReactNode`，也可通过 `showControls={false}`、`toolbarSlot`、`headerExtra` 自由裁剪。
 
 ### 全屏模式
 
@@ -396,12 +396,12 @@ import { OpticalSpectrumGroup } from '@zetamat-ai/matsci-viz-kit/optical';
 
 ### 语义主题 Token 与 CSS 变量
 
-组件库不内置强耦合的亮/暗主题切换逻辑，而是提供单一干净的 `DEFAULT_THEME` 与 `createMatsciVizTheme()`。宿主可通过 `<MatsciVizProvider theme={...} />`（支持多层嵌套合并）、单组件 `theme` 或 `--mvk-*` CSS 变量自由定制任意色板，一套语义 token 同步驱动 UI、Plotly 与 Three.js 场景：
+组件库不内置强耦合的亮/暗主题切换逻辑，而是提供单一干净的 `DEFAULT_THEME` 与 `createMatsciPlotTheme()`。宿主可通过 `<MatsciPlotProvider theme={...} />`（支持多层嵌套合并）、单组件 `theme` 或 `--mpk-*` CSS 变量自由定制任意色板，一套语义 token 同步驱动 UI、Plotly 与 Three.js 场景：
 
 ```tsx
-import { createMatsciVizTheme, MatsciVizProvider } from '@zetamat-ai/matsci-viz-kit';
+import { createMatsciPlotTheme, MatsciPlotProvider } from '@zetamat-ai/matsci-plot-kit';
 
-const darkHostTheme = createMatsciVizTheme({
+const darkHostTheme = createMatsciPlotTheme({
   surface: '#0f172a',
   plotBackground: '#162033',
   ink: '#e2e8f0',
@@ -413,13 +413,13 @@ const darkHostTheme = createMatsciVizTheme({
 });
 
 export function App({ children }: { children: React.ReactNode }) {
-  return <MatsciVizProvider theme={darkHostTheme}>{children}</MatsciVizProvider>;
+  return <MatsciPlotProvider theme={darkHostTheme}>{children}</MatsciPlotProvider>;
 }
 ```
 
 ### 国际化
 
-- 内置 `'zh-CN'` 与 `'en'` 双语词典（`<MatsciVizProvider locale="zh-CN">`）。
+- 内置 `'zh-CN'` 与 `'en'` 双语词典（`<MatsciPlotProvider locale="zh-CN">`）。
 - 支持 `registerLocale('ja', partialMessages)` 注册扩展语种，或通过组件级 `texts` 覆写任意文案。
 
 ## 导出能力
@@ -429,8 +429,8 @@ export function App({ children }: { children: React.ReactNode }) {
 
 ## 宿主集成建议
 
-- **优先使用领域子路径**：仅需 2D 图表时请直接导入 `@zetamat-ai/matsci-viz-kit/electronic` 或 `@zetamat-ai/matsci-viz-kit/phase-diagram/2d`，彻底避免打包 `three`。
-- **复用宿主已有 Plotly 包**：若宿主已引入 `plotly.js-dist-min` 或自定义精简版 Plotly，在 `<MatsciVizProvider plotly={Plotly} />` 统一注入即可，避免重复打包。
+- **优先使用领域子路径**：仅需 2D 图表时请直接导入 `@zetamat-ai/matsci-plot-kit/electronic` 或 `@zetamat-ai/matsci-plot-kit/phase-diagram/2d`，彻底避免打包 `three`。
+- **复用宿主已有 Plotly 包**：若宿主已引入 `plotly.js-dist-min` 或自定义精简版 Plotly，在 `<MatsciPlotProvider plotly={Plotly} />` 统一注入即可，避免重复打包。
 - **数据转换收口在 `./adapters`**：将后端接口 DTO、`pymatgen` JSON、CSV 或 $C_{ij}$ 张量在数据层转换为规范 Schema 再传入组件。
 - **去重 Peer 依赖**：由宿主统一提供单一版本的 `react`、`react-dom`、`plotly.js` 与 `three`。
 
@@ -438,11 +438,11 @@ export function App({ children }: { children: React.ReactNode }) {
 
 本仓库与 npm 包均内置面向 AI 编程助手的机器可读文档与 Schema：
 
-- **精简 LLM 指南**：`@zetamat-ai/matsci-viz-kit/llms.txt` · https://zetamat-ai.github.io/matsci-viz-kit/llms.txt
-- **单文件完整上下文**：https://zetamat-ai.github.io/matsci-viz-kit/llms-full.txt（自动从源码抽取 Props、Schema、同步上下文接口与完整 README）
-- **消费侧 Agent Skill**：`@zetamat-ai/matsci-viz-kit/SKILL.md` · https://zetamat-ai.github.io/matsci-viz-kit/SKILL.md
-- **JSON Schema Draft 2020-12 目录**：`@zetamat-ai/matsci-viz-kit/schemas/*.schema.json` · https://zetamat-ai.github.io/matsci-viz-kit/schemas/all.schema.json
-- **版本更新 RSS**：https://zetamat-ai.github.io/matsci-viz-kit/rss.xml
+- **精简 LLM 指南**：`@zetamat-ai/matsci-plot-kit/llms.txt` · https://zetamat-ai.github.io/matsci-plot-kit/llms.txt
+- **单文件完整上下文**：https://zetamat-ai.github.io/matsci-plot-kit/llms-full.txt（自动从源码抽取 Props、Schema、同步上下文接口与完整 README）
+- **消费侧 Agent Skill**：`@zetamat-ai/matsci-plot-kit/SKILL.md` · https://zetamat-ai.github.io/matsci-plot-kit/SKILL.md
+- **JSON Schema Draft 2020-12 目录**：`@zetamat-ai/matsci-plot-kit/schemas/*.schema.json` · https://zetamat-ai.github.io/matsci-plot-kit/schemas/all.schema.json
+- **版本更新 RSS**：https://zetamat-ai.github.io/matsci-plot-kit/rss.xml
 
 ## 开发命令
 
@@ -473,8 +473,8 @@ pnpm release:publish:npm --dry-run
 pnpm release:publish:mirror
 ```
 
-- **GitHub Pages（Storybook + AI 资产）**：每次推送到 `main` 自动触发 [.github/workflows/deploy-storybook.yml](./.github/workflows/deploy-storybook.yml)，构建库产物与静态 Storybook（同步发布 `llms.txt`、`llms-full.txt`、`SKILL.md`、`rss.xml` 与 `schemas/*.schema.json`）并部署至 https://zetamat-ai.github.io/matsci-viz-kit/。
-- **开源 npm 发布（`@zetamat-ai/matsci-viz-kit`）**：推荐通过 [.github/workflows/publish-npm.yml](./.github/workflows/publish-npm.yml) 自动完成 —— 推送与 `package.json` 版本一致的 tag（如 `v0.1.1`），或在 GitHub Actions 页面通过 `workflow_dispatch` 手动触发（支持 `dry_run` 与自定义 `tag`）。未配置 `NPM_TOKEN` 时自动使用 **npm Trusted Publishing（OIDC + `--provenance`）**，也支持配置 `NPM_TOKEN` 回退。
+- **GitHub Pages（Storybook + AI 资产）**：每次推送到 `main` 自动触发 [.github/workflows/deploy-storybook.yml](./.github/workflows/deploy-storybook.yml)，构建库产物与静态 Storybook（同步发布 `llms.txt`、`llms-full.txt`、`SKILL.md`、`rss.xml` 与 `schemas/*.schema.json`）并部署至 https://zetamat-ai.github.io/matsci-plot-kit/。
+- **开源 npm 发布（`@zetamat-ai/matsci-plot-kit`）**：推荐通过 [.github/workflows/publish-npm.yml](./.github/workflows/publish-npm.yml) 自动完成 —— 推送与 `package.json` 版本一致的 tag（如 `v0.1.1`），或在 GitHub Actions 页面通过 `workflow_dispatch` 手动触发（支持 `dry_run` 与自定义 `tag`）。未配置 `NPM_TOKEN` 时自动使用 **npm Trusted Publishing（OIDC + `--provenance`）**，也支持配置 `NPM_TOKEN` 回退。
 - **私有/镜像仓发布**：复制 [.env.publish.example](./.env.publish.example) 为 `.env.publish.local`（已 gitignore），配置 `MIRROR_REGISTRY` / `MIRROR_SCOPE` / `MIRROR_NPMRC` 后运行 `pnpm release:publish:mirror`。
 
 ## 参与贡献

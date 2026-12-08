@@ -6,7 +6,7 @@ import {
   type PlotlyTraceModule,
 } from '../../../core/plotly';
 import { formatMessage } from '../../../i18n/registry';
-import type { MatsciVizMessages } from '../../../i18n/types';
+import type { MatsciPlotMessages } from '../../../i18n/types';
 import type {
   BinaryHullSegment,
   BinaryPhaseDiagramData,
@@ -15,7 +15,7 @@ import type {
 import type { NumericRange } from '../../../sync/EnergyRangeSyncProvider';
 import type { PhaseStatusKey, PhaseStatusVisibility } from '../../../sync/PhaseDiagramSyncProvider';
 import { themeToPlotlyBaseLayout } from '../../../theme/resolveTheme';
-import type { MatsciVizThemeTokens } from '../../../theme/types';
+import type { MatsciPlotThemeTokens } from '../../../theme/types';
 import {
   computeAutoPhaseEnergyRange,
   getPhaseStatusColor,
@@ -26,8 +26,8 @@ const DRAW_ORDER: readonly PhaseStatusKey[] = ['other', 'metastable', 'stable'];
 
 export interface BuildBinaryPhasePlotOptions {
   data: BinaryPhaseDiagramData | null | undefined;
-  theme: MatsciVizThemeTokens;
-  messages: MatsciVizMessages;
+  theme: MatsciPlotThemeTokens;
+  messages: MatsciPlotMessages;
   visibleStatuses: PhaseStatusVisibility;
   selectedId?: string | null;
   energyRange?: NumericRange | null;

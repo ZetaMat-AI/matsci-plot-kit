@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { PhaseDiagram } from '../charts/phase-diagram/PhaseDiagram';
 import { SAMPLE_BINARY_PHASE_DATA, SAMPLE_TERNARY_PHASE_DATA } from '../demo/fixtures';
-import { MatsciVizProvider } from '../provider';
+import { MatsciPlotProvider } from '../provider';
 import type { PlotlyRuntimeLike } from '../provider/types';
 
 function createMockPlotly() {
@@ -22,9 +22,9 @@ describe('Unified PhaseDiagram auto-dispatcher', () => {
   it('dispatches Binary (dimension=2) to BinaryPhaseDiagram', async () => {
     const mock = createMockPlotly();
     render(
-      <MatsciVizProvider plotly={mock.runtime}>
+      <MatsciPlotProvider plotly={mock.runtime}>
         <PhaseDiagram data={SAMPLE_BINARY_PHASE_DATA} />
-      </MatsciVizProvider>,
+      </MatsciPlotProvider>,
     );
     await waitFor(() => expect(mock.react).toHaveBeenCalledTimes(1));
     expect(screen.getByText(/Mo–S Binary Phase Diagram/)).toBeInTheDocument();
@@ -33,9 +33,9 @@ describe('Unified PhaseDiagram auto-dispatcher', () => {
   it('dispatches Ternary (dimension=3) to 2D Flat when defaultTernaryViewMode="2d" and renders view mode switcher', async () => {
     const mock = createMockPlotly();
     render(
-      <MatsciVizProvider plotly={mock.runtime}>
+      <MatsciPlotProvider plotly={mock.runtime}>
         <PhaseDiagram data={SAMPLE_TERNARY_PHASE_DATA} defaultTernaryViewMode="2d" />
-      </MatsciVizProvider>,
+      </MatsciPlotProvider>,
     );
     await waitFor(() => expect(mock.react).toHaveBeenCalledTimes(1));
     expect(screen.getByRole('button', { name: '3D' })).toBeInTheDocument();

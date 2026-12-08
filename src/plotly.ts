@@ -1,8 +1,8 @@
 export * from './core/plotly';
-export { MatsciVizProvider, useMatsciViz } from './provider';
+export { MatsciPlotProvider, useMatsciPlot } from './provider';
 export type {
-  MatsciVizContextValue,
-  MatsciVizLocalOverrides,
-  MatsciVizProviderProps,
+  MatsciPlotContextValue,
+  MatsciPlotLocalOverrides,
+  MatsciPlotProviderProps,
   PlotlyRuntimeLike,
 } from './provider';

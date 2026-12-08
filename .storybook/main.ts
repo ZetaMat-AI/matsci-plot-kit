@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { StorybookConfig } from '@storybook/react-vite';
 
-const REPO_URL = 'https://github.com/ZetaMat-AI/matsci-viz-kit';
+const REPO_URL = 'https://github.com/ZetaMat-AI/matsci-plot-kit';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const excludeBenchmarks = process.env.STORYBOOK_EXCLUDE_BENCHMARKS === '1';
 

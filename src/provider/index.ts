@@ -1,7 +1,7 @@
 export type {
-  MatsciVizContextValue,
-  MatsciVizLocalOverrides,
-  MatsciVizProviderProps,
+  MatsciPlotContextValue,
+  MatsciPlotLocalOverrides,
+  MatsciPlotProviderProps,
   PlotlyRuntimeLike,
 } from './types';
-export { MatsciVizProvider, useMatsciViz } from './MatsciVizProvider';
+export { MatsciPlotProvider, useMatsciPlot } from './MatsciPlotProvider';

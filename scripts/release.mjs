@@ -200,7 +200,7 @@ function shouldUseStagingDirectory(plan) {
 }
 
 function createStagedPublishDir(plan) {
-  const stageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'matsci-viz-release-'));
+  const stageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'matsci-plot-release-'));
 
   fs.cpSync(path.join(cwd, 'dist'), path.join(stageDir, 'dist'), {
     recursive: true,
@@ -213,7 +213,7 @@ function createStagedPublishDir(plan) {
     });
   }
 
-  const skillRelPath = path.join('skills', 'matsci-viz-kit', 'SKILL.md');
+  const skillRelPath = path.join('skills', 'matsci-plot-kit', 'SKILL.md');
   if (fs.existsSync(path.join(cwd, skillRelPath))) {
     fs.mkdirSync(path.dirname(path.join(stageDir, skillRelPath)), { recursive: true });
     fs.copyFileSync(path.join(cwd, skillRelPath), path.join(stageDir, skillRelPath));

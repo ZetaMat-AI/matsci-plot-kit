@@ -19,10 +19,10 @@ import {
   ChartEmptyState,
   ChartShell,
   RangeNumberInput,
-  type MatsciVizIcons,
+  type MatsciPlotIcons,
 } from '../../../primitives';
-import { useMatsciViz } from '../../../provider/MatsciVizProvider';
-import type { MatsciVizLocalOverrides } from '../../../provider/types';
+import { useMatsciPlot } from '../../../provider/MatsciPlotProvider';
+import type { MatsciPlotLocalOverrides } from '../../../provider/types';
 import {
   validateMulticomponentPhaseDiagramData,
   type MulticomponentPhasePoint,
@@ -47,7 +47,7 @@ import {
 } from './PhaseDiagram3DScene';
 
 // @agent-extract-start:phase-3d-props
-export interface PhaseDiagram3DCommonProps extends MatsciVizLocalOverrides {
+export interface PhaseDiagram3DCommonProps extends MatsciPlotLocalOverrides {
   title?: ReactNode;
   subtitle?: ReactNode;
   height?: number | string;
@@ -64,7 +64,7 @@ export interface PhaseDiagram3DCommonProps extends MatsciVizLocalOverrides {
   onMetastableThresholdMevChange?: (mev: number) => void;
   toolbarSlot?: ReactNode;
   headerExtra?: ReactNode;
-  icons?: Partial<MatsciVizIcons>;
+  icons?: Partial<MatsciPlotIcons>;
   className?: string;
   style?: CSSProperties;
   ref?: Ref<ThreeHostHandle>;
@@ -118,7 +118,7 @@ function PhaseDiagram3DView({
   style,
   ref,
 }: Internal3DViewProps) {
-  const viz = useMatsciViz({ locale, theme, texts });
+  const plotCtx = useMatsciPlot({ locale, theme, texts });
   const {
     sync,
     selectedId,
@@ -193,7 +193,7 @@ function PhaseDiagram3DView({
 
   const latestPropsRef = useRef({
     data,
-    theme: viz.theme,
+    theme: plotCtx.theme,
     visibleStatuses,
     selectedId,
     energyRange,
@@ -203,7 +203,7 @@ function PhaseDiagram3DView({
   useEffect(() => {
     latestPropsRef.current = {
       data,
-      theme: viz.theme,
+      theme: plotCtx.theme,
       visibleStatuses,
       selectedId,
       energyRange,
@@ -261,15 +261,15 @@ function PhaseDiagram3DView({
   }, [selectedId]);
 
   useEffect(() => {
-    sceneControllerRef.current?.setTheme(viz.theme);
-  }, [viz.theme]);
+    sceneControllerRef.current?.setTheme(plotCtx.theme);
+  }, [plotCtx.theme]);
 
   const handleExportPng = useCallback(() => {
     const controller = sceneControllerRef.current;
     if (!controller) return;
     const legendItems = (['stable', 'metastable', 'other'] as const).map((status) => ({
-      label: getPhaseStatusLabel(status, thresholdMev, viz.messages),
-      color: getPhaseStatusColor(status, viz.theme),
+      label: getPhaseStatusLabel(status, thresholdMev, plotCtx.messages),
+      color: getPhaseStatusColor(status, plotCtx.theme),
       filled: status === 'stable',
     }));
     const dataUrl = controller.exportPngDataUrl(legendItems);
@@ -277,7 +277,7 @@ function PhaseDiagram3DView({
       dataUrl,
       isTernary ? 'ternary-phase-diagram-3d.png' : 'quaternary-phase-diagram-3d.png',
     );
-  }, [isTernary, thresholdMev, viz.messages, viz.theme]);
+  }, [isTernary, thresholdMev, plotCtx.messages, plotCtx.theme]);
 
   const setMergedRef = useCallback(
     (handle: ThreeHostHandle | null) => {
@@ -288,10 +288,10 @@ function PhaseDiagram3DView({
   );
 
   const hasData = Boolean(data && data.points.length > 0);
-  const energyUnit = data?.energyUnit ?? viz.messages.phaseDiagram.energyUnit;
+  const energyUnit = data?.energyUnit ?? plotCtx.messages.phaseDiagram.energyUnit;
   const baseTitle = isTernary
-    ? viz.messages.phaseDiagram.ternary3dTitle
-    : viz.messages.phaseDiagram.quaternary3dTitle;
+    ? plotCtx.messages.phaseDiagram.ternary3dTitle
+    : plotCtx.messages.phaseDiagram.quaternary3dTitle;
   const systemTitle = data ? `${data.elements.join('–')} ${baseTitle}` : baseTitle;
 
   return (
@@ -324,36 +324,36 @@ function PhaseDiagram3DView({
               visibleStatuses={visibleStatuses}
               thresholdMev={thresholdMev}
               onToggleStatus={toggleStatus}
-              theme={viz.theme}
-              messages={viz.messages}
+              theme={plotCtx.theme}
+              messages={plotCtx.messages}
             />
           ) : null}
           {hasData && showControls && showThresholdControl ? (
             <MetastableThresholdEditor
               valueMev={thresholdMev}
               onChangeMev={commitThreshold}
-              messages={viz.messages}
+              messages={plotCtx.messages}
             />
           ) : null}
           {hasData && isTernary && showControls && showEnergyRangeControl ? (
             <RangeNumberInput
-              label={viz.messages.phaseDiagram.formationEnergyLabel}
+              label={plotCtx.messages.phaseDiagram.formationEnergyLabel}
               value={energyRange ?? defaultEnergyRange}
               onCommit={commitEnergyRange}
               step={0.1}
-              minPlaceholder={viz.messages.common.min}
-              maxPlaceholder={viz.messages.common.max}
+              minPlaceholder={plotCtx.messages.common.min}
+              maxPlaceholder={plotCtx.messages.common.max}
             />
           ) : null}
           {headerExtra}
         </>
       }
-      footer={hasData && !bare ? <span>{viz.messages.common.orbitHint}</span> : undefined}
+      footer={hasData && !bare ? <span>{plotCtx.messages.common.orbitHint}</span> : undefined}
     >
       {!hasData ? (
         <ChartEmptyState />
       ) : webglError ? (
-        <ChartEmptyState title={viz.messages.common.renderError} description={webglError} />
+        <ChartEmptyState title={plotCtx.messages.common.renderError} description={webglError} />
       ) : (
         <>
           <ThreeHost
@@ -365,7 +365,7 @@ function PhaseDiagram3DView({
           />
           <div
             ref={tooltipElRef}
-            className="mvk-tooltip-popup"
+            className="mpk-tooltip-popup"
             style={{
               position: 'fixed',
               top: 0,
@@ -379,10 +379,10 @@ function PhaseDiagram3DView({
                 <strong>{hoveredRecord.formula}</strong>
                 {hoveredRecord.materialId ? <div>{hoveredRecord.materialId}</div> : null}
                 <div>
-                  {`${viz.messages.phaseDiagram.formationEnergyLabel}: ${hoveredRecord.formationEnergy.toFixed(3)} ${energyUnit}`}
+                  {`${plotCtx.messages.phaseDiagram.formationEnergyLabel}: ${hoveredRecord.formationEnergy.toFixed(3)} ${energyUnit}`}
                 </div>
                 <div>
-                  {`${viz.messages.phaseDiagram.energyAboveHullLabel}: ${hoveredRecord.energyAboveHull.toFixed(3)} ${energyUnit}`}
+                  {`${plotCtx.messages.phaseDiagram.energyAboveHullLabel}: ${hoveredRecord.energyAboveHull.toFixed(3)} ${energyUnit}`}
                 </div>
               </div>
             ) : null}

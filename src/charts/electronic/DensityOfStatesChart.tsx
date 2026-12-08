@@ -16,17 +16,17 @@ import {
   ChartEmptyState,
   ChartShell,
   RangeNumberInput,
-  type MatsciVizIcons,
+  type MatsciPlotIcons,
 } from '../../primitives';
-import { useMatsciViz } from '../../provider/MatsciVizProvider';
-import type { MatsciVizLocalOverrides } from '../../provider/types';
+import { useMatsciPlot } from '../../provider/MatsciPlotProvider';
+import type { MatsciPlotLocalOverrides } from '../../provider/types';
 import { validateDensityOfStatesData, type DensityOfStatesData } from '../../schemas/electronic';
 import { warnInvalidSchema } from '../../schemas/validation';
 import { useEnergyRangeSync, type NumericRange } from '../../sync/EnergyRangeSyncProvider';
 import { buildElectronicPlot } from './electronicPlotBuilder';
 
 // @agent-extract-start:dos-chart-props
-export interface DensityOfStatesChartProps extends MatsciVizLocalOverrides {
+export interface DensityOfStatesChartProps extends MatsciPlotLocalOverrides {
   data: DensityOfStatesData | null | undefined;
   title?: ReactNode;
   subtitle?: ReactNode;
@@ -44,7 +44,7 @@ export interface DensityOfStatesChartProps extends MatsciVizLocalOverrides {
   onHoverEnergyChange?: (energy: number | null) => void;
   toolbarSlot?: ReactNode;
   headerExtra?: ReactNode;
-  icons?: Partial<MatsciVizIcons>;
+  icons?: Partial<MatsciPlotIcons>;
   className?: string;
   style?: CSSProperties;
   ref?: Ref<PlotlyHostHandle>;
@@ -76,7 +76,7 @@ export function DensityOfStatesChart({
   style,
   ref,
 }: DensityOfStatesChartProps) {
-  const viz = useMatsciViz({ locale, theme, texts, plotly });
+  const plotCtx = useMatsciPlot({ locale, theme, texts, plotly });
   const sync = useEnergyRangeSync();
   const hostRef = useRef<PlotlyHostHandle | null>(null);
   const [localYRange, setLocalYRange] = useState<NumericRange | null>(null);
@@ -117,20 +117,20 @@ export function DensityOfStatesChart({
     () =>
       buildElectronicPlot({
         dos: data,
-        theme: viz.theme,
-        messages: viz.messages,
+        theme: plotCtx.theme,
+        messages: plotCtx.messages,
         yRange: activeYRange,
         showFermiLine,
         showYAxisLabels,
       }),
-    [data, viz.theme, viz.messages, activeYRange, showFermiLine, showYAxisLabels],
+    [data, plotCtx.theme, plotCtx.messages, activeYRange, showFermiLine, showYAxisLabels],
   );
 
   const hasData = Boolean(data && data.energies.length > 0 && data.series.length > 0);
   usePlotlyHoverShape(
     hostRef,
     built.baseShapes,
-    { axis: 'y', value: activeHoverEnergy, color: viz.theme.accent },
+    { axis: 'y', value: activeHoverEnergy, color: plotCtx.theme.accent },
     hasData,
   );
 
@@ -167,7 +167,7 @@ export function DensityOfStatesChart({
 
   return (
     <ChartShell
-      title={title ?? (bare ? undefined : viz.messages.electronic.dosTitle)}
+      title={title ?? (bare ? undefined : plotCtx.messages.electronic.dosTitle)}
       subtitle={subtitle}
       bare={bare}
       height={height}
@@ -198,17 +198,17 @@ export function DensityOfStatesChart({
         <>
           {hasData && showControls && showEnergyRangeInput ? (
             <RangeNumberInput
-              label={viz.messages.electronic.energyRange}
+              label={plotCtx.messages.electronic.energyRange}
               value={displayedRange}
               onCommit={commitYRange}
-              minPlaceholder={viz.messages.common.min}
-              maxPlaceholder={viz.messages.common.max}
+              minPlaceholder={plotCtx.messages.common.min}
+              maxPlaceholder={plotCtx.messages.common.max}
             />
           ) : null}
           {headerExtra}
         </>
       }
-      footer={hasData && !bare ? <span>{viz.messages.common.zoomHint}</span> : undefined}
+      footer={hasData && !bare ? <span>{plotCtx.messages.common.zoomHint}</span> : undefined}
     >
       {hasData ? (
         <PlotlyHost
@@ -216,7 +216,7 @@ export function DensityOfStatesChart({
           data={built.traces}
           layout={built.layout}
           modules={built.modules}
-          plotly={viz.plotly}
+          plotly={plotCtx.plotly}
           onRelayout={handleRelayout}
           onDoubleClick={() => commitYRange(null)}
           onHover={sync || onHoverEnergyChange ? handleHover : undefined}

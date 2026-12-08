@@ -12,18 +12,18 @@ import {
   SAMPLE_PHONON_DATA,
 } from '../demo/fixtures';
 import { ChartShell, RangeNumberInput, SegmentedControl } from '../primitives';
-import { MatsciVizProvider, useMatsciViz } from '../provider';
+import { MatsciPlotProvider, useMatsciPlot } from '../provider';
 import { buildAllJsonSchemas, type SchemaDomainKey } from '../schemas/jsonSchemas';
 import type { NumericRange } from '../sync';
 import {
-  type MatsciVizThemeOverride,
+  type MatsciPlotThemeOverride,
   themeToPlotlyBaseLayout,
   themeToThreePalette,
 } from '../theme';
 
 type DemoThemeKey = 'default' | 'teal' | 'slate';
 
-const HOST_CUSTOM_THEMES: Record<DemoThemeKey, MatsciVizThemeOverride | undefined> = {
+const HOST_CUSTOM_THEMES: Record<DemoThemeKey, MatsciPlotThemeOverride | undefined> = {
   default: undefined,
   teal: {
     primary: '#0f766e',
@@ -57,7 +57,7 @@ const HOST_CUSTOM_THEMES: Record<DemoThemeKey, MatsciVizThemeOverride | undefine
 };
 
 function FoundationHostsGrid() {
-  const { theme, messages } = useMatsciViz();
+  const { theme, messages } = useMatsciPlot();
   const plotlyRef = useRef<PlotlyHostHandle | null>(null);
   const threeRef = useRef<ThreeHostHandle | null>(null);
   const [energyRange, setEnergyRange] = useState<NumericRange>([-2, 4]);
@@ -261,7 +261,7 @@ function FoundationShowcase() {
   return (
     <div style={{ display: 'grid', gap: 20, maxWidth: 1180, margin: '0 auto' }}>
       <div
-        className="mvk-root"
+        className="mpk-root"
         style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}
       >
         <strong>Host Theme Token Override Demo</strong>
@@ -277,11 +277,11 @@ function FoundationShowcase() {
         />
       </div>
 
-      <MatsciVizProvider theme={HOST_CUSTOM_THEMES[themeKey]}>
+      <MatsciPlotProvider theme={HOST_CUSTOM_THEMES[themeKey]}>
         <div style={{ display: 'grid', gap: 20 }}>
           <FoundationHostsGrid />
         </div>
-      </MatsciVizProvider>
+      </MatsciPlotProvider>
     </div>
   );
 }

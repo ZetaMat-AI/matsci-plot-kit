@@ -1,11 +1,11 @@
-# @zetamat-ai/matsci-viz-kit
+# @zetamat-ai/matsci-plot-kit
 
-> High-performance React 19 scientific visualization toolkit for materials science built on Plotly.js and Three.js (v0.1.1, MIT License). Covers electronic band/DOS, phonon dispersion/DOS, mechanical 2D polar anisotropy, linear optical absorption & anisotropy, and binary/ternary/quaternary phase diagrams with built-in en/zh-CN i18n, fully customizable theme tokens & CSS variables, and canonical JSON Schemas.
+> High-performance React 19 scientific visualization toolkit for materials science built on Plotly.js and Three.js (v0.1.0, MIT License). Covers electronic band/DOS, phonon dispersion/DOS, mechanical 2D polar anisotropy, linear optical absorption & anisotropy, and binary/ternary/quaternary phase diagrams with built-in en/zh-CN i18n, fully customizable theme tokens & CSS variables, and canonical JSON Schemas.
 
 ## Install
 
 ```bash
-pnpm add @zetamat-ai/matsci-viz-kit
+pnpm add @zetamat-ai/matsci-plot-kit
 # Install only the rendering peer(s) you use:
 pnpm add plotly.js
 pnpm add three
@@ -15,65 +15,65 @@ Peer dependencies: `react >=19 <20`, `react-dom >=19 <20`, optional `plotly.js >
 
 ## Subpath Exports
 
-- `@zetamat-ai/matsci-viz-kit`: Full package root export
-- `@zetamat-ai/matsci-viz-kit/core`: Framework-agnostic schemas, theme tokens, i18n, Plotly loader, and `ThreeSceneEngine`
-- `@zetamat-ai/matsci-viz-kit/plotly`: React 19 native `PlotlyHost` (no `react-plotly.js`, no Three.js)
-- `@zetamat-ai/matsci-viz-kit/three`: React 19 native `ThreeHost` and `ThreeSceneEngine` (no Plotly)
-- `@zetamat-ai/matsci-viz-kit/schemas`: Canonical TypeScript types, runtime validators, and JSON Schema builders
-- `@zetamat-ai/matsci-viz-kit/electronic`: `BandStructureChart`, `DensityOfStatesChart`, `BandDosChart`, `EnergyRangeSyncProvider` (Plotly only, zero Three.js)
-- `@zetamat-ai/matsci-viz-kit/phonon`: `PhononBandChart`, `PhononDosChart`, `PhononBandDosChart`, `EnergyRangeSyncProvider` (Plotly only, zero Three.js)
-- `@zetamat-ai/matsci-viz-kit/mechanical`: `MechanicalPolarChart`, `YoungsModulusChart`, `PoissonsRatioChart`, `ShearModulusChart`, `MechanicalPolarGroup`, `MechanicalAngleSyncProvider` (Plotly `scatterpolar`, zero Three.js)
-- `@zetamat-ai/matsci-viz-kit/optical`: `AbsorptionSpectrumChart`, `OpticalAnisotropyChart`, `OpticalSpectrumGroup`, `OpticalSyncProvider` (Plotly only, zero Three.js)
-- `@zetamat-ai/matsci-viz-kit/phase-diagram`: Unified auto-dispatching `PhaseDiagram` (Binary 2D, Ternary 3D <-> 2D Flat, Quaternary 3D), plus `BinaryPhaseDiagram`, `TernaryPhaseDiagram2D`, `TernaryPhaseDiagram3D`, `QuaternaryPhaseDiagram3D`, `PhaseDiagramSyncProvider`
-- `@zetamat-ai/matsci-viz-kit/phase-diagram/2d`: `BinaryPhaseDiagram`, `TernaryPhaseDiagram2D`, `PhaseDiagramSyncProvider` (Plotly only, zero Three.js)
-- `@zetamat-ai/matsci-viz-kit/phase-diagram/3d`: `TernaryPhaseDiagram3D`, `QuaternaryPhaseDiagram3D`, `PhaseDiagram3DScene`, `PhaseDiagramSyncProvider` (Three.js only, zero Plotly)
-- `@zetamat-ai/matsci-viz-kit/adapters`: Pure conversion utilities (`adaptBandStructure`, `adaptDensityOfStates`, `adaptPhononDispersion`, `adaptPhononDos`, `adaptMechanicalPolar`, `adaptOpticalSpectrum`, `adaptPhaseDiagramPlot`, `deriveMechanicalPolarFromStiffness2D`, `computeBinaryLowerConvexHull`, `energyEvToWavelengthNm`)
-- `@zetamat-ai/matsci-viz-kit/style.css`: Scoped zero-specificity stylesheet (`:where(.mvk-theme, .mvk-root)`)
-- `@zetamat-ai/matsci-viz-kit/llms.txt`: This concise LLM guide
-- `@zetamat-ai/matsci-viz-kit/SKILL.md`: Consumer AI-agent integration skill
-- `@zetamat-ai/matsci-viz-kit/schemas/all.schema.json`: Combined JSON Schema Draft 2020-12 catalog
+- `@zetamat-ai/matsci-plot-kit`: Full package root export
+- `@zetamat-ai/matsci-plot-kit/core`: Framework-agnostic schemas, theme tokens, i18n, Plotly loader, and `ThreeSceneEngine`
+- `@zetamat-ai/matsci-plot-kit/plotly`: React 19 native `PlotlyHost` (no `react-plotly.js`, no Three.js)
+- `@zetamat-ai/matsci-plot-kit/three`: React 19 native `ThreeHost` and `ThreeSceneEngine` (no Plotly)
+- `@zetamat-ai/matsci-plot-kit/schemas`: Canonical TypeScript types, runtime validators, and JSON Schema builders
+- `@zetamat-ai/matsci-plot-kit/electronic`: `BandStructureChart`, `DensityOfStatesChart`, `BandDosChart`, `EnergyRangeSyncProvider` (Plotly only, zero Three.js)
+- `@zetamat-ai/matsci-plot-kit/phonon`: `PhononBandChart`, `PhononDosChart`, `PhononBandDosChart`, `EnergyRangeSyncProvider` (Plotly only, zero Three.js)
+- `@zetamat-ai/matsci-plot-kit/mechanical`: `MechanicalPolarChart`, `YoungsModulusChart`, `PoissonsRatioChart`, `ShearModulusChart`, `MechanicalPolarGroup`, `MechanicalAngleSyncProvider` (Plotly `scatterpolar`, zero Three.js)
+- `@zetamat-ai/matsci-plot-kit/optical`: `AbsorptionSpectrumChart`, `OpticalAnisotropyChart`, `OpticalSpectrumGroup`, `OpticalSyncProvider` (Plotly only, zero Three.js)
+- `@zetamat-ai/matsci-plot-kit/phase-diagram`: Unified auto-dispatching `PhaseDiagram` (Binary 2D, Ternary 3D <-> 2D Flat, Quaternary 3D), plus `BinaryPhaseDiagram`, `TernaryPhaseDiagram2D`, `TernaryPhaseDiagram3D`, `QuaternaryPhaseDiagram3D`, `PhaseDiagramSyncProvider`
+- `@zetamat-ai/matsci-plot-kit/phase-diagram/2d`: `BinaryPhaseDiagram`, `TernaryPhaseDiagram2D`, `PhaseDiagramSyncProvider` (Plotly only, zero Three.js)
+- `@zetamat-ai/matsci-plot-kit/phase-diagram/3d`: `TernaryPhaseDiagram3D`, `QuaternaryPhaseDiagram3D`, `PhaseDiagram3DScene`, `PhaseDiagramSyncProvider` (Three.js only, zero Plotly)
+- `@zetamat-ai/matsci-plot-kit/adapters`: Pure conversion utilities (`adaptBandStructure`, `adaptDensityOfStates`, `adaptPhononDispersion`, `adaptPhononDos`, `adaptMechanicalPolar`, `adaptOpticalSpectrum`, `adaptPhaseDiagramPlot`, `deriveMechanicalPolarFromStiffness2D`, `computeBinaryLowerConvexHull`, `energyEvToWavelengthNm`)
+- `@zetamat-ai/matsci-plot-kit/style.css`: Scoped zero-specificity stylesheet (`:where(.mpk-theme, .mpk-root)`)
+- `@zetamat-ai/matsci-plot-kit/llms.txt`: This concise LLM guide
+- `@zetamat-ai/matsci-plot-kit/SKILL.md`: Consumer AI-agent integration skill
+- `@zetamat-ai/matsci-plot-kit/schemas/all.schema.json`: Combined JSON Schema Draft 2020-12 catalog
 
 ## Minimal Provider Example
 
 ```tsx
-import { MatsciVizProvider } from '@zetamat-ai/matsci-viz-kit';
-import '@zetamat-ai/matsci-viz-kit/style.css';
+import { MatsciPlotProvider } from '@zetamat-ai/matsci-plot-kit';
+import '@zetamat-ai/matsci-plot-kit/style.css';
 
 export function App({ children }: { children: React.ReactNode }) {
   return (
-    <MatsciVizProvider
+    <MatsciPlotProvider
       locale="zh-CN"
       theme={{ primary: '#0f766e', bandPrimary: '#0f766e', plotBackground: '#f4f7f9' }}
     >
       {children}
-    </MatsciVizProvider>
+    </MatsciPlotProvider>
   );
 }
 ```
 
 ## AI Agent & Machine-Readable Resources
 
-- [Full LLM Context (llms-full.txt)](https://zetamat-ai.github.io/matsci-viz-kit/llms-full.txt): Complete TypeScript interfaces, Sync Providers, canonical data schemas, theming, i18n, and README in a single file
-- [Consumer Agent Skill (SKILL.md)](https://zetamat-ai.github.io/matsci-viz-kit/SKILL.md): Concise integration playbook for coding agents
-- [Combined Data Schema (all.schema.json)](https://zetamat-ai.github.io/matsci-viz-kit/schemas/all.schema.json): JSON Schema Draft 2020-12 catalog for all chart domains
-- [Electronic Schema](https://zetamat-ai.github.io/matsci-viz-kit/schemas/electronic.schema.json)
-- [Phonon Schema](https://zetamat-ai.github.io/matsci-viz-kit/schemas/phonon.schema.json)
-- [Mechanical Schema](https://zetamat-ai.github.io/matsci-viz-kit/schemas/mechanical.schema.json)
-- [Optical Schema](https://zetamat-ai.github.io/matsci-viz-kit/schemas/optical.schema.json)
-- [Phase Diagram Schema](https://zetamat-ai.github.io/matsci-viz-kit/schemas/phase-diagram.schema.json)
-- [Release Feed (rss.xml)](https://zetamat-ai.github.io/matsci-viz-kit/rss.xml)
+- [Full LLM Context (llms-full.txt)](https://zetamat-ai.github.io/matsci-plot-kit/llms-full.txt): Complete TypeScript interfaces, Sync Providers, canonical data schemas, theming, i18n, and README in a single file
+- [Consumer Agent Skill (SKILL.md)](https://zetamat-ai.github.io/matsci-plot-kit/SKILL.md): Concise integration playbook for coding agents
+- [Combined Data Schema (all.schema.json)](https://zetamat-ai.github.io/matsci-plot-kit/schemas/all.schema.json): JSON Schema Draft 2020-12 catalog for all chart domains
+- [Electronic Schema](https://zetamat-ai.github.io/matsci-plot-kit/schemas/electronic.schema.json)
+- [Phonon Schema](https://zetamat-ai.github.io/matsci-plot-kit/schemas/phonon.schema.json)
+- [Mechanical Schema](https://zetamat-ai.github.io/matsci-plot-kit/schemas/mechanical.schema.json)
+- [Optical Schema](https://zetamat-ai.github.io/matsci-plot-kit/schemas/optical.schema.json)
+- [Phase Diagram Schema](https://zetamat-ai.github.io/matsci-plot-kit/schemas/phase-diagram.schema.json)
+- [Release Feed (rss.xml)](https://zetamat-ai.github.io/matsci-plot-kit/rss.xml)
 
 ## Interactive Storybook Demos
 
-- [Electronic Band Structure + DOS](https://zetamat-ai.github.io/matsci-viz-kit/?path=/story/electronic-band-structure-dos--coupled-band-and-dos): Coupled single-canvas Band+DOS, spin-polarized bands, and linked independent panels
-- [Phonon Dispersion + DOS](https://zetamat-ai.github.io/matsci-viz-kit/?path=/story/phonon-dispersion-dos--coupled-phonon-band-and-dos): Coupled phonon band/DOS and synced `THz <-> cm⁻¹` unit toggle
-- [2D Mechanical Polar Anisotropy](https://zetamat-ai.github.io/matsci-viz-kit/?path=/story/mechanical-2d-polar-anisotropy--synced-three-panel-group): Young's modulus, auxetic Poisson's ratio, shear modulus, and $C_{ij}$ stiffness derivation
-- [Linear Optical Absorption & Anisotropy](https://zetamat-ai.github.io/matsci-viz-kit/?path=/story/optical-absorption-anisotropy--synced-optical-group): Synced `eV <-> nm` unit toggle, box zoom, and dynamic visible Y-rescaling
-- [Binary, Ternary & Quaternary Phase Diagrams](https://zetamat-ai.github.io/matsci-viz-kit/?path=/story/phase-diagram-binary-ternary-quaternary--unified-ternary-with-synced-table): Binary 2D (`scattergl`), Ternary 2D/3D prism, Quaternary 3D multi-color tetrahedron, and bidirectional synced candidate table
+- [Electronic Band Structure + DOS](https://zetamat-ai.github.io/matsci-plot-kit/?path=/story/electronic-band-structure-dos--coupled-band-and-dos): Coupled single-canvas Band+DOS, spin-polarized bands, and linked independent panels
+- [Phonon Dispersion + DOS](https://zetamat-ai.github.io/matsci-plot-kit/?path=/story/phonon-dispersion-dos--coupled-phonon-band-and-dos): Coupled phonon band/DOS and synced `THz <-> cm⁻¹` unit toggle
+- [2D Mechanical Polar Anisotropy](https://zetamat-ai.github.io/matsci-plot-kit/?path=/story/mechanical-2d-polar-anisotropy--synced-three-panel-group): Young's modulus, auxetic Poisson's ratio, shear modulus, and $C_{ij}$ stiffness derivation
+- [Linear Optical Absorption & Anisotropy](https://zetamat-ai.github.io/matsci-plot-kit/?path=/story/optical-absorption-anisotropy--synced-optical-group): Synced `eV <-> nm` unit toggle, box zoom, and dynamic visible Y-rescaling
+- [Binary, Ternary & Quaternary Phase Diagrams](https://zetamat-ai.github.io/matsci-plot-kit/?path=/story/phase-diagram-binary-ternary-quaternary--unified-ternary-with-synced-table): Binary 2D (`scattergl`), Ternary 2D/3D prism, Quaternary 3D multi-color tetrahedron, and bidirectional synced candidate table
 
 ## Links
 
-- [GitHub Repository](https://github.com/ZetaMat-AI/matsci-viz-kit)
-- [npm Package](https://www.npmjs.com/package/@zetamat-ai/matsci-viz-kit)
+- [GitHub Repository](https://github.com/ZetaMat-AI/matsci-plot-kit)
+- [npm Package](https://www.npmjs.com/package/@zetamat-ai/matsci-plot-kit)
 - [Companion Package: @zetamat-ai/matsci-crystal-viewer-kit](https://github.com/ZetaMat-AI/matsci-crystal-viewer-kit)
 - [Companion Package: @zetamat-ai/matsci-search-periodic-kit](https://github.com/ZetaMat-AI/matsci-search-periodic-kit)

@@ -16,10 +16,10 @@ import {
   ChartEmptyState,
   ChartShell,
   SegmentedControl,
-  type MatsciVizIcons,
+  type MatsciPlotIcons,
 } from '../../primitives';
-import { useMatsciViz } from '../../provider/MatsciVizProvider';
-import type { MatsciVizLocalOverrides } from '../../provider/types';
+import { useMatsciPlot } from '../../provider/MatsciPlotProvider';
+import type { MatsciPlotLocalOverrides } from '../../provider/types';
 import {
   validatePhononDosData,
   type PhononDosData,
@@ -30,7 +30,7 @@ import { useEnergyRangeSync, type NumericRange } from '../../sync/EnergyRangeSyn
 import { buildPhononPlot } from './phononPlotBuilder';
 
 // @agent-extract-start:phonon-dos-chart-props
-export interface PhononDosChartProps extends MatsciVizLocalOverrides {
+export interface PhononDosChartProps extends MatsciPlotLocalOverrides {
   data: PhononDosData | null | undefined;
   title?: ReactNode;
   subtitle?: ReactNode;
@@ -49,7 +49,7 @@ export interface PhononDosChartProps extends MatsciVizLocalOverrides {
   onHoverFrequencyChange?: (frequency: number | null) => void;
   toolbarSlot?: ReactNode;
   headerExtra?: ReactNode;
-  icons?: Partial<MatsciVizIcons>;
+  icons?: Partial<MatsciPlotIcons>;
   className?: string;
   style?: CSSProperties;
   ref?: Ref<PlotlyHostHandle>;
@@ -83,7 +83,7 @@ export function PhononDosChart({
   style,
   ref,
 }: PhononDosChartProps) {
-  const viz = useMatsciViz({ locale, theme, texts, plotly });
+  const plotCtx = useMatsciPlot({ locale, theme, texts, plotly });
   const sync = useEnergyRangeSync();
   const hostRef = useRef<PlotlyHostHandle | null>(null);
   const [localUnit, setLocalUnit] = useState<PhononFrequencyUnit>(
@@ -143,19 +143,19 @@ export function PhononDosChart({
       buildPhononPlot({
         dos: data,
         unit: activeUnit,
-        theme: viz.theme,
-        messages: viz.messages,
+        theme: plotCtx.theme,
+        messages: plotCtx.messages,
         yRange: activeYRange,
         showYAxisLabels,
       }),
-    [data, activeUnit, viz.theme, viz.messages, activeYRange, showYAxisLabels],
+    [data, activeUnit, plotCtx.theme, plotCtx.messages, activeYRange, showYAxisLabels],
   );
 
   const hasData = Boolean(data && data.frequencies.length > 0 && data.series.length > 0);
   usePlotlyHoverShape(
     hostRef,
     built.baseShapes,
-    { axis: 'y', value: activeHover, color: viz.theme.accent },
+    { axis: 'y', value: activeHover, color: plotCtx.theme.accent },
     hasData,
   );
 
@@ -190,7 +190,7 @@ export function PhononDosChart({
 
   return (
     <ChartShell
-      title={title ?? (bare ? undefined : viz.messages.phonon.dosTitle)}
+      title={title ?? (bare ? undefined : plotCtx.messages.phonon.dosTitle)}
       subtitle={subtitle}
       bare={bare}
       height={height}
@@ -221,19 +221,19 @@ export function PhononDosChart({
         <>
           {hasData && showControls && showUnitToggle ? (
             <SegmentedControl<PhononFrequencyUnit>
-              ariaLabel={viz.messages.phonon.unitLabel}
+              ariaLabel={plotCtx.messages.phonon.unitLabel}
               value={activeUnit}
               onChange={handleUnitChange}
               options={[
-                { value: 'THz', label: viz.messages.phonon.unitThz },
-                { value: 'cm-1', label: viz.messages.phonon.unitCm1 },
+                { value: 'THz', label: plotCtx.messages.phonon.unitThz },
+                { value: 'cm-1', label: plotCtx.messages.phonon.unitCm1 },
               ]}
             />
           ) : null}
           {headerExtra}
         </>
       }
-      footer={hasData && !bare ? <span>{viz.messages.common.zoomHint}</span> : undefined}
+      footer={hasData && !bare ? <span>{plotCtx.messages.common.zoomHint}</span> : undefined}
     >
       {hasData ? (
         <PlotlyHost
@@ -241,7 +241,7 @@ export function PhononDosChart({
           data={built.traces}
           layout={built.layout}
           modules={built.modules}
-          plotly={viz.plotly}
+          plotly={plotCtx.plotly}
           onRelayout={handleRelayout}
           onDoubleClick={() => commitYRange(null)}
           onHover={sync || onHoverFrequencyChange ? handleHover : undefined}

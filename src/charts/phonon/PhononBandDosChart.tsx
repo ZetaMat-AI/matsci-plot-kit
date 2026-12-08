@@ -15,10 +15,10 @@ import {
   ChartEmptyState,
   ChartShell,
   SegmentedControl,
-  type MatsciVizIcons,
+  type MatsciPlotIcons,
 } from '../../primitives';
-import { useMatsciViz } from '../../provider/MatsciVizProvider';
-import type { MatsciVizLocalOverrides } from '../../provider/types';
+import { useMatsciPlot } from '../../provider/MatsciPlotProvider';
+import type { MatsciPlotLocalOverrides } from '../../provider/types';
 import {
   validatePhononDispersionData,
   validatePhononDosData,
@@ -31,7 +31,7 @@ import { useEnergyRangeStableSync, type NumericRange } from '../../sync/EnergyRa
 import { buildPhononPlot } from './phononPlotBuilder';
 
 // @agent-extract-start:phonon-band-dos-chart-props
-export interface PhononBandDosChartProps extends MatsciVizLocalOverrides {
+export interface PhononBandDosChartProps extends MatsciPlotLocalOverrides {
   dispersion?: PhononDispersionData | null;
   dos?: PhononDosData | null;
   title?: ReactNode;
@@ -48,7 +48,7 @@ export interface PhononBandDosChartProps extends MatsciVizLocalOverrides {
   webglThreshold?: number;
   toolbarSlot?: ReactNode;
   headerExtra?: ReactNode;
-  icons?: Partial<MatsciVizIcons>;
+  icons?: Partial<MatsciPlotIcons>;
   className?: string;
   style?: CSSProperties;
   ref?: Ref<PlotlyHostHandle>;
@@ -85,7 +85,7 @@ export function PhononBandDosChart({
   style,
   ref,
 }: PhononBandDosChartProps) {
-  const viz = useMatsciViz({ locale, theme, texts, plotly });
+  const plotCtx = useMatsciPlot({ locale, theme, texts, plotly });
   const sync = useEnergyRangeStableSync();
   const hostRef = useRef<PlotlyHostHandle | null>(null);
   const [localUnit, setLocalUnit] = useState<PhononFrequencyUnit>(
@@ -139,12 +139,12 @@ export function PhononBandDosChart({
         dispersion,
         dos,
         unit: activeUnit,
-        theme: viz.theme,
-        messages: viz.messages,
+        theme: plotCtx.theme,
+        messages: plotCtx.messages,
         yRange: activeYRange,
         webglThreshold,
       }),
-    [dispersion, dos, activeUnit, viz.theme, viz.messages, activeYRange, webglThreshold],
+    [dispersion, dos, activeUnit, plotCtx.theme, plotCtx.messages, activeYRange, webglThreshold],
   );
 
   const handleRelayout = useCallback(
@@ -172,10 +172,10 @@ export function PhononBandDosChart({
 
   const defaultTitle =
     hasDispersion && hasDos
-      ? viz.messages.phonon.dispersionDosTitle
+      ? plotCtx.messages.phonon.dispersionDosTitle
       : hasDispersion
-        ? viz.messages.phonon.dispersionTitle
-        : viz.messages.phonon.dosTitle;
+        ? plotCtx.messages.phonon.dispersionTitle
+        : plotCtx.messages.phonon.dosTitle;
 
   return (
     <ChartShell
@@ -214,19 +214,19 @@ export function PhononBandDosChart({
         <>
           {hasData && showControls && showUnitToggle ? (
             <SegmentedControl<PhononFrequencyUnit>
-              ariaLabel={viz.messages.phonon.unitLabel}
+              ariaLabel={plotCtx.messages.phonon.unitLabel}
               value={activeUnit}
               onChange={handleUnitChange}
               options={[
-                { value: 'THz', label: viz.messages.phonon.unitThz },
-                { value: 'cm-1', label: viz.messages.phonon.unitCm1 },
+                { value: 'THz', label: plotCtx.messages.phonon.unitThz },
+                { value: 'cm-1', label: plotCtx.messages.phonon.unitCm1 },
               ]}
             />
           ) : null}
           {headerExtra}
         </>
       }
-      footer={hasData && !bare ? <span>{viz.messages.common.zoomHint}</span> : undefined}
+      footer={hasData && !bare ? <span>{plotCtx.messages.common.zoomHint}</span> : undefined}
     >
       {hasData ? (
         <PlotlyHost
@@ -234,7 +234,7 @@ export function PhononBandDosChart({
           data={built.traces}
           layout={built.layout}
           modules={built.modules}
-          plotly={viz.plotly}
+          plotly={plotCtx.plotly}
           onRelayout={handleRelayout}
           onDoubleClick={() => commitYRange(null)}
         />

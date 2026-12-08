@@ -8,11 +8,11 @@ import {
 } from '../../core/plotly';
 import { computeP98Extent } from '../../core/plotly/plotlyEvents';
 import { createHoverCrosshairShape } from '../../core/plotly/usePlotlyHoverShape';
-import type { MatsciVizMessages } from '../../i18n/types';
+import type { MatsciPlotMessages } from '../../i18n/types';
 import type { BandSeries, BandStructureData, DensityOfStatesData } from '../../schemas/electronic';
 import type { NumericRange } from '../../sync/EnergyRangeSyncProvider';
 import { themeToPlotlyBaseLayout } from '../../theme/resolveTheme';
-import type { MatsciVizThemeTokens } from '../../theme/types';
+import type { MatsciPlotThemeTokens } from '../../theme/types';
 
 export type ElectronicBandChannelKey = 'band' | 'spin-up' | 'spin-down' | 'band-a' | 'band-b';
 
@@ -40,8 +40,8 @@ export function resolveBandChannelKey(
 
 export function getElectronicBandLegendItems(
   band: BandStructureData | null | undefined,
-  theme: MatsciVizThemeTokens,
-  messages: MatsciVizMessages,
+  theme: MatsciPlotThemeTokens,
+  messages: MatsciPlotMessages,
 ): ElectronicBandLegendItem[] {
   if (!band || band.series.length === 0) return [];
   const present = new Set<ElectronicBandChannelKey>();
@@ -167,8 +167,8 @@ export function computeVisibleDosXRange(
 export interface BuildElectronicPlotOptions {
   band?: BandStructureData | null;
   dos?: DensityOfStatesData | null;
-  theme: MatsciVizThemeTokens;
-  messages: MatsciVizMessages;
+  theme: MatsciPlotThemeTokens;
+  messages: MatsciPlotMessages;
   yRange?: NumericRange | null;
   hoverEnergy?: number | null;
   hiddenChannels?: ReadonlySet<ElectronicBandChannelKey>;
@@ -489,8 +489,8 @@ export { extractHoverYValue, extractRelayoutYRange } from '../../core/plotly/plo
 
 function getChannelStyle(
   channel: ElectronicBandChannelKey,
-  theme: MatsciVizThemeTokens,
-  messages: MatsciVizMessages,
+  theme: MatsciPlotThemeTokens,
+  messages: MatsciPlotMessages,
 ): { label: string; color: string; dashed: boolean } {
   switch (channel) {
     case 'spin-up':

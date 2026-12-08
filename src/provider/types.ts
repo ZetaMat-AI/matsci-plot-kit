@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react';
-import type { MatsciVizLocale, MatsciVizMessages, MatsciVizMessagesOverride } from '../i18n/types';
-import type { MatsciVizThemeOverride, MatsciVizThemeTokens } from '../theme/types';
+import type {
+  MatsciPlotLocale,
+  MatsciPlotMessages,
+  MatsciPlotMessagesOverride,
+} from '../i18n/types';
+import type { MatsciPlotThemeOverride, MatsciPlotThemeTokens } from '../theme/types';
 
 /**
  * Minimal structural interface satisfied by Plotly.js v2.20+, v3.x, v4.x,
@@ -39,13 +43,13 @@ export interface PlotlyRuntimeLike {
 }
 
 // @agent-extract-start:provider-props
-export interface MatsciVizProviderProps {
+export interface MatsciPlotProviderProps {
   /** Active locale ('en' | 'zh-CN' | any locale added via registerLocale). Defaults to 'en'. */
-  locale?: MatsciVizLocale;
+  locale?: MatsciPlotLocale;
   /** Partial theme token overrides merged onto DEFAULT_THEME (or parent Provider theme). */
-  theme?: MatsciVizThemeOverride;
+  theme?: MatsciPlotThemeOverride;
   /** Partial dictionary override merged on top of the active locale. */
-  messages?: MatsciVizMessagesOverride;
+  messages?: MatsciPlotMessagesOverride;
   /** Optional host-provided Plotly runtime (e.g., plotly.js-dist-min or custom build). */
   plotly?: PlotlyRuntimeLike | null;
   /** Optional className added to the scoped theme wrapper element. */
@@ -54,16 +58,16 @@ export interface MatsciVizProviderProps {
 }
 // @agent-extract-end:provider-props
 
-export interface MatsciVizContextValue {
-  locale: MatsciVizLocale;
-  theme: MatsciVizThemeTokens;
-  messages: MatsciVizMessages;
+export interface MatsciPlotContextValue {
+  locale: MatsciPlotLocale;
+  theme: MatsciPlotThemeTokens;
+  messages: MatsciPlotMessages;
   plotly: PlotlyRuntimeLike | null;
 }
 
-export interface MatsciVizLocalOverrides {
-  locale?: MatsciVizLocale;
-  theme?: MatsciVizThemeOverride;
-  texts?: MatsciVizMessagesOverride;
+export interface MatsciPlotLocalOverrides {
+  locale?: MatsciPlotLocale;
+  theme?: MatsciPlotThemeOverride;
+  texts?: MatsciPlotMessagesOverride;
   plotly?: PlotlyRuntimeLike | null;
 }

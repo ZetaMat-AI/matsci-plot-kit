@@ -6,8 +6,8 @@ import { PhaseDiagram3DScene } from '../charts/phase-diagram/3d/PhaseDiagram3DSc
 import { PlotlyHost } from '../core/plotly';
 import type { ThreeSceneEngine } from '../core/three';
 import { SAMPLE_ELECTRONIC_DATA, SAMPLE_TERNARY_PHASE_DATA } from '../demo/fixtures';
-import { MatsciVizProvider, useMatsciViz } from '../provider';
-import type { MatsciVizContextValue, PlotlyRuntimeLike } from '../provider/types';
+import { MatsciPlotProvider, useMatsciPlot } from '../provider';
+import type { MatsciPlotContextValue, PlotlyRuntimeLike } from '../provider/types';
 import { clearSchemaWarningCache, okValidation, warnInvalidSchema } from '../schemas/validation';
 import { EnergyRangeSyncProvider, PhaseDiagramSyncProvider, usePhaseDiagramSync } from '../sync';
 import { usePhaseDiagramStableSync } from '../sync/PhaseDiagramSyncProvider';
@@ -107,28 +107,28 @@ afterEach(() => {
 });
 
 describe('Performance, re-render isolation, and memory leak regressions', () => {
-  it('keeps useMatsciViz referentially stable across renders when passed fresh empty override objects', () => {
-    const seen: MatsciVizContextValue[] = [];
+  it('keeps useMatsciPlot referentially stable across renders when passed fresh empty override objects', () => {
+    const seen: MatsciPlotContextValue[] = [];
     function Probe({ tick }: { tick: number }) {
-      const viz = useMatsciViz({
+      const plotCtx = useMatsciPlot({
         locale: undefined,
         theme: undefined,
         texts: undefined,
         plotly: undefined,
       });
-      seen.push(viz);
+      seen.push(plotCtx);
       return <span>{tick}</span>;
     }
 
     const { rerender } = render(
-      <MatsciVizProvider>
+      <MatsciPlotProvider>
         <Probe tick={1} />
-      </MatsciVizProvider>,
+      </MatsciPlotProvider>,
     );
     rerender(
-      <MatsciVizProvider>
+      <MatsciPlotProvider>
         <Probe tick={2} />
-      </MatsciVizProvider>,
+      </MatsciPlotProvider>,
     );
 
     expect(seen).toHaveLength(2);
@@ -141,7 +141,7 @@ describe('Performance, re-render isolation, and memory leak regressions', () => 
     let graphEl: HTMLElement | null = null;
 
     const { unmount } = render(
-      <MatsciVizProvider plotly={mock.runtime}>
+      <MatsciPlotProvider plotly={mock.runtime}>
         <PlotlyHost
           data={[{ type: 'scatter', x: [0, 1], y: [1, 2] }]}
           layout={{}}
@@ -150,7 +150,7 @@ describe('Performance, re-render isolation, and memory leak regressions', () => 
             graphEl = el;
           }}
         />
-      </MatsciVizProvider>,
+      </MatsciPlotProvider>,
     );
 
     await waitFor(() => expect(graphEl).not.toBeNull());
@@ -174,12 +174,12 @@ describe('Performance, re-render isolation, and memory leak regressions', () => 
     });
 
     const { container } = render(
-      <MatsciVizProvider plotly={mock.runtime}>
+      <MatsciPlotProvider plotly={mock.runtime}>
         <EnergyRangeSyncProvider>
           <BandStructureChart data={SAMPLE_ELECTRONIC_DATA.band} />
           <DensityOfStatesChart data={SAMPLE_ELECTRONIC_DATA.dos} />
         </EnergyRangeSyncProvider>
-      </MatsciVizProvider>,
+      </MatsciPlotProvider>,
     );
 
     await waitFor(() => expect(mock.react).toHaveBeenCalledTimes(2));

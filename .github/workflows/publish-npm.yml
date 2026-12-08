@@ -41,7 +41,6 @@ jobs:
         with:
           node-version: '22'
           cache: 'pnpm'
-          registry-url: 'https://registry.npmjs.org'
 
       - name: Verify git tag matches package.json version
         if: startsWith(github.ref, 'refs/tags/v')
@@ -94,16 +93,27 @@ jobs:
       - name: Publish to npm
         shell: bash
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN_SECRET: ${{ secrets.NPM_TOKEN }}
         run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then
-            # No NPM_TOKEN configured: prepare for npm Trusted Publishing (OIDC)
-            unset NODE_AUTH_TOKEN
-            if [ -n "${NPM_CONFIG_USERCONFIG:-}" ] && [ -f "$NPM_CONFIG_USERCONFIG" ]; then
-              rm -f "$NPM_CONFIG_USERCONFIG"
+          unset NODE_AUTH_TOKEN NPM_TOKEN NPM_CONFIG_USERCONFIG npm_config_userconfig
+
+          if [ -n "$NPM_TOKEN_SECRET" ]; then
+            echo "Auth mode: NPM_TOKEN secret"
+            NPMRC_FILE="$(mktemp)"
+            trap 'rm -f "$NPMRC_FILE"' EXIT
+            printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN_SECRET" > "$NPMRC_FILE"
+            export NPM_CONFIG_USERCONFIG="$NPMRC_FILE"
+          else
+            echo "Auth mode: npm Trusted Publishing (OIDC)"
+            if [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+              echo "::error::GitHub OIDC token endpoint is unavailable. Check id-token: write permission."
+              exit 1
             fi
             npm install -g npm@latest
+            hash -r
           fi
+
+          echo "Using npm $(npm --version) on Node $(node --version)"
 
           ARGS=(
             publish

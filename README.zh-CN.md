@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/%40zetamat-ai%2Fmatsci-plot-kit.svg)](https://www.npmjs.com/package/@zetamat-ai/matsci-plot-kit)
 [![Live Demo](https://img.shields.io/badge/Storybook-%E5%9C%A8%E7%BA%BF%E6%BC%94%E7%A4%BA-ff4785.svg)](https://zetamat-ai.github.io/matsci-plot-kit/)
 [![CI](https://github.com/ZetaMat-AI/matsci-plot-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/ZetaMat-AI/matsci-plot-kit/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](./LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.zh-CN.md)
 
 `@zetamat-ai/matsci-plot-kit` 是一个面向材料科学展示场景的开源高性能 **React 19** 科学可视化组件库。它采用严格按子路径隔离的 **Plotly.js + Three.js** 双引擎架构，并基于 **Vite+（Vite 8 + Rolldown + Oxc + Vitest 5）** 构建，覆盖电子能带/态密度、声子色散/态密度、二维力学极坐标各向异性、线性光学吸收与各向异性，以及二元/三元/四元相图（2D & 3D）。
@@ -490,4 +490,4 @@ pnpm release:publish:mirror
 
 ## 开源协议
 
-本项目基于 [MIT License](./LICENSE) 开源发布 © ZetaMat-AI contributors。
+本项目基于 [MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE)（`LicenseRef-MITNC-1.0`）发布 © ZetaMat-AI contributors。

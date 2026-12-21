@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/%40zetamat-ai%2Fmatsci-plot-kit.svg)](https://www.npmjs.com/package/@zetamat-ai/matsci-plot-kit)
 [![Live Demo](https://img.shields.io/badge/Storybook-Live%20Demo-ff4785.svg)](https://zetamat-ai.github.io/matsci-plot-kit/)
 [![CI](https://github.com/ZetaMat-AI/matsci-plot-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/ZetaMat-AI/matsci-plot-kit/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](./LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 
 `@zetamat-ai/matsci-plot-kit` is an open-source, high-performance **React 19** scientific visualization toolkit for materials science applications. Built on a strictly isolated **Plotly.js + Three.js** dual-engine architecture and powered by **Vite+ (Vite 8 + Rolldown + Oxc + Vitest 5)**, it delivers publication-grade interactive charts for electronic band/DOS, phonon dispersion/DOS, 2D mechanical polar anisotropy, linear optical spectra, and binary/ternary/quaternary phase diagrams.
@@ -489,4 +489,4 @@ Companion open-source packages under **ZetaMat-AI**:
 
 ## License
 
-This project is open-sourced under the [MIT License](./LICENSE) © ZetaMat-AI contributors.
+This project is licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE) (`LicenseRef-MITNC-1.0`) © ZetaMat-AI contributors.

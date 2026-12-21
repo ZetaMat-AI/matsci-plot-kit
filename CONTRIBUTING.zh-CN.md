@@ -66,4 +66,4 @@ pnpm check            # 一键执行 vp check + test + build + check:isolation
 
 ## 开源协议
 
-提交贡献即表示你同意你的代码与文档按本仓库的 [MIT License](./LICENSE) 开源发布。
+提交贡献即表示你同意你的代码与文档按本仓库的 [MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE) 发布。

@@ -2,6 +2,13 @@
 
 All notable changes to `@zetamat-ai/matsci-plot-kit` are documented in this file.
 
+## 0.1.1 - 2026-12-22
+
+Package: `@zetamat-ai/matsci-plot-kit`
+
+- feat(electronic,phonon): align band and phonon normalization with materials-science standards
+- chore(license): switch license to MIT + NO CLAUDE (MITNC-1.0)
+
 ## 0.1.0 - 2026-12-08
 
 - Initial release of `@zetamat-ai/matsci-plot-kit`, built on Vite+ (`vite-plus` / Vite 8 + Rolldown + `vp pack` + Oxlint / Oxfmt + Vitest 5) with granular ESM subpath exports (`unbundle: true`) and Storybook 11.

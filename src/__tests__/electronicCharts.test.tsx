@@ -84,4 +84,42 @@ describe('Electronic Structure Charts (Band, DOS, BandDos)', () => {
     expect(firstLayout.yaxis?.range).toEqual([-1.5, 3.5]);
     expect(secondLayout.yaxis?.range).toEqual([-1.5, 3.5]);
   });
+
+  it('suppresses VBM/CBM markers for exact zero bandGap, frames metals as [-2, 2], and merges duplicate/seam ticks', () => {
+    const builtZeroGap = buildElectronicPlot({
+      band: {
+        kDistances: [0, 0.5, 0.5, 1.0],
+        series: [{ id: 'b0', values: [-0.8, -0.1, 0.2, 0.9] }],
+        highSymmetryTicks: [
+          { position: 0, label: 'Γ' },
+          { position: 0.5, label: 'X' },
+          { position: 0.5, label: 'Y' },
+          { position: 1.0, label: 'Γ' },
+        ],
+        markers: [
+          { x: 0.5, y: 0, kind: 'vbm', label: 'VBM' },
+          { x: 0.5, y: 0, kind: 'cbm', label: 'CBM' },
+        ],
+        bandGap: 0,
+      },
+      theme: DEFAULT_THEME,
+      messages: EN_MESSAGES,
+    });
+    expect(builtZeroGap.traces.some((t) => t.mode === 'markers')).toBe(false);
+    expect(builtZeroGap.defaultYRange).toEqual([-2, 2]);
+    const xaxis = builtZeroGap.layout.xaxis as { ticktext?: string[]; tickvals?: number[] };
+    expect(xaxis.ticktext).toEqual(['Γ', 'X|Y', 'Γ']);
+    expect(xaxis.tickvals).toEqual([0, 0.5, 1.0]);
+
+    // Continuous band crossing E=0 without explicit bandGap also infers metal gap = 0 -> [-2, 2]
+    const builtMetal = buildElectronicPlot({
+      band: {
+        kDistances: [0, 0.5, 1.0],
+        series: [{ id: 'b0', values: [-0.4, -0.1, 0.3] }],
+      },
+      theme: DEFAULT_THEME,
+      messages: EN_MESSAGES,
+    });
+    expect(builtMetal.defaultYRange).toEqual([-2, 2]);
+  });
 });

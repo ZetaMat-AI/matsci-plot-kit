@@ -68,4 +68,40 @@ describe('Phonon Dispersion & DOS Charts', () => {
     );
     await waitFor(() => expect(mock.react).toHaveBeenCalledTimes(2));
   });
+
+  it('preserves small negative imaginary modes proportionally in THz & cm-1 and spans zero line across coupled DOS', () => {
+    const imagDispersion = {
+      qDistances: [0, 0.5, 1.0],
+      branches: [{ id: 'za', values: [-0.09, 2.5, 7.5] }],
+      highSymmetryTicks: [
+        { position: 0, label: 'Γ' },
+        { position: 0.5, label: 'M' },
+        { position: 0.5, label: 'M' },
+        { position: 1.0, label: 'Γ' },
+      ],
+      unit: 'THz' as const,
+    };
+    const thz = buildPhononPlot({
+      dispersion: imagDispersion,
+      dos: SAMPLE_PHONON_DATA.dos,
+      unit: 'THz',
+      theme: DEFAULT_THEME,
+      messages: EN_MESSAGES,
+    });
+    const cm = buildPhononPlot({
+      dispersion: imagDispersion,
+      dos: SAMPLE_PHONON_DATA.dos,
+      unit: 'cm-1',
+      theme: DEFAULT_THEME,
+      messages: EN_MESSAGES,
+    });
+    expect(thz.defaultYRange[0]).toBeLessThan(-0.09);
+    expect(cm.defaultYRange[0] / thz.defaultYRange[0]).toBeCloseTo(THZ_TO_CM1, 5);
+    expect(cm.defaultYRange[1] / thz.defaultYRange[1]).toBeCloseTo(THZ_TO_CM1, 5);
+
+    const xaxis = thz.layout.xaxis as { ticktext?: string[] };
+    expect(xaxis.ticktext).toEqual(['Γ', 'M', 'Γ']);
+    const zeroLines = thz.baseShapes.filter((s) => s.y0 === 0 && s.y1 === 0);
+    expect(zeroLines).toHaveLength(2);
+  });
 });

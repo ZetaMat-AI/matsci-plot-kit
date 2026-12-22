@@ -334,4 +334,290 @@ describe('ml2ddb-cloud & pymatgen Data Adapters', () => {
       expect(adaptedQuat.boundaryFacets).toHaveLength(1);
     }
   });
+
+  it('computes exact reciprocal-space arc lengths (Å⁻¹), merges duplicate junctions, and formats crystallographic symbols', () => {
+    const a = 3.18;
+    const c = 20.0;
+    const directHex = [
+      [a, 0, 0],
+      [-a / 2, (a * Math.sqrt(3)) / 2, 0],
+      [0, 0, c],
+    ];
+    const interp = (p0: number[], p1: number[], t: number) => [
+      p0[0] + (p1[0] - p0[0]) * t,
+      p0[1] + (p1[1] - p0[1]) * t,
+      p0[2] + (p1[2] - p0[2]) * t,
+    ];
+    const G = [0, 0, 0];
+    const M = [0.5, 0, 0];
+    const K = [1 / 3, 1 / 3, 0];
+    const kpoints: number[][] = [];
+    const band0: number[] = [];
+    const band1: number[] = [];
+    const noisyHighBand: number[] = [];
+    for (let i = 0; i < 10; i += 1) {
+      kpoints.push(interp(G, M, i / 9));
+      band0.push(-1.2);
+      band1.push(1.2);
+      noisyHighBand.push(8.4);
+    }
+    for (let i = 0; i < 10; i += 1) {
+      kpoints.push(interp(M, K, i / 9));
+      band0.push(-1.0);
+      band1.push(1.0);
+      // Unconverged high-energy unoccupied band differs by 0.45 eV at identical M junction!
+      noisyHighBand.push(i === 0 ? 8.85 : 8.4);
+    }
+    for (let i = 0; i < 10; i += 1) {
+      kpoints.push(interp(K, G, i / 9));
+      band0.push(-1.1);
+      band1.push(1.1);
+      noisyHighBand.push(8.4);
+    }
+
+    const adapted = adaptBandStructure({
+      efermi: 0,
+      kpoints,
+      structure: { lattice: { matrix: directHex } },
+      labels_dict: { Gamma: G, M, K },
+      bands: [band0, band1, noisyHighBand],
+    });
+    expect(adapted).not.toBeNull();
+    expect(validateBandStructureData(adapted).valid).toBe(true);
+    expect(adapted?.kDistances).toHaveLength(28);
+    expect(adapted?.breakIndices).toBeUndefined();
+    expect(adapted?.highSymmetryTicks?.map((t) => t.label)).toEqual(['Γ', 'M', 'K', 'Γ']);
+    const ticks = adapted!.highSymmetryTicks!;
+    const gm = ticks[1].position - ticks[0].position;
+    const mk = ticks[2].position - ticks[1].position;
+    const kg = ticks[3].position - ticks[2].position;
+    expect(gm / kg).toBeCloseTo(Math.sqrt(3) / 2, 5);
+    expect(mk / kg).toBeCloseTo(0.5, 5);
+    expect(kg).toBeCloseTo((4 * Math.PI) / (3 * a), 5);
+  });
+
+  it('protects dense k-meshes, prefers kpoints+labels_dict over stale 3D branches, and supports crystallographic subscripts', () => {
+    const K = [1 / 3, 1 / 3, 0];
+    const dense = adaptBandStructure(
+      {
+        efermi: 0,
+        kpoints: [
+          [0, 0, 0],
+          [K[0] - 5e-5, K[1] - 5e-5, 0],
+          [K[0], K[1], 0],
+          [K[0] + 5e-5, K[1] + 5e-5, 0],
+          [0.5, -0.5, 0],
+        ],
+        lattice_rec: {
+          matrix: [
+            [2, 0, 0],
+            [0, 2, 0],
+            [0, 0, 0.2],
+          ],
+        },
+        labels_dict: { '\\Sigma0': [0, 0, 0], K_1: K, V2: [0.5, -0.5, 0] },
+        branches: [{ start_index: 0, end_index: 4, name: '\\Gamma-Z' }],
+        bands: [
+          [-2, -0.02, 0, -0.02, -1.5],
+          [2, 0.02, 0, 0.02, 1.5],
+        ],
+      },
+      { bandGap: 0 },
+    );
+    expect(dense).not.toBeNull();
+    expect(dense?.kDistances).toHaveLength(5);
+    expect(dense?.breakIndices).toBeUndefined();
+    expect(dense?.markers).toBeUndefined();
+    expect(dense?.highSymmetryTicks?.map((t) => t.label)).toEqual(['Σ₀', 'K₁', 'V₂']);
+    expect(dense?.highSymmetryTicks?.[1]?.position).toBe(dense?.kDistances[2]);
+  });
+
+  it('resolves explicit DFT VBM/CBM (including VBM > Ef, 2D band_index projection, off-path guard, and exact zero-gap suppression)', () => {
+    // 1. VBM slightly above efermi (+0.02 eV)
+    const shifted = adaptBandStructure({
+      efermi: 0,
+      kpoints: [
+        [0, 0, 0],
+        [0.25, 0, 0],
+        [0.5, 0, 0],
+      ],
+      labels_dict: { '\\Gamma': [0, 0, 0], M: [0.5, 0, 0] },
+      vbm: { energy: 0.02, kpoint_index: [0], band_index: { '1': [0] } },
+      cbm: { energy: 1.12, kpoint_index: [2], band_index: { '1': [1] } },
+      band_gap: { energy: 1.1 },
+      is_metal: false,
+      bands: {
+        '1': [
+          [0.02, -0.3, -0.6],
+          [1.6, 1.3, 1.12],
+        ],
+      },
+    });
+    expect(shifted?.markers).toEqual([
+      { x: 0, y: 0.02, kind: 'vbm', label: 'VBM' },
+      { x: 2, y: 1.12, kind: 'cbm', label: 'CBM' },
+    ]);
+
+    // 2. 2D-truncated kpoint_index: VBM projected via band_index (0 meV diff) vs CBM off-path (420 meV diff)
+    const truncated = adaptBandStructure({
+      efermi: 0,
+      kpoints: [
+        [0, 0, 0],
+        [0.25, 0, 0],
+        [0.5, 0, 0],
+      ],
+      labels_dict: { '\\Gamma': [0, 0, 0], M: [0.5, 0, 0] },
+      vbm: { energy: -0.5, kpoint_index: [120], band_index: { '1': [0] } },
+      cbm: { energy: 0.5, kpoint_index: [76], band_index: { '1': [1] } },
+      band_gap: { energy: 1.0 },
+      is_metal: false,
+      bands: {
+        '1': [
+          [-0.5, -0.8, -1.0],
+          [1.2, 1.0, 0.92],
+        ],
+      },
+    });
+    expect(truncated?.markers).toEqual([{ x: 0, y: -0.5, kind: 'vbm', label: 'VBM' }]);
+
+    // 3. Exact zero band gap suppresses VBM/CBM while small positive gap (0.005 eV) keeps them
+    const zeroGap = adaptBandStructure(
+      {
+        efermi: 0,
+        kpoints: [
+          [0, 0, 0],
+          [0.5, 0, 0],
+        ],
+        bands: [
+          [-0.2, -0.01],
+          [0.2, 0.01],
+        ],
+      },
+      { bandGap: 0 },
+    );
+    expect(zeroGap?.markers).toBeUndefined();
+    expect(zeroGap?.bandGap).toBe(0);
+
+    const narrowGap = adaptBandStructure(
+      {
+        efermi: 0,
+        kpoints: [
+          [0, 0, 0],
+          [0.5, 0, 0],
+        ],
+        bands: [
+          [-0.2, 0.0],
+          [0.2, 0.005],
+        ],
+      },
+      { bandGap: 0.005 },
+    );
+    expect(narrowGap?.markers?.map((m) => m.kind)).toEqual(['vbm', 'cbm']);
+  });
+
+  it('adapts phonon qpoints topology: merges duplicate M/K, breaks X|Y q-jumps and polar LO-TO splitting, and reconstructs empty x: []', () => {
+    // 1. Real ml2ddb-cloud tick_positions/tick_labels + duplicate M junction + empty x reconstruction
+    const rawWithEmptyX = {
+      frequencies: [
+        [0, 10],
+        [2, 10.5],
+        [4, 11],
+        [4, 11],
+        [3, 10.8],
+        [0, 10],
+      ],
+      x: [],
+      qpoints: [
+        [0, 0, 0],
+        [0.25, 0, 0],
+        [0.5, 0, 0],
+        [0.5, 0, 0],
+        [0.25, 0, 0],
+        [0, 0, 0],
+      ],
+      frequency_unit: 'THz',
+      metadata: {
+        reciprocal_lattice: [
+          [0.4, 0, 0],
+          [0, 0.4, 0],
+          [0, 0, 0.05],
+        ],
+        segment_nqpoint: [3, 3],
+      },
+      kpath: {
+        segments: [
+          ['$\\Gamma$', 'M', 3],
+          ['M', '$\\Gamma$', 3],
+        ],
+      },
+    };
+    const adaptedEmptyX = adaptPhononDispersion(rawWithEmptyX);
+    expect(adaptedEmptyX).not.toBeNull();
+    expect(validatePhononDispersionData(adaptedEmptyX).valid).toBe(true);
+    expect(adaptedEmptyX?.qDistances).toHaveLength(5);
+    expect(adaptedEmptyX?.breakIndices).toBeUndefined();
+    expect(adaptedEmptyX?.highSymmetryTicks?.map((t) => t.label)).toEqual(['Γ', 'M', 'Γ']);
+    expect(adaptedEmptyX?.highSymmetryTicks?.[1]?.position).toBeCloseTo(0.2, 6);
+    expect(adaptedEmptyX?.highSymmetryTicks?.[2]?.position).toBeCloseTo(0.4, 6);
+
+    // 2. Discontinuous X|Y q-jump MUST break even if frequencies accidentally coincide
+    const xyJump = adaptPhononDispersion({
+      x: [0, 0.25, 0.5, 0.5, 0.75, 1.0],
+      qpoints: [
+        [0, 0, 0],
+        [0.25, 0, 0],
+        [0.5, 0, 0],
+        [0, 0.5, 0],
+        [0, 0.25, 0],
+        [0, 0, 0],
+      ],
+      frequencies: [[0, 2, 4, 4, 2, 0]],
+      kpath: {
+        tick_positions: [0, 0.5, 0.5, 1.0],
+        tick_labels: ['Gamma', 'X', 'Y', 'Gamma'],
+      },
+    });
+    expect(xyJump?.qDistances).toHaveLength(6);
+    expect(xyJump?.breakIndices).toEqual([3]);
+    expect(xyJump?.highSymmetryTicks?.map((t) => t.label)).toEqual(['Γ', 'X|Y', 'Γ']);
+
+    // 3. Polar LO-TO (NAC) splitting at Γ breaks identically in THz and cm-1
+    const lotoThz = adaptPhononDispersion({
+      x: [0, 0.5, 1.0, 1.0, 1.5, 2.0],
+      qpoints: [
+        [0.5, 0, 0],
+        [0.25, 0, 0],
+        [0, 0, 0],
+        [0, 0, 0],
+        [1 / 6, 1 / 6, 0],
+        [1 / 3, 1 / 3, 0],
+      ],
+      frequencies: [
+        [3.0, 1.5, 0.0, 0.0, 1.6, 3.2],
+        [10.0, 10.6, 11.2, 12.5, 11.8, 10.5],
+      ],
+      kpath: { tick_positions: [0, 1.0, 2.0], tick_labels: ['M', '\\Gamma', 'K'] },
+    });
+    const lotoCm = adaptPhononDispersion({
+      x: [0, 0.5, 1.0, 1.0, 1.5, 2.0],
+      qpoints: [
+        [0.5, 0, 0],
+        [0.25, 0, 0],
+        [0, 0, 0],
+        [0, 0, 0],
+        [1 / 6, 1 / 6, 0],
+        [1 / 3, 1 / 3, 0],
+      ],
+      frequencies: [
+        [3.0, 1.5, 0.0, 0.0, 1.6, 3.2].map((v) => v * 33.3564095198152),
+        [10.0, 10.6, 11.2, 12.5, 11.8, 10.5].map((v) => v * 33.3564095198152),
+      ],
+      frequency_unit: 'cm-1',
+      kpath: { tick_positions: [0, 1.0, 2.0], tick_labels: ['M', '\\Gamma', 'K'] },
+    });
+    expect(lotoThz?.qDistances).toHaveLength(6);
+    expect(lotoThz?.breakIndices).toEqual([3]);
+    expect(lotoCm?.qDistances).toHaveLength(6);
+    expect(lotoCm?.breakIndices).toEqual([3]);
+  });
 });

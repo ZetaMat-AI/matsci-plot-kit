@@ -6,7 +6,7 @@ import {
   type PlotlyTrace,
   type PlotlyTraceModule,
 } from '../../core/plotly';
-import { computeP98Extent } from '../../core/plotly/plotlyEvents';
+import { computeP98Extent, mergeHighSymmetryTicks } from '../../core/plotly/plotlyEvents';
 import { createHoverCrosshairShape } from '../../core/plotly/usePlotlyHoverShape';
 import type { MatsciPlotMessages } from '../../i18n/types';
 import type { BandSeries, BandStructureData, DensityOfStatesData } from '../../schemas/electronic';
@@ -89,6 +89,39 @@ export function getElectronicBandLegendItems(
   return ordered;
 }
 
+function inferBandGapFromBandData(band: BandStructureData): number | null {
+  if (band.markers && band.markers.length > 0) {
+    const vbm = band.markers.filter((m) => m.kind === 'vbm');
+    const cbm = band.markers.filter((m) => m.kind === 'cbm');
+    if (vbm.length > 0 && cbm.length > 0) {
+      const maxVbm = Math.max(...vbm.map((m) => m.y));
+      const minCbm = Math.min(...cbm.map((m) => m.y));
+      return Math.max(minCbm - maxVbm, 0);
+    }
+  }
+
+  // If any continuous band segment crosses E = 0, the system is metallic (band gap = 0).
+  const breakSet = band.breakIndices?.length ? new Set(band.breakIndices) : null;
+  for (const s of band.series) {
+    let previous: number | null = null;
+    for (let i = 0; i < s.values.length; i += 1) {
+      const current = s.values[i];
+      if (
+        previous !== null &&
+        current !== null &&
+        Number.isFinite(previous) &&
+        Number.isFinite(current) &&
+        !(breakSet && breakSet.has(i)) &&
+        ((previous < -1e-6 && current > 1e-6) || (previous > 1e-6 && current < -1e-6))
+      ) {
+        return 0;
+      }
+      previous = current;
+    }
+  }
+  return null;
+}
+
 export function computeDefaultElectronicEnergyRange(
   band?: BandStructureData | null,
   dos?: DensityOfStatesData | null,
@@ -97,9 +130,13 @@ export function computeDefaultElectronicEnergyRange(
     band &&
     typeof band.bandGap === 'number' &&
     Number.isFinite(band.bandGap) &&
-    band.bandGap > 0
+    band.bandGap >= 0
   ) {
     return [-2, Number((band.bandGap + 2).toFixed(3))];
+  }
+  const inferredGap = band ? inferBandGapFromBandData(band) : null;
+  if (inferredGap !== null) {
+    return [-2, Number((inferredGap + 2).toFixed(3))];
   }
 
   let min = Number.POSITIVE_INFINITY;
@@ -262,15 +299,21 @@ export function buildElectronicPlot({
       });
     }
 
-    if (showBandEdgeMarkers && band.markers && band.markers.length > 0) {
+    const visibleMarkers =
+      band.markers && band.markers.length > 0
+        ? band.bandGap === 0
+          ? band.markers.filter((m) => m.kind === 'custom')
+          : band.markers
+        : [];
+    if (showBandEdgeMarkers && visibleMarkers.length > 0) {
       traces.push({
         type: 'scatter',
         mode: 'markers',
         name: messages.electronic.bandEdge,
         showlegend: false,
-        x: band.markers.map((m) => m.x),
-        y: band.markers.map((m) => m.y),
-        text: band.markers.map(
+        x: visibleMarkers.map((m) => m.x),
+        y: visibleMarkers.map((m) => m.y),
+        text: visibleMarkers.map(
           (m) =>
             m.label ??
             (m.kind === 'vbm'
@@ -330,7 +373,12 @@ export function buildElectronicPlot({
   // 3. Layout (cleanly supports Band-only, DOS-only, and Coupled Band+DOS)
   const bandDomainEnd = hasBoth ? 0.69 : 1;
   const dosDomainStart = hasBoth ? 0.725 : 0;
-  const ticks = band?.highSymmetryTicks ?? [];
+  const kRange =
+    hasBand && band && band.kDistances.length > 0
+      ? [band.kDistances[0], band.kDistances[band.kDistances.length - 1]]
+      : undefined;
+  const kSpan = kRange ? Math.abs(kRange[1] - kRange[0]) || 1 : 1;
+  const ticks = mergeHighSymmetryTicks(band?.highSymmetryTicks ?? [], Math.max(kSpan * 1e-4, 1e-6));
   const dosXRange = hasDos ? computeVisibleDosXRange(dos, activeYRange) : [0, 1];
 
   const baseShapes: Array<Record<string, unknown>> = [];
@@ -391,11 +439,6 @@ export function buildElectronicPlot({
     tickfont: { color: theme.inkMuted, size: 12 },
     zeroline: false,
   };
-
-  const kRange =
-    hasBand && band && band.kDistances.length > 0
-      ? [band.kDistances[0], band.kDistances[band.kDistances.length - 1]]
-      : undefined;
 
   const layout: PlotlyLayout = {
     ...themeToPlotlyBaseLayout(theme),

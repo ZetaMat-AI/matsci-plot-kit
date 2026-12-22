@@ -1,3 +1,4 @@
+import type { HighSymmetryTick } from '../../schemas/electronic';
 import type { NumericRange } from '../../sync/EnergyRangeSyncProvider';
 
 /**
@@ -96,4 +97,28 @@ export function computeP98Extent(values: number[], minFloor = 0.1, padding = 1.0
   const p98Index = Math.min(values.length - 1, Math.floor(values.length * 0.98));
   const peak = Math.max(values[p98Index], values[values.length - 1] * 0.65, minFloor);
   return Number((peak * padding).toFixed(4));
+}
+
+/**
+ * Merges adjacent high-symmetry ticks sharing the same abscissa (`M` + `M` → `M`, `X` + `Y` → `X|Y`).
+ */
+export function mergeHighSymmetryTicks(
+  ticks: readonly HighSymmetryTick[],
+  tolerance = 1e-6,
+): HighSymmetryTick[] {
+  const merged: HighSymmetryTick[] = [];
+  for (const tick of ticks) {
+    if (!tick.label || !Number.isFinite(tick.position)) continue;
+    const previous = merged[merged.length - 1];
+    if (previous && Math.abs(previous.position - tick.position) <= tolerance) {
+      const parts = previous.label.split('|').filter(Boolean);
+      for (const nextPart of tick.label.split('|').filter(Boolean)) {
+        if (!parts.includes(nextPart)) parts.push(nextPart);
+      }
+      previous.label = parts.join('|');
+      continue;
+    }
+    merged.push({ position: tick.position, label: tick.label });
+  }
+  return merged;
 }

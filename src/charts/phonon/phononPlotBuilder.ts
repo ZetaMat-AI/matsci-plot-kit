@@ -6,7 +6,7 @@ import {
   type PlotlyTrace,
   type PlotlyTraceModule,
 } from '../../core/plotly';
-import { computeP98Extent } from '../../core/plotly/plotlyEvents';
+import { computeP98Extent, mergeHighSymmetryTicks } from '../../core/plotly/plotlyEvents';
 import { createHoverCrosshairShape } from '../../core/plotly/usePlotlyHoverShape';
 import { formatMessage } from '../../i18n/registry';
 import type { MatsciPlotMessages } from '../../i18n/types';
@@ -64,10 +64,10 @@ export function computeDefaultPhononFrequencyRange(
   if (min > max) {
     return displayUnit === 'THz' ? [0, 15] : [0, 500];
   }
-  const span = Math.max(max - min, displayUnit === 'THz' ? 1 : 30);
-  const pad = span * 0.05;
-  const lower = min >= -1e-6 ? 0 : Number((min - pad).toFixed(2));
-  const upper = Number((max + pad).toFixed(2));
+  // Keep THz and cm⁻¹ bounds strictly proportional and never clip/round away small imaginary modes.
+  const span = Math.max(max - min, displayUnit === 'THz' ? 0.1 : 0.1 * THZ_TO_CM1);
+  const lower = min >= 0 ? 0 : min - span * 0.01;
+  const upper = max + span * 0.025;
   return [lower, upper];
 }
 
@@ -212,7 +212,15 @@ export function buildPhononPlot({
 
   const dispDomainEnd = hasBoth ? 0.72 : 1;
   const dosDomainStart = hasBoth ? 0.755 : 0;
-  const ticks = dispersion?.highSymmetryTicks ?? [];
+  const qRange =
+    hasDispersion && dispersion && dispersion.qDistances.length > 0
+      ? [dispersion.qDistances[0], dispersion.qDistances[dispersion.qDistances.length - 1]]
+      : undefined;
+  const qSpan = qRange ? Math.abs(qRange[1] - qRange[0]) || 1 : 1;
+  const ticks = mergeHighSymmetryTicks(
+    dispersion?.highSymmetryTicks ?? [],
+    Math.max(qSpan * 1e-4, 1e-6),
+  );
   const dosXRange = hasDos ? computeVisiblePhononDosXRange(dos, unit, activeYRange) : [0, 1];
   const hasImaginary = activeYRange[0] < -1e-6;
 
@@ -246,6 +254,20 @@ export function buildPhononPlot({
       opacity: 0.7,
       layer: 'below',
     });
+    if (hasBoth) {
+      baseShapes.push({
+        type: 'line',
+        xref: 'paper',
+        yref: 'y2',
+        x0: dosDomainStart,
+        x1: 1,
+        y0: 0,
+        y1: 0,
+        line: { color: theme.danger, width: 1.25, dash: 'dash' },
+        opacity: 0.7,
+        layer: 'below',
+      });
+    }
   }
   const shapes =
     typeof hoverFrequency === 'number' && Number.isFinite(hoverFrequency)
@@ -262,11 +284,6 @@ export function buildPhononPlot({
     tickfont: { color: theme.inkMuted, size: 12 },
     zeroline: false,
   };
-
-  const qRange =
-    hasDispersion && dispersion && dispersion.qDistances.length > 0
-      ? [dispersion.qDistances[0], dispersion.qDistances[dispersion.qDistances.length - 1]]
-      : undefined;
 
   const freqAxisTitle = formatMessage(messages.phonon.frequencyAxis, { unit: unitLabel });
 

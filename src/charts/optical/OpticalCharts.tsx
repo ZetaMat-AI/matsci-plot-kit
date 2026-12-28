@@ -88,8 +88,10 @@ function useOpticalSingleChartState(
   const plotCtx = useMatsciPlot({ locale, theme, texts, plotly });
   const sync = useOpticalSync();
   const hostRef = useRef<PlotlyHostHandle | null>(null);
+  const isSelfHoverRef = useRef(false);
   const [localUnit, setLocalUnit] = useState<OpticalAxisUnit>(defaultXUnit);
   const [localRange, setLocalRange] = useState<NumericRange | null>(null);
+  const [resetRevision, setResetRevision] = useState(0);
 
   useEffect(() => {
     if (data) {
@@ -100,19 +102,29 @@ function useOpticalSingleChartState(
     }
   }, [data, variant]);
 
+  // Clear local X zoom range whenever dataset or controlled unit changes (skip initial mount)
   const activeUnit = controlledUnit ?? sync?.xUnit ?? localUnit;
+  const prevOpticalDepsRef = useRef({ data, activeUnit });
+  useEffect(() => {
+    if (
+      prevOpticalDepsRef.current.data !== data ||
+      prevOpticalDepsRef.current.activeUnit !== activeUnit
+    ) {
+      prevOpticalDepsRef.current = { data, activeUnit };
+      setLocalRange(null);
+    }
+  }, [data, activeUnit]);
+
   const activeXRange =
     controlledRange !== undefined ? controlledRange : (sync?.xRange ?? localRange);
   const activeHoverX = controlledHover !== undefined ? controlledHover : (sync?.hoverX ?? null);
 
   const commitUnit = useCallback(
     (next: OpticalAxisUnit) => {
+      setLocalRange(null);
       if (controlledUnit === undefined) {
         if (sync) sync.setXUnit(next);
-        else {
-          setLocalUnit(next);
-          setLocalRange(null);
-        }
+        else setLocalUnit(next);
       }
       onXUnitChange?.(next);
     },
@@ -161,31 +173,43 @@ function useOpticalSingleChartState(
   );
 
   const hasData = Boolean(built.prepared && built.traces.length > 0);
+  // Suppress self-relayout on the hovered optical panel so Plotly's `x unified` tooltip never flickers,
+  // while linked sibling panels receive the synchronized vertical crosshair smoothly.
   usePlotlyHoverShape(
     hostRef,
     built.baseShapes,
     { axis: 'x', value: activeHoverX, color: plotCtx.theme.accent, width: 1.25 },
     hasData,
+    isSelfHoverRef,
   );
+
+  const handleReset = useCallback(() => {
+    commitRange(null);
+    setResetRevision((r) => r + 1);
+  }, [commitRange]);
 
   const handleRelayout = useCallback(
     (event: Record<string, unknown>) => {
       const parsed = extractRelayoutXRange(event);
-      if (parsed === 'reset') commitRange(null);
+      if (parsed === 'reset') handleReset();
       else if (parsed) commitRange(parsed);
     },
-    [commitRange],
+    [commitRange, handleReset],
   );
 
   const handleHover = useCallback(
     (event: Record<string, unknown>) => {
       const x = extractHoverXValue(event);
-      if (x !== null) commitHoverX(x);
+      if (x !== null) {
+        isSelfHoverRef.current = true;
+        commitHoverX(x);
+      }
     },
     [commitHoverX],
   );
 
   const handleUnhover = useCallback(() => {
+    isSelfHoverRef.current = false;
     commitHoverX(null);
   }, [commitHoverX]);
 
@@ -205,8 +229,10 @@ function useOpticalSingleChartState(
     hasData,
     activeUnit,
     activeXRange,
+    resetRevision,
     commitUnit,
     commitRange,
+    handleReset,
     handleRelayout,
     handleHover,
     handleUnhover,
@@ -254,6 +280,11 @@ function OpticalSingleChartView({
   } = state;
   const prepared = built.prepared;
   const displayedRange = activeXRange ?? prepared?.defaultXRange ?? [0, 10];
+  const hasWiderFullRange = Boolean(
+    prepared &&
+    (Math.abs(prepared.defaultXRange[0] - prepared.fullXRange[0]) > 1e-3 ||
+      Math.abs(prepared.defaultXRange[1] - prepared.fullXRange[1]) > 1e-3),
+  );
   const isFullRange = Boolean(
     prepared &&
     Math.abs(displayedRange[0] - prepared.fullXRange[0]) < 1e-3 &&
@@ -281,14 +312,7 @@ function OpticalSingleChartView({
       plotly={plotly}
       className={className}
       style={style}
-      onResetView={
-        hasData
-          ? () => {
-              commitRange(null);
-              void hostRef.current?.resetZoom();
-            }
-          : undefined
-      }
+      onResetView={hasData ? state.handleReset : undefined}
       onExportPng={
         hasData
           ? () => void hostRef.current?.exportPng({ filename: `${exportBase}.png` })
@@ -320,11 +344,12 @@ function OpticalSingleChartView({
                 }
                 value={displayedRange}
                 onCommit={commitRange}
+                min={activeUnit === 'nm' ? 0 : undefined}
                 step={activeUnit === 'nm' ? 50 : 0.5}
                 minPlaceholder={plotCtx.messages.common.min}
                 maxPlaceholder={plotCtx.messages.common.max}
               />
-              {prepared ? (
+              {prepared && hasWiderFullRange ? (
                 <ToolbarButton
                   onClick={() => commitRange(isFullRange ? null : prepared.fullXRange)}
                 >
@@ -347,8 +372,9 @@ function OpticalSingleChartView({
           layout={built.layout}
           modules={built.modules}
           plotly={plotCtx.plotly}
+          revision={state.resetRevision}
           onRelayout={state.handleRelayout}
-          onDoubleClick={() => commitRange(null)}
+          onDoubleClick={state.handleReset}
           onHover={sync || onHoverXChange ? state.handleHover : undefined}
           onUnhover={sync || onHoverXChange ? state.handleUnhover : undefined}
         />
@@ -399,6 +425,9 @@ function OpticalGroupToolbar({
   if (!sync || !prepared) return null;
 
   const displayedRange = sync.xRange ?? prepared.defaultXRange;
+  const hasWiderFullRange =
+    Math.abs(prepared.defaultXRange[0] - prepared.fullXRange[0]) > 1e-3 ||
+    Math.abs(prepared.defaultXRange[1] - prepared.fullXRange[1]) > 1e-3;
   const isFullRange =
     Math.abs(displayedRange[0] - prepared.fullXRange[0]) < 1e-3 &&
     Math.abs(displayedRange[1] - prepared.fullXRange[1]) < 1e-3;
@@ -433,13 +462,16 @@ function OpticalGroupToolbar({
           }
           value={displayedRange}
           onCommit={sync.setXRange}
+          min={unit === 'nm' ? 0 : undefined}
           step={unit === 'nm' ? 50 : 0.5}
           minPlaceholder={plotCtx.messages.common.min}
           maxPlaceholder={plotCtx.messages.common.max}
         />
-        <ToolbarButton onClick={() => sync.setXRange(isFullRange ? null : prepared.fullXRange)}>
-          {isFullRange ? plotCtx.messages.common.defaultRange : plotCtx.messages.common.fullRange}
-        </ToolbarButton>
+        {hasWiderFullRange ? (
+          <ToolbarButton onClick={() => sync.setXRange(isFullRange ? null : prepared.fullXRange)}>
+            {isFullRange ? plotCtx.messages.common.defaultRange : plotCtx.messages.common.fullRange}
+          </ToolbarButton>
+        ) : null}
       </div>
     </div>
   );
@@ -476,6 +508,15 @@ export function OpticalSpectrumGroup({
     return <ChartEmptyState className={className} />;
   }
 
+  const hasAnisotropy = data.points.some(
+    (pt) =>
+      (typeof pt.anisotropyRatio === 'number' && Number.isFinite(pt.anisotropyRatio)) ||
+      (pt.anisotropyRatio === undefined &&
+        pt.absorbX !== null &&
+        pt.absorbY !== null &&
+        Math.abs(pt.absorbY) > 1e-12),
+  );
+
   const shared = {
     data,
     height,
@@ -502,20 +543,22 @@ export function OpticalSpectrumGroup({
           style={{
             display: 'grid',
             gap: 20,
-            gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+            gridTemplateColumns: hasAnisotropy
+              ? 'repeat(auto-fit, minmax(360px, 1fr))'
+              : 'minmax(0, 1fr)',
             alignItems: 'start',
           }}
         >
           <AbsorptionSpectrumChart
             {...shared}
-            bare={false}
             title={bare ? undefined : plotCtx.messages.optical.absorptionTitle}
           />
-          <OpticalAnisotropyChart
-            {...shared}
-            bare={false}
-            title={bare ? undefined : plotCtx.messages.optical.anisotropyTitle}
-          />
+          {hasAnisotropy ? (
+            <OpticalAnisotropyChart
+              {...shared}
+              title={bare ? undefined : plotCtx.messages.optical.anisotropyTitle}
+            />
+          ) : null}
         </div>
       </div>
     </OpticalSyncProvider>

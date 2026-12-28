@@ -14,6 +14,7 @@ import { areNumericRangesEqual, type NumericRange } from '../../../sync/rangeUti
 import type { PhaseStatusKey, PhaseStatusVisibility } from '../../../sync/PhaseDiagramSyncProvider';
 import { parseHexColorToNumber, themeToThreePalette } from '../../../theme/resolveTheme';
 import type { MatsciPlotThemeTokens, ThreeThemePalette } from '../../../theme/types';
+import { classifyPhasePointStatus } from '../shared/phaseDiagramControls';
 import {
   buildTernaryHullBuffers,
   computeAdaptivePointPixelSize,
@@ -181,17 +182,26 @@ export class PhaseDiagram3DScene {
   private cachedPalette: ThreeThemePalette;
   private currentEnergyRange: NumericRange | null = null;
   private activeEnergyRange: NumericRange = [-1.5, 0];
+  private metastableThresholdMev = 50;
   private basePxSize = 5.6;
   private lastPixelRatio = 1;
   private hasBuiltData = false;
   private visibleStatuses: PhaseStatusVisibility = { stable: true, metastable: true, other: true };
   private selectedId: string | null = null;
   private hoveredId: string | null = null;
+  private selectionPulsePending = false;
   private selectionPulseStartMs: number | null = null;
   private ternaryEdgeIndex = 0;
+  private ternaryTickSprites: Array<{ sprite: THREE.Sprite; y: number }> = [];
+  private ternaryTickLine: THREE.LineSegments | null = null;
 
   private callbacks: PhaseDiagram3DSceneCallbacks;
-  private pointerDownPos: { x: number; y: number } | null = null;
+  private pointerDownState: {
+    pointerId: number;
+    x: number;
+    y: number;
+    dragged: boolean;
+  } | null = null;
   private pendingPointerEvent: PointerEvent | null = null;
   private pointerRafId: number | null = null;
   private isDisposed = false;
@@ -248,19 +258,35 @@ export class PhaseDiagram3DScene {
     this.callbacks = callbacks;
   }
 
-  setData(data: Multicomponent3DData | null, energyRange?: NumericRange | null): void {
+  setData(
+    data: Multicomponent3DData | null,
+    energyRange?: NumericRange | null,
+    metastableThresholdMev?: number,
+  ): void {
     const normalizedRange = energyRange ?? null;
+    const nextThreshold =
+      metastableThresholdMev ?? data?.metastableThresholdMev ?? this.metastableThresholdMev;
     if (
       this.hasBuiltData &&
       this.currentData === data &&
-      areNumericRangesEqual(this.currentEnergyRange, normalizedRange)
+      areNumericRangesEqual(this.currentEnergyRange, normalizedRange) &&
+      this.metastableThresholdMev === nextThreshold
     ) {
       return;
     }
     this.currentData = data;
     this.currentEnergyRange = normalizedRange;
+    this.metastableThresholdMev = nextThreshold;
     this.hasBuiltData = true;
     this.rebuildGeometry();
+  }
+
+  setMetastableThresholdMev(thresholdMev: number): void {
+    if (!Number.isFinite(thresholdMev) || this.metastableThresholdMev === thresholdMev) return;
+    this.metastableThresholdMev = thresholdMev;
+    if (this.currentData) {
+      this.rebuildGeometry();
+    }
   }
 
   setEnergyRange(energyRange: NumericRange | null): void {
@@ -300,6 +326,14 @@ export class PhaseDiagram3DScene {
     for (const batch of this.statusBatches) {
       batch.pointsMesh.visible = next[batch.status];
     }
+    if (this.hoveredId !== null) {
+      const hoveredStatus = this.statusById.get(this.hoveredId);
+      if (!hoveredStatus || !next[hoveredStatus]) {
+        this.hoveredId = null;
+        this.hoverRing.visible = false;
+        this.callbacks.onHover?.(null);
+      }
+    }
     this.syncSelectionRingPosition(false);
     this.engine.requestRender();
   }
@@ -307,6 +341,9 @@ export class PhaseDiagram3DScene {
   setSelectedId(id: string | null): void {
     if (this.selectedId === id) return;
     this.selectedId = id;
+    if (id !== null && this.hoveredId === id && this.hoverRing.visible) {
+      this.hoverRing.visible = false;
+    }
     this.syncSelectionRingPosition(true);
     this.engine.requestRender();
   }
@@ -328,6 +365,10 @@ export class PhaseDiagram3DScene {
     if (this.selectionRing.visible) {
       const baseScale = this.computeWorldScaleForPixels(14, this.selectionRing.position, ctx);
       let pulse = 1;
+      if (this.selectionPulsePending) {
+        this.selectionPulsePending = false;
+        this.selectionPulseStartMs = ctx.elapsedMs;
+      }
       if (this.selectionPulseStartMs !== null) {
         const elapsed = ctx.elapsedMs - this.selectionPulseStartMs;
         if (elapsed >= 0 && elapsed < SELECTION_PULSE_MS) {
@@ -361,43 +402,77 @@ export class PhaseDiagram3DScene {
     const margin = 10;
     this.insetTriad.quaternion.copy(ctx.camera.quaternion).invert();
 
+    const prevAutoClear = ctx.renderer.autoClear;
+    ctx.renderer.autoClear = false;
     ctx.renderer.clearDepth();
     ctx.renderer.setScissorTest(true);
     ctx.renderer.setViewport(margin, margin, sizePx, sizePx);
     ctx.renderer.setScissor(margin, margin, sizePx, sizePx);
     ctx.renderer.render(this.insetScene, this.insetCamera);
     ctx.renderer.setScissorTest(false);
+    ctx.renderer.setViewport(0, 0, ctx.viewport.width, ctx.viewport.height);
+    ctx.renderer.autoClear = prevAutoClear;
   }
 
   exportPngDataUrl(legendItems?: readonly Phase3DExportLegendItem[]): string {
+    const hasLegend = Boolean(legendItems && legendItems.length > 0);
+    const headerCssPx = hasLegend ? 44 : 0;
     return this.engine.capturePngDataUrl({
       background: this.cachedPalette.exportBackground,
-      overlay:
-        legendItems && legendItems.length > 0
-          ? (ctx, width) => {
-              ctx.save();
-              ctx.font = `600 14px ${this.currentTheme.fontFamily}`;
-              let cursorX = 20;
-              const y = 26;
-              for (const item of legendItems) {
-                ctx.beginPath();
-                ctx.arc(cursorX + 6, y - 4, 5, 0, Math.PI * 2);
-                if (item.filled) {
-                  ctx.fillStyle = item.color;
-                  ctx.fill();
-                } else {
-                  ctx.strokeStyle = item.color;
-                  ctx.lineWidth = 2;
-                  ctx.stroke();
-                }
-                ctx.fillStyle = this.currentTheme.ink;
-                ctx.fillText(item.label, cursorX + 18, y);
-                cursorX += ctx.measureText(item.label).width + 38;
-                if (cursorX > width - 80) break;
+      headerHeightPx: headerCssPx,
+      overlay: hasLegend
+        ? (ctx, width, _height, pixelRatio) => {
+            const items = legendItems ?? [];
+            const headerH = Math.round(headerCssPx * pixelRatio);
+            const fontPx = Math.round(13 * pixelRatio);
+            const radius = Math.round(4.5 * pixelRatio);
+            const dotGap = Math.round(8 * pixelRatio);
+            const itemGap = Math.round(22 * pixelRatio);
+
+            ctx.save();
+            ctx.fillStyle = this.cachedPalette.exportBackground;
+            ctx.fillRect(0, 0, width, headerH);
+            ctx.strokeStyle = this.currentTheme.border;
+            ctx.lineWidth = Math.max(1, Math.round(pixelRatio));
+            ctx.beginPath();
+            ctx.moveTo(0, headerH - ctx.lineWidth / 2);
+            ctx.lineTo(width, headerH - ctx.lineWidth / 2);
+            ctx.stroke();
+
+            ctx.font = `600 ${fontPx}px ${this.currentTheme.fontFamily}`;
+            ctx.textBaseline = 'middle';
+
+            const measured = items.map((item) => ({
+              item,
+              width: radius * 2 + dotGap + ctx.measureText(item.label).width,
+            }));
+            const totalW =
+              measured.reduce((acc, m) => acc + m.width, 0) +
+              Math.max(0, measured.length - 1) * itemGap;
+            let cursorX = Math.max(Math.round(16 * pixelRatio), Math.round((width - totalW) / 2));
+            const centerY = Math.round(headerH / 2);
+
+            for (const entry of measured) {
+              if (cursorX + entry.width > width - Math.round(12 * pixelRatio)) break;
+              ctx.beginPath();
+              ctx.arc(cursorX + radius, centerY, radius, 0, Math.PI * 2);
+              if (entry.item.filled) {
+                ctx.fillStyle = entry.item.color;
+                ctx.fill();
+              } else {
+                ctx.fillStyle = this.cachedPalette.exportBackground;
+                ctx.fill();
+                ctx.strokeStyle = entry.item.color;
+                ctx.lineWidth = Math.max(1.5, 2 * pixelRatio);
+                ctx.stroke();
               }
-              ctx.restore();
+              ctx.fillStyle = this.currentTheme.ink;
+              ctx.fillText(entry.item.label, cursorX + radius * 2 + dotGap, centerY);
+              cursorX += entry.width + itemGap;
             }
-          : undefined,
+            ctx.restore();
+          }
+        : undefined,
     });
   }
 
@@ -408,10 +483,18 @@ export class PhaseDiagram3DScene {
     this.cancelPendingPointerFrame();
     this.callbacks = {};
     this.currentData = null;
+    this.engine.renderer.domElement.style.cursor = '';
 
     disposeThreeHierarchy(this.contentGroup);
     disposeThreeHierarchy(this.axisGroup);
     disposeThreeHierarchy(this.insetScene);
+
+    this.engine.rootGroup.remove(
+      this.contentGroup,
+      this.axisGroup,
+      this.selectionRing,
+      this.hoverRing,
+    );
 
     this.selectionRing.material.dispose();
     this.hoverRing.material.dispose();
@@ -419,6 +502,8 @@ export class PhaseDiagram3DScene {
     this.openPointTexture?.dispose();
     this.ringTexture?.dispose();
     this.statusBatches = [];
+    this.ternaryTickSprites = [];
+    this.ternaryTickLine = null;
     this.positionsById.clear();
     this.statusById.clear();
   }
@@ -435,8 +520,15 @@ export class PhaseDiagram3DScene {
     disposeThreeHierarchy(this.contentGroup);
     disposeThreeHierarchy(this.axisGroup);
     this.statusBatches = [];
+    this.ternaryTickSprites = [];
+    this.ternaryTickLine = null;
     this.positionsById.clear();
     this.statusById.clear();
+    if (this.hoveredId !== null || this.hoverRing.visible) {
+      this.hoveredId = null;
+      this.hoverRing.visible = false;
+      this.callbacks.onHover?.(null);
+    }
 
     const data = this.currentData;
     if (!data || data.points.length === 0) {
@@ -453,7 +545,12 @@ export class PhaseDiagram3DScene {
         : ([-1, 0] as NumericRange);
     this.activeEnergyRange = energyRange;
 
-    // 1. Project every point into 3D space
+    // 1. Project every point into 3D space and classify dynamically by active threshold
+    const grouped: Record<PhaseStatusKey, MulticomponentPhasePoint[]> = {
+      stable: [],
+      metastable: [],
+      other: [],
+    };
     for (const pt of data.points) {
       const pos = new THREE.Vector3();
       if (data.dimension === 3) {
@@ -461,12 +558,14 @@ export class PhaseDiagram3DScene {
       } else {
         projectQuaternaryPointInto(pt.fractions, pos);
       }
+      const effectiveStatus = classifyPhasePointStatus(pt, this.metastableThresholdMev);
       this.positionsById.set(pt.id, pos);
-      this.statusById.set(pt.id, pt.status);
+      this.statusById.set(pt.id, effectiveStatus);
       if (pt.materialId) {
         this.positionsById.set(pt.materialId, pos);
-        this.statusById.set(pt.materialId, pt.status);
+        this.statusById.set(pt.materialId, effectiveStatus);
       }
+      grouped[effectiveStatus].push(pt);
     }
 
     // 2. Build wireframe frame, element vertex labels, and hull surfaces/edges
@@ -491,14 +590,6 @@ export class PhaseDiagram3DScene {
     const basePxSize = computeAdaptivePointPixelSize(data.points.length);
     this.lastPixelRatio = pixelRatio;
     this.basePxSize = basePxSize;
-    const grouped: Record<PhaseStatusKey, MulticomponentPhasePoint[]> = {
-      stable: [],
-      metastable: [],
-      other: [],
-    };
-    for (const pt of data.points) {
-      grouped[pt.status].push(pt);
-    }
 
     STATUS_DRAW_ORDER.forEach((status, orderIdx) => {
       const records = grouped[status];
@@ -627,6 +718,8 @@ export class PhaseDiagram3DScene {
     palette: ReturnType<typeof themeToThreePalette>,
   ): void {
     disposeThreeHierarchy(this.axisGroup);
+    this.ternaryTickSprites = [];
+    this.ternaryTickLine = null;
     const corner = TERNARY_BASE_CORNERS[this.ternaryEdgeIndex];
     const ticks = computeNiceTicks(energyRange[0], energyRange[1], 5);
     const span = Math.max(energyRange[1] - energyRange[0], 0.05);
@@ -639,6 +732,7 @@ export class PhaseDiagram3DScene {
       const label = createLabelSprite(val.toFixed(2), palette.inkMuted, 28, 0.18);
       label.position.set(corner[0] * 1.16, y, corner[2] * 1.16);
       this.axisGroup.add(label);
+      this.ternaryTickSprites.push({ sprite: label, y });
     }
 
     const geom = new THREE.BufferGeometry();
@@ -648,7 +742,27 @@ export class PhaseDiagram3DScene {
       transparent: true,
       opacity: 0.6,
     });
-    this.axisGroup.add(new THREE.LineSegments(geom, mat));
+    const lines = new THREE.LineSegments(geom, mat);
+    this.ternaryTickLine = lines;
+    this.axisGroup.add(lines);
+  }
+
+  private repositionTernaryEnergyTicksInPlace(): void {
+    const corner = TERNARY_BASE_CORNERS[this.ternaryEdgeIndex];
+    const posAttr = this.ternaryTickLine?.geometry.getAttribute('position') as
+      | THREE.BufferAttribute
+      | undefined;
+    for (let i = 0; i < this.ternaryTickSprites.length; i += 1) {
+      const { sprite, y } = this.ternaryTickSprites[i];
+      sprite.position.set(corner[0] * 1.16, y, corner[2] * 1.16);
+      if (posAttr && i * 2 + 1 < posAttr.count) {
+        posAttr.setXYZ(i * 2, corner[0], y, corner[2]);
+        posAttr.setXYZ(i * 2 + 1, corner[0] * 1.06, y, corner[2] * 1.06);
+      }
+    }
+    if (posAttr) {
+      posAttr.needsUpdate = true;
+    }
   }
 
   private updateTernaryAxisAnchor(ctx: ThreeRenderContext): void {
@@ -665,7 +779,7 @@ export class PhaseDiagram3DScene {
     }
     if (leftmostIdx !== this.ternaryEdgeIndex && this.currentData?.dimension === 3) {
       this.ternaryEdgeIndex = leftmostIdx;
-      this.rebuildTernaryEnergyTicks(this.activeEnergyRange, this.cachedPalette);
+      this.repositionTernaryEnergyTicksInPlace();
     }
   }
 
@@ -824,6 +938,7 @@ export class PhaseDiagram3DScene {
   private syncSelectionRingPosition(triggerPulse: boolean): void {
     if (!this.selectedId) {
       this.selectionRing.visible = false;
+      this.selectionPulsePending = false;
       this.selectionPulseStartMs = null;
       return;
     }
@@ -831,12 +946,15 @@ export class PhaseDiagram3DScene {
     const status = this.statusById.get(this.selectedId);
     if (!pos || !status || !this.visibleStatuses[status]) {
       this.selectionRing.visible = false;
+      this.selectionPulsePending = false;
       return;
     }
     this.selectionRing.position.copy(pos);
     this.selectionRing.visible = true;
     if (triggerPulse) {
-      this.selectionPulseStartMs = typeof performance !== 'undefined' ? performance.now() : 0;
+      // Defer capturing start time to handleBeforeRender so it uses ctx.elapsedMs time base
+      this.selectionPulsePending = true;
+      this.selectionPulseStartMs = null;
     }
   }
 
@@ -858,6 +976,9 @@ export class PhaseDiagram3DScene {
     const rect = this.engine.renderer.domElement.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
 
+    this.engine.camera.updateMatrixWorld();
+    this.contentGroup.updateMatrixWorld(true);
+
     this.ndcPointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
     this.ndcPointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
 
@@ -869,37 +990,76 @@ export class PhaseDiagram3DScene {
     const worldPerPx = (2 * Math.tan(fovRad / 2) * dist) / Math.max(rect.height, 1);
     this.raycaster.params.Points.threshold = PICK_RADIUS_PX * worldPerPx;
 
-    // Raycast from front-priority status (stable -> metastable -> other)
-    for (let i = this.statusBatches.length - 1; i >= 0; i -= 1) {
-      const batch = this.statusBatches[i];
+    // Pick the frontmost point closest to the camera across all visible status batches
+    // (preferring stable only when two points sit at essentially the same depth).
+    let bestRecord: MulticomponentPhasePoint | null = null;
+    let bestScore = Number.POSITIVE_INFINITY;
+    for (const batch of this.statusBatches) {
       if (!batch.pointsMesh.visible || batch.records.length === 0) continue;
       const hits = this.raycaster.intersectObject(batch.pointsMesh, false);
       if (hits.length > 0 && hits[0].index !== undefined) {
-        return batch.records[hits[0].index] ?? null;
+        const record = batch.records[hits[0].index];
+        if (!record) continue;
+        const statusBias = batch.status === 'stable' ? -0.05 : 0;
+        const score = hits[0].distance + statusBias;
+        if (score < bestScore) {
+          bestScore = score;
+          bestRecord = record;
+        }
       }
     }
-    return null;
+    return bestRecord;
   }
 
   private readonly handlePointerDown = (event: PointerEvent): void => {
-    this.pointerDownPos = { x: event.clientX, y: event.clientY };
+    if (event.button !== 0) return;
+    this.pointerDownState = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      dragged: false,
+    };
   };
 
   private readonly handlePointerUp = (event: PointerEvent): void => {
-    if (!this.pointerDownPos) return;
+    if (event.button !== 0 || !this.pointerDownState) return;
+    if (event.pointerId !== this.pointerDownState.pointerId) return;
     const dist = Math.hypot(
-      event.clientX - this.pointerDownPos.x,
-      event.clientY - this.pointerDownPos.y,
+      event.clientX - this.pointerDownState.x,
+      event.clientY - this.pointerDownState.y,
     );
-    this.pointerDownPos = null;
-    if (dist > 5) return; // Drag orbit, not click
+    const wasDragged = this.pointerDownState.dragged || dist > 5;
+    this.pointerDownState = null;
+    if (wasDragged) return; // Drag orbit, not click
 
     const hit = this.pickPointAtClientCoords(event.clientX, event.clientY);
-    const hitId = hit ? (hit.materialId ?? hit.id) : null;
-    this.callbacks.onSelect?.(hitId === this.selectedId ? null : hitId);
+    if (!hit) {
+      this.callbacks.onSelect?.(null);
+      return;
+    }
+    const primaryId = hit.materialId ?? hit.id;
+    const isAlreadySelected =
+      this.selectedId !== null && (this.selectedId === primaryId || this.selectedId === hit.id);
+    this.callbacks.onSelect?.(isAlreadySelected ? null : primaryId);
+  };
+
+  private readonly handlePointerCancel = (event: PointerEvent): void => {
+    if (this.pointerDownState && event.pointerId === this.pointerDownState.pointerId) {
+      this.pointerDownState = null;
+    }
   };
 
   private readonly handlePointerMove = (event: PointerEvent): void => {
+    if (this.pointerDownState && event.pointerId === this.pointerDownState.pointerId) {
+      const dist = Math.hypot(
+        event.clientX - this.pointerDownState.x,
+        event.clientY - this.pointerDownState.y,
+      );
+      if (dist > 5) {
+        this.pointerDownState.dragged = true;
+      }
+    }
+
     this.pendingPointerEvent = event;
     if (this.pointerRafId !== null || typeof window === 'undefined') return;
     this.pointerRafId = window.requestAnimationFrame(() => {
@@ -909,17 +1069,26 @@ export class PhaseDiagram3DScene {
       if (!evt || this.isDisposed) return;
 
       const hit = this.pickPointAtClientCoords(evt.clientX, evt.clientY);
+      this.engine.renderer.domElement.style.cursor = hit ? 'pointer' : 'grab';
       const nextId = hit ? (hit.materialId ?? hit.id) : null;
 
       if (hit) {
-        const hoverChanged = nextId !== this.hoveredId || !this.hoverRing.visible;
+        const isSelectedHit =
+          this.selectedId !== null && (this.selectedId === nextId || this.selectedId === hit.id);
+        const shouldShowHoverRing = !isSelectedHit;
+        const hoverChanged =
+          nextId !== this.hoveredId || this.hoverRing.visible !== shouldShowHoverRing;
         if (hoverChanged) {
-          const pos = this.positionsById.get(hit.id);
-          if (pos) {
-            this.hoverRing.position.copy(pos);
-            this.hoverRing.visible = true;
-            this.engine.requestRender();
+          if (shouldShowHoverRing) {
+            const pos = this.positionsById.get(hit.id);
+            if (pos) {
+              this.hoverRing.position.copy(pos);
+              this.hoverRing.visible = true;
+            }
+          } else {
+            this.hoverRing.visible = false;
           }
+          this.engine.requestRender();
           this.hoveredId = nextId;
         }
         this.callbacks.onHover?.({
@@ -938,6 +1107,8 @@ export class PhaseDiagram3DScene {
 
   private readonly handlePointerLeave = (): void => {
     this.cancelPendingPointerFrame();
+    this.pointerDownState = null;
+    this.engine.renderer.domElement.style.cursor = 'grab';
     if (this.hoveredId !== null) {
       this.hoveredId = null;
       this.hoverRing.visible = false;
@@ -948,8 +1119,10 @@ export class PhaseDiagram3DScene {
 
   private bindPointerEvents(): void {
     const el = this.engine.renderer.domElement;
+    el.style.cursor = 'grab';
     el.addEventListener('pointerdown', this.handlePointerDown);
     el.addEventListener('pointerup', this.handlePointerUp);
+    el.addEventListener('pointercancel', this.handlePointerCancel);
     el.addEventListener('pointermove', this.handlePointerMove);
     el.addEventListener('pointerleave', this.handlePointerLeave);
   }
@@ -958,6 +1131,7 @@ export class PhaseDiagram3DScene {
     const el = this.engine.renderer.domElement;
     el.removeEventListener('pointerdown', this.handlePointerDown);
     el.removeEventListener('pointerup', this.handlePointerUp);
+    el.removeEventListener('pointercancel', this.handlePointerCancel);
     el.removeEventListener('pointermove', this.handlePointerMove);
     el.removeEventListener('pointerleave', this.handlePointerLeave);
   }

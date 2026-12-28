@@ -10,7 +10,11 @@ import {
 } from 'react';
 import { assignRef } from '../../core/domUtils';
 import { PlotlyHost, type PlotlyHostHandle } from '../../core/plotly';
-import { extractHoverYValue, extractRelayoutYRange } from '../../core/plotly/plotlyEvents';
+import {
+  extractHoverYValue,
+  extractRelayoutXRange,
+  extractRelayoutYRange,
+} from '../../core/plotly/plotlyEvents';
 import { usePlotlyHoverShape } from '../../core/plotly/usePlotlyHoverShape';
 import {
   ChartEmptyState,
@@ -36,6 +40,9 @@ export interface PhononBandChartProps extends MatsciPlotLocalOverrides {
   subtitle?: ReactNode;
   height?: number | string;
   bare?: boolean;
+  bordered?: boolean;
+  loading?: boolean;
+  allowFullscreen?: boolean;
   showControls?: boolean;
   showUnitToggle?: boolean;
   /** Controlled display frequency unit ('THz' | 'cm-1'). Updates in-place without remounting Plotly. */
@@ -46,6 +53,7 @@ export interface PhononBandChartProps extends MatsciPlotLocalOverrides {
   onYRangeChange?: (range: NumericRange | null) => void;
   hoverFrequency?: number | null;
   onHoverFrequencyChange?: (frequency: number | null) => void;
+  onError?: (error: Error) => void;
   webglThreshold?: number;
   toolbarSlot?: ReactNode;
   headerExtra?: ReactNode;
@@ -62,6 +70,9 @@ export function PhononBandChart({
   subtitle,
   height = 380,
   bare = false,
+  bordered = false,
+  loading = false,
+  allowFullscreen = true,
   showControls = true,
   showUnitToggle = true,
   unit: controlledUnit,
@@ -71,6 +82,7 @@ export function PhononBandChart({
   onYRangeChange,
   hoverFrequency: controlledHover,
   onHoverFrequencyChange,
+  onError,
   webglThreshold,
   toolbarSlot,
   headerExtra,
@@ -86,16 +98,31 @@ export function PhononBandChart({
   const plotCtx = useMatsciPlot({ locale, theme, texts, plotly });
   const sync = useEnergyRangeSync();
   const hostRef = useRef<PlotlyHostHandle | null>(null);
+  const userToggledUnitRef = useRef(false);
   const [localUnit, setLocalUnit] = useState<PhononFrequencyUnit>(
     () => defaultUnit ?? data?.unit ?? 'THz',
   );
   const [localYRange, setLocalYRange] = useState<NumericRange | null>(null);
+  const [localXRange, setLocalXRange] = useState<NumericRange | null>(null);
+  const [resetRevision, setResetRevision] = useState(0);
 
   useEffect(() => {
     if (data) {
       warnInvalidSchema('PhononBandChart', () => validatePhononDispersionData(data));
     }
   }, [data]);
+
+  const prevDataRef = useRef(data);
+  useEffect(() => {
+    if (prevDataRef.current !== data) {
+      prevDataRef.current = data;
+      setLocalYRange(null);
+      setLocalXRange(null);
+      if (!userToggledUnitRef.current && defaultUnit === undefined && data?.unit) {
+        setLocalUnit(data.unit);
+      }
+    }
+  }, [data, defaultUnit]);
 
   const activeUnit = controlledUnit ?? sync?.frequencyUnit ?? localUnit;
   const activeYRange =
@@ -115,6 +142,8 @@ export function PhononBandChart({
 
   const handleUnitChange = useCallback(
     (nextUnit: PhononFrequencyUnit) => {
+      userToggledUnitRef.current = true;
+      setLocalXRange(null);
       if (controlledUnit === undefined) {
         if (sync) {
           sync.setFrequencyUnit(nextUnit);
@@ -145,10 +174,11 @@ export function PhononBandChart({
         unit: activeUnit,
         theme: plotCtx.theme,
         messages: plotCtx.messages,
+        xRange: localXRange,
         yRange: activeYRange,
         webglThreshold,
       }),
-    [data, activeUnit, plotCtx.theme, plotCtx.messages, activeYRange, webglThreshold],
+    [data, activeUnit, plotCtx.theme, plotCtx.messages, localXRange, activeYRange, webglThreshold],
   );
 
   const hasData = Boolean(data && data.qDistances.length > 0 && data.branches.length > 0);
@@ -159,13 +189,24 @@ export function PhononBandChart({
     hasData,
   );
 
+  const handleReset = useCallback(() => {
+    setLocalXRange(null);
+    commitYRange(null);
+    setResetRevision((r) => r + 1);
+  }, [commitYRange]);
+
   const handleRelayout = useCallback(
     (event: Record<string, unknown>) => {
-      const parsed = extractRelayoutYRange(event);
-      if (parsed === 'reset') commitYRange(null);
-      else if (parsed) commitYRange(parsed);
+      const parsedY = extractRelayoutYRange(event, activeYRange ?? built.defaultYRange);
+      const parsedX = extractRelayoutXRange(event);
+      if (parsedY === 'reset' || parsedX === 'reset') {
+        handleReset();
+        return;
+      }
+      if (parsedX) setLocalXRange(parsedX);
+      if (parsedY) commitYRange(parsedY);
     },
-    [commitYRange],
+    [activeYRange, built.defaultYRange, commitYRange, handleReset],
   );
 
   const handleHover = useCallback(
@@ -193,6 +234,9 @@ export function PhononBandChart({
       title={title ?? (bare ? undefined : plotCtx.messages.phonon.dispersionTitle)}
       subtitle={subtitle}
       bare={bare}
+      bordered={bordered}
+      loading={loading}
+      allowFullscreen={allowFullscreen}
       height={height}
       showControls={showControls}
       toolbarSlot={toolbarSlot}
@@ -203,14 +247,7 @@ export function PhononBandChart({
       plotly={plotly}
       className={className}
       style={style}
-      onResetView={
-        hasData
-          ? () => {
-              commitYRange(null);
-              void hostRef.current?.resetZoom();
-            }
-          : undefined
-      }
+      onResetView={hasData ? handleReset : undefined}
       onExportPng={
         hasData
           ? () => void hostRef.current?.exportPng({ filename: 'phonon-dispersion.png' })
@@ -246,10 +283,12 @@ export function PhononBandChart({
           layout={built.layout}
           modules={built.modules}
           plotly={plotCtx.plotly}
+          revision={resetRevision}
           onRelayout={handleRelayout}
-          onDoubleClick={() => commitYRange(null)}
+          onDoubleClick={handleReset}
           onHover={sync || onHoverFrequencyChange ? handleHover : undefined}
           onUnhover={sync || onHoverFrequencyChange ? handleUnhover : undefined}
+          onError={onError}
         />
       ) : (
         <ChartEmptyState />

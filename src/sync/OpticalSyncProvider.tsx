@@ -2,7 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -53,15 +53,27 @@ export function OpticalSyncProvider({
   children,
 }: OpticalSyncProviderProps) {
   const [uncontrolledUnit, setUncontrolledUnit] = useState<OpticalAxisUnit>(defaultXUnit);
-  const [uncontrolledRange, setUncontrolledRange] = useState<NumericRange | null>(defaultXRange);
-  const [uncontrolledHover, setUncontrolledHover] = useState<number | null>(null);
-
   const xUnit = controlledUnit !== undefined ? controlledUnit : uncontrolledUnit;
+
+  const [uncontrolledRangeState, setUncontrolledRangeState] = useState<{
+    unit: OpticalAxisUnit;
+    value: NumericRange | null;
+  }>(() => ({ unit: xUnit, value: defaultXRange }));
+  const [uncontrolledHoverState, setUncontrolledHoverState] = useState<{
+    unit: OpticalAxisUnit;
+    value: number | null;
+  }>(() => ({ unit: xUnit, value: null }));
+
+  const uncontrolledRange =
+    uncontrolledRangeState.unit === xUnit ? uncontrolledRangeState.value : null;
+  const uncontrolledHover =
+    uncontrolledHoverState.unit === xUnit ? uncontrolledHoverState.value : null;
+
   const xRange = controlledRange !== undefined ? controlledRange : uncontrolledRange;
   const hoverX = controlledHover !== undefined ? controlledHover : uncontrolledHover;
 
   const stateRef = useRef({ xUnit, xRange, hoverX });
-  useEffect(() => {
+  useLayoutEffect(() => {
     stateRef.current = { xUnit, xRange, hoverX };
   });
 
@@ -70,16 +82,28 @@ export function OpticalSyncProvider({
       if (stateRef.current.xUnit === next) return;
       stateRef.current.xUnit = next;
       stateRef.current.xRange = null;
+      stateRef.current.hoverX = null;
       if (controlledUnit === undefined) {
         setUncontrolledUnit(next);
       }
       if (controlledRange === undefined) {
-        setUncontrolledRange(null);
+        setUncontrolledRangeState({ unit: next, value: null });
+      }
+      if (controlledHover === undefined) {
+        setUncontrolledHoverState({ unit: next, value: null });
       }
       onXUnitChange?.(next);
       onXRangeChange?.(null);
+      onHoverXChange?.(null);
     },
-    [controlledUnit, controlledRange, onXUnitChange, onXRangeChange],
+    [
+      controlledHover,
+      controlledUnit,
+      controlledRange,
+      onHoverXChange,
+      onXUnitChange,
+      onXRangeChange,
+    ],
   );
 
   const setXRange = useCallback(
@@ -87,7 +111,12 @@ export function OpticalSyncProvider({
       if (areNumericRangesEqual(stateRef.current.xRange, next)) return;
       stateRef.current.xRange = next;
       if (controlledRange === undefined) {
-        setUncontrolledRange((prev) => (areNumericRangesEqual(prev, next) ? prev : next));
+        const activeUnit = stateRef.current.xUnit;
+        setUncontrolledRangeState((prev) =>
+          prev.unit === activeUnit && areNumericRangesEqual(prev.value, next)
+            ? prev
+            : { unit: activeUnit, value: next },
+        );
       }
       onXRangeChange?.(next);
     },
@@ -99,7 +128,12 @@ export function OpticalSyncProvider({
       if (Object.is(stateRef.current.hoverX, next)) return;
       stateRef.current.hoverX = next;
       if (controlledHover === undefined) {
-        setUncontrolledHover((prev) => (Object.is(prev, next) ? prev : next));
+        const activeUnit = stateRef.current.xUnit;
+        setUncontrolledHoverState((prev) =>
+          prev.unit === activeUnit && Object.is(prev.value, next)
+            ? prev
+            : { unit: activeUnit, value: next },
+        );
       }
       onHoverXChange?.(next);
     },

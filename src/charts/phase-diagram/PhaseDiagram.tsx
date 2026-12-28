@@ -1,5 +1,10 @@
 import { lazy, Suspense, useCallback, useState, type CSSProperties, type ReactNode } from 'react';
-import { ChartEmptyState, SegmentedControl, type MatsciPlotIcons } from '../../primitives';
+import {
+  ChartEmptyState,
+  ChartShell,
+  SegmentedControl,
+  type MatsciPlotIcons,
+} from '../../primitives';
 import { useMatsciPlot } from '../../provider/MatsciPlotProvider';
 import type { MatsciPlotLocalOverrides } from '../../provider/types';
 import type { PhaseDiagramData } from '../../schemas/phaseDiagram';
@@ -34,6 +39,7 @@ export interface PhaseDiagramProps extends MatsciPlotLocalOverrides {
   showStatusLegend?: boolean;
   showEnergyRangeControl?: boolean;
   showThresholdControl?: boolean;
+  showFacetFill?: boolean;
   /** Controlled 2D / 3D mode for ternary systems (dimension === 3). */
   ternaryViewMode?: TernaryViewMode;
   defaultTernaryViewMode?: TernaryViewMode;
@@ -87,7 +93,23 @@ export function PhaseDiagram({
   );
 
   if (!data || data.points.length === 0) {
-    return <ChartEmptyState className={rest.className} />;
+    return (
+      <ChartShell
+        title={rest.title}
+        subtitle={rest.subtitle}
+        bare={rest.bare}
+        height={rest.height ?? 420}
+        showControls={false}
+        headerExtra={headerExtra}
+        locale={rest.locale}
+        theme={rest.theme}
+        texts={rest.texts}
+        className={rest.className}
+        style={rest.style}
+      >
+        <ChartEmptyState />
+      </ChartShell>
+    );
   }
 
   const fallback = (

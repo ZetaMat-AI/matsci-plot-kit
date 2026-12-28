@@ -10,7 +10,12 @@ import {
 } from 'react';
 import { assignRef } from '../../core/domUtils';
 import { PlotlyHost, type PlotlyHostHandle } from '../../core/plotly';
-import { extractRelayoutYRange } from '../../core/plotly/plotlyEvents';
+import {
+  extractHoverYValue,
+  extractRelayoutXRange,
+  extractRelayoutYRange,
+} from '../../core/plotly/plotlyEvents';
+import { usePlotlyHoverShape } from '../../core/plotly/usePlotlyHoverShape';
 import {
   ChartEmptyState,
   ChartShell,
@@ -26,7 +31,7 @@ import {
   type DensityOfStatesData,
 } from '../../schemas/electronic';
 import { warnInvalidSchema } from '../../schemas/validation';
-import { useEnergyRangeStableSync, type NumericRange } from '../../sync/EnergyRangeSyncProvider';
+import { useEnergyRangeSync, type NumericRange } from '../../sync/EnergyRangeSyncProvider';
 import { ElectronicBandLegendChips } from './ElectronicBandLegendChips';
 import {
   buildElectronicPlot,
@@ -42,12 +47,18 @@ export interface BandDosChartProps extends MatsciPlotLocalOverrides {
   subtitle?: ReactNode;
   height?: number | string;
   bare?: boolean;
+  bordered?: boolean;
+  loading?: boolean;
+  allowFullscreen?: boolean;
   showControls?: boolean;
   showEnergyRangeInput?: boolean;
   showBandEdgeMarkers?: boolean;
   showFermiLine?: boolean;
   yRange?: NumericRange | null;
   onYRangeChange?: (range: NumericRange | null) => void;
+  hoverEnergy?: number | null;
+  onHoverEnergyChange?: (energy: number | null) => void;
+  onError?: (error: Error) => void;
   webglThreshold?: number;
   toolbarSlot?: ReactNode;
   headerExtra?: ReactNode;
@@ -69,12 +80,18 @@ export function BandDosChart({
   subtitle,
   height = 400,
   bare = false,
+  bordered = false,
+  loading = false,
+  allowFullscreen = true,
   showControls = true,
   showEnergyRangeInput = true,
   showBandEdgeMarkers = true,
   showFermiLine = true,
   yRange: controlledYRange,
   onYRangeChange,
+  hoverEnergy: controlledHoverEnergy,
+  onHoverEnergyChange,
+  onError,
   webglThreshold,
   toolbarSlot,
   headerExtra,
@@ -88,9 +105,12 @@ export function BandDosChart({
   ref,
 }: BandDosChartProps) {
   const plotCtx = useMatsciPlot({ locale, theme, texts, plotly });
-  const sync = useEnergyRangeStableSync();
+  const sync = useEnergyRangeSync();
   const hostRef = useRef<PlotlyHostHandle | null>(null);
   const [localYRange, setLocalYRange] = useState<NumericRange | null>(null);
+  const [localXRange, setLocalXRange] = useState<NumericRange | null>(null);
+  const [localHoverEnergy, setLocalHoverEnergy] = useState<number | null>(null);
+  const [resetRevision, setResetRevision] = useState(0);
   const [hiddenChannels, setHiddenChannels] = useState<ReadonlySet<ElectronicBandChannelKey>>(
     () => new Set(),
   );
@@ -100,8 +120,24 @@ export function BandDosChart({
     if (dos) warnInvalidSchema('BandDosChart(dos)', () => validateDensityOfStatesData(dos));
   }, [band, dos]);
 
+  // Reset local interactive view state when switching materials/datasets (skip initial mount)
+  const prevDataRef = useRef({ band, dos });
+  useEffect(() => {
+    if (prevDataRef.current.band !== band || prevDataRef.current.dos !== dos) {
+      prevDataRef.current = { band, dos };
+      setLocalYRange(null);
+      setLocalXRange(null);
+      setLocalHoverEnergy(null);
+      setHiddenChannels((prev) => (prev.size === 0 ? prev : new Set()));
+    }
+  }, [band, dos]);
+
   const activeYRange =
     controlledYRange !== undefined ? controlledYRange : (sync?.yRange ?? localYRange);
+  const activeHoverEnergy =
+    controlledHoverEnergy !== undefined
+      ? controlledHoverEnergy
+      : (sync?.hoverEnergy ?? localHoverEnergy);
 
   const commitYRange = useCallback(
     (next: NumericRange | null) => {
@@ -114,6 +150,17 @@ export function BandDosChart({
     [controlledYRange, onYRangeChange, sync],
   );
 
+  const commitHoverEnergy = useCallback(
+    (next: number | null) => {
+      if (controlledHoverEnergy === undefined) {
+        if (sync) sync.setHoverEnergy(next);
+        else setLocalHoverEnergy(next);
+      }
+      onHoverEnergyChange?.(next);
+    },
+    [controlledHoverEnergy, onHoverEnergyChange, sync],
+  );
+
   const built = useMemo(
     () =>
       buildElectronicPlot({
@@ -121,6 +168,7 @@ export function BandDosChart({
         dos,
         theme: plotCtx.theme,
         messages: plotCtx.messages,
+        xRange: localXRange,
         yRange: activeYRange,
         hiddenChannels,
         showBandEdgeMarkers,
@@ -132,12 +180,25 @@ export function BandDosChart({
       dos,
       plotCtx.theme,
       plotCtx.messages,
+      localXRange,
       activeYRange,
       hiddenChannels,
       showBandEdgeMarkers,
       showFermiLine,
       webglThreshold,
     ],
+  );
+
+  const hasBand = Boolean(band && band.kDistances.length > 0 && band.series.length > 0);
+  const hasDos = Boolean(dos && dos.energies.length > 0 && dos.series.length > 0);
+  const hasData = hasBand || hasDos;
+  const displayedRange = activeYRange ?? built.defaultYRange;
+
+  usePlotlyHoverShape(
+    hostRef,
+    built.baseShapes,
+    { axis: 'y', value: activeHoverEnergy, color: plotCtx.theme.accent },
+    hasData,
   );
 
   const legendItems = useMemo(
@@ -154,14 +215,37 @@ export function BandDosChart({
     });
   }, []);
 
+  const handleReset = useCallback(() => {
+    setLocalXRange(null);
+    commitYRange(null);
+    setResetRevision((r) => r + 1);
+  }, [commitYRange]);
+
   const handleRelayout = useCallback(
     (event: Record<string, unknown>) => {
-      const parsed = extractRelayoutYRange(event);
-      if (parsed === 'reset') commitYRange(null);
-      else if (parsed) commitYRange(parsed);
+      const parsedY = extractRelayoutYRange(event, displayedRange);
+      const parsedX = hasBand ? extractRelayoutXRange(event) : null;
+      if (parsedY === 'reset' || parsedX === 'reset') {
+        handleReset();
+        return;
+      }
+      if (parsedX) setLocalXRange(parsedX);
+      if (parsedY) commitYRange(parsedY);
     },
-    [commitYRange],
+    [commitYRange, displayedRange, handleReset, hasBand],
   );
+
+  const handleHover = useCallback(
+    (event: Record<string, unknown>) => {
+      const y = extractHoverYValue(event);
+      if (y !== null) commitHoverEnergy(y);
+    },
+    [commitHoverEnergy],
+  );
+
+  const handleUnhover = useCallback(() => {
+    commitHoverEnergy(null);
+  }, [commitHoverEnergy]);
 
   const setMergedRef = useCallback(
     (handle: PlotlyHostHandle | null) => {
@@ -170,11 +254,6 @@ export function BandDosChart({
     },
     [ref],
   );
-
-  const hasBand = Boolean(band && band.kDistances.length > 0 && band.series.length > 0);
-  const hasDos = Boolean(dos && dos.energies.length > 0 && dos.series.length > 0);
-  const hasData = hasBand || hasDos;
-  const displayedRange = activeYRange ?? built.defaultYRange;
 
   const defaultTitle =
     hasBand && hasDos
@@ -188,6 +267,9 @@ export function BandDosChart({
       title={title ?? (bare ? undefined : defaultTitle)}
       subtitle={subtitle}
       bare={bare}
+      bordered={bordered}
+      loading={loading}
+      allowFullscreen={allowFullscreen}
       height={height}
       showControls={showControls}
       toolbarSlot={toolbarSlot}
@@ -198,14 +280,7 @@ export function BandDosChart({
       plotly={plotly}
       className={className}
       style={style}
-      onResetView={
-        hasData
-          ? () => {
-              commitYRange(null);
-              void hostRef.current?.resetZoom();
-            }
-          : undefined
-      }
+      onResetView={hasData ? handleReset : undefined}
       onExportPng={
         hasData ? () => void hostRef.current?.exportPng({ filename: 'band-dos.png' }) : undefined
       }
@@ -226,6 +301,7 @@ export function BandDosChart({
               label={plotCtx.messages.electronic.energyRange}
               value={displayedRange}
               onCommit={commitYRange}
+              step={0.1}
               minPlaceholder={plotCtx.messages.common.min}
               maxPlaceholder={plotCtx.messages.common.max}
             />
@@ -242,12 +318,24 @@ export function BandDosChart({
           layout={built.layout}
           modules={built.modules}
           plotly={plotCtx.plotly}
+          revision={resetRevision}
           onRelayout={handleRelayout}
-          onDoubleClick={() => commitYRange(null)}
+          onDoubleClick={handleReset}
+          onHover={
+            hasBothOrSync(hasBand && hasDos, sync, onHoverEnergyChange) ? handleHover : undefined
+          }
+          onUnhover={
+            hasBothOrSync(hasBand && hasDos, sync, onHoverEnergyChange) ? handleUnhover : undefined
+          }
+          onError={onError}
         />
       ) : (
         <ChartEmptyState />
       )}
     </ChartShell>
   );
+}
+
+function hasBothOrSync(hasBoth: boolean, sync: unknown, onHoverChange: unknown): boolean {
+  return hasBoth || Boolean(sync) || Boolean(onHoverChange);
 }

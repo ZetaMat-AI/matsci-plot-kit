@@ -2,7 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -61,18 +61,30 @@ export function EnergyRangeSyncProvider({
   onFrequencyUnitChange,
   children,
 }: EnergyRangeSyncProviderProps) {
-  const [uncontrolledRange, setUncontrolledRange] = useState<NumericRange | null>(defaultYRange);
-  const [uncontrolledHover, setUncontrolledHover] = useState<number | null>(null);
   const [uncontrolledUnit, setUncontrolledUnit] = useState<PhononFrequencyUnit | undefined>(
     defaultFrequencyUnit,
   );
+  const frequencyUnit = controlledUnit !== undefined ? controlledUnit : uncontrolledUnit;
+
+  const [uncontrolledRangeState, setUncontrolledRangeState] = useState<{
+    unit: PhononFrequencyUnit | undefined;
+    value: NumericRange | null;
+  }>(() => ({ unit: frequencyUnit, value: defaultYRange }));
+  const [uncontrolledHoverState, setUncontrolledHoverState] = useState<{
+    unit: PhononFrequencyUnit | undefined;
+    value: number | null;
+  }>(() => ({ unit: frequencyUnit, value: null }));
+
+  const uncontrolledRange =
+    uncontrolledRangeState.unit === frequencyUnit ? uncontrolledRangeState.value : null;
+  const uncontrolledHover =
+    uncontrolledHoverState.unit === frequencyUnit ? uncontrolledHoverState.value : null;
 
   const yRange = controlledRange !== undefined ? controlledRange : uncontrolledRange;
   const hoverEnergy = controlledHover !== undefined ? controlledHover : uncontrolledHover;
-  const frequencyUnit = controlledUnit !== undefined ? controlledUnit : uncontrolledUnit;
 
   const stateRef = useRef({ yRange, hoverEnergy, frequencyUnit });
-  useEffect(() => {
+  useLayoutEffect(() => {
     stateRef.current = { yRange, hoverEnergy, frequencyUnit };
   });
 
@@ -81,7 +93,12 @@ export function EnergyRangeSyncProvider({
       if (areNumericRangesEqual(stateRef.current.yRange, next)) return;
       stateRef.current.yRange = next;
       if (controlledRange === undefined) {
-        setUncontrolledRange((prev) => (areNumericRangesEqual(prev, next) ? prev : next));
+        const activeUnit = stateRef.current.frequencyUnit;
+        setUncontrolledRangeState((prev) =>
+          prev.unit === activeUnit && areNumericRangesEqual(prev.value, next)
+            ? prev
+            : { unit: activeUnit, value: next },
+        );
       }
       onYRangeChange?.(next);
     },
@@ -93,7 +110,12 @@ export function EnergyRangeSyncProvider({
       if (Object.is(stateRef.current.hoverEnergy, next)) return;
       stateRef.current.hoverEnergy = next;
       if (controlledHover === undefined) {
-        setUncontrolledHover((prev) => (Object.is(prev, next) ? prev : next));
+        const activeUnit = stateRef.current.frequencyUnit;
+        setUncontrolledHoverState((prev) =>
+          prev.unit === activeUnit && Object.is(prev.value, next)
+            ? prev
+            : { unit: activeUnit, value: next },
+        );
       }
       onHoverEnergyChange?.(next);
     },
@@ -105,16 +127,28 @@ export function EnergyRangeSyncProvider({
       if (stateRef.current.frequencyUnit === next) return;
       stateRef.current.frequencyUnit = next;
       stateRef.current.yRange = null;
+      stateRef.current.hoverEnergy = null;
       if (controlledUnit === undefined) {
         setUncontrolledUnit(next);
       }
       if (controlledRange === undefined) {
-        setUncontrolledRange(null);
+        setUncontrolledRangeState({ unit: next, value: null });
+      }
+      if (controlledHover === undefined) {
+        setUncontrolledHoverState({ unit: next, value: null });
       }
       onFrequencyUnitChange?.(next);
       onYRangeChange?.(null);
+      onHoverEnergyChange?.(null);
     },
-    [controlledRange, controlledUnit, onFrequencyUnitChange, onYRangeChange],
+    [
+      controlledHover,
+      controlledRange,
+      controlledUnit,
+      onFrequencyUnitChange,
+      onHoverEnergyChange,
+      onYRangeChange,
+    ],
   );
 
   const resetYRange = useCallback(() => {

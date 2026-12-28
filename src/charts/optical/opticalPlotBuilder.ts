@@ -63,11 +63,13 @@ export function prepareOpticalPoints(
     if (unit === 'nm' && (x <= 0 || x > MAX_DISPLAY_NM)) continue;
 
     const anisotropyRatio =
-      pt.anisotropyRatio !== undefined
+      typeof pt.anisotropyRatio === 'number' && Number.isFinite(pt.anisotropyRatio)
         ? pt.anisotropyRatio
-        : pt.absorbX !== null && pt.absorbY !== null && Math.abs(pt.absorbY) > 1e-12
-          ? pt.absorbX / pt.absorbY
-          : null;
+        : pt.anisotropyRatio === null
+          ? null
+          : pt.absorbX !== null && pt.absorbY !== null && Math.abs(pt.absorbY) > 1e-12
+            ? pt.absorbX / pt.absorbY
+            : null;
 
     projected.push({
       x,
@@ -91,19 +93,19 @@ export function prepareOpticalPoints(
 
   const minX = projected[0].x;
   const maxX = projected[projected.length - 1].x;
-  const fullXRange: NumericRange = [Number(minX.toFixed(3)), Number(maxX.toFixed(3))];
+  const fullXRange: NumericRange = [Math.floor(minX * 1000) / 1000, Math.ceil(maxX * 1000) / 1000];
 
   let defaultXRange: NumericRange = fullXRange;
   if (unit === 'nm') {
     const start = Math.max(minX, DEFAULT_NM_MIN);
     const end = Math.min(maxX, DEFAULT_NM_MAX);
     if (start < end) {
-      defaultXRange = [Number(start.toFixed(2)), Number(end.toFixed(2))];
+      defaultXRange = [Math.floor(start * 100) / 100, Math.ceil(end * 100) / 100];
     }
   } else {
     const end = Math.min(maxX, DEFAULT_EV_MAX);
     if (minX < end) {
-      defaultXRange = [Number(minX.toFixed(3)), Number(end.toFixed(3))];
+      defaultXRange = [Math.floor(minX * 1000) / 1000, Math.ceil(end * 1000) / 1000];
     }
   }
 
@@ -136,10 +138,11 @@ export function computeVisibleOpticalYRange(
     }
   }
   if (min > max) return [0, 1];
-  const span = Math.max(max - min, Math.abs(max) * 0.1, 0.1);
+  const scaleRef = Math.max(Math.abs(max), Math.abs(min));
+  const span = Math.max(max - min, scaleRef * 0.1, 1e-12);
   const bottom = min >= 0 ? Math.max(0, min - span * 0.03) : min - span * 0.08;
   const top = max + span * 0.12;
-  return [Number(bottom.toFixed(4)), Number(top.toFixed(4))];
+  return [bottom, top];
 }
 
 export interface BuildOpticalPlotOptions {
@@ -168,6 +171,7 @@ function buildOpticalCommonLayout(
   shapes: Record<string, unknown>[],
   theme: MatsciPlotThemeTokens,
   messages: MatsciPlotMessages,
+  useScientificExponent = false,
 ): PlotlyLayout {
   return {
     ...themeToPlotlyBaseLayout(theme),
@@ -205,6 +209,7 @@ function buildOpticalCommonLayout(
       gridcolor: theme.grid,
       tickfont: { color: theme.inkMuted, size: 12 },
       range: [yRange[0], yRange[1]],
+      ...(useScientificExponent ? { exponentformat: 'e' } : {}),
       title: {
         text: yAxisTitle,
         font: { size: 13, color: theme.ink },
@@ -288,6 +293,7 @@ export function buildOpticalAbsorptionPlot({
       shapes,
       theme,
       messages,
+      true,
     ),
     baseShapes,
     modules: useGl ? ['scatter', 'scattergl'] : ['scatter'],

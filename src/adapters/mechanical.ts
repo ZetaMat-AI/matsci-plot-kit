@@ -28,18 +28,30 @@ function maybeRadiansToDegrees(points: MechanicalPolarPoint[]): MechanicalPolarP
   return points;
 }
 
+function normalizeMechanicalUnit(rawUnit: string | undefined): string | undefined {
+  if (rawUnit === undefined) return undefined;
+  const trimmed = rawUnit.trim();
+  if (!trimmed || trimmed === '无量纲' || trimmed.toLowerCase() === 'dimensionless') return '';
+  return trimmed;
+}
+
 function parseDirectionalSeries(raw: unknown, defaultUnit?: string): MechanicalPolarSeries | null {
   if (!raw) return null;
+  const resolvedDefaultUnit = normalizeMechanicalUnit(defaultUnit);
 
   if (Array.isArray(raw)) {
-    // Plain number[] assumed uniformly spaced over 0..360
-    const nums = toNumberArray(raw);
-    if (nums.length >= 3 && typeof raw[0] === 'number') {
-      const step = 360 / Math.max(nums.length - 1, 1);
-      return {
-        points: nums.map((value, idx) => ({ angleDeg: idx * step, value })),
-        unit: defaultUnit,
-      };
+    // Plain number[] or numeric-string[] assumed uniformly spaced over 0..360
+    const isScalarList =
+      raw.length >= 3 && (typeof raw[0] === 'number' || typeof raw[0] === 'string');
+    if (isScalarList) {
+      const nums = toNumberArray(raw);
+      if (nums.length >= 3) {
+        const step = 360 / nums.length;
+        return {
+          points: nums.map((value, idx) => ({ angleDeg: idx * step, value })),
+          unit: resolvedDefaultUnit,
+        };
+      }
     }
     const pts: MechanicalPolarPoint[] = [];
     for (const row of raw) {
@@ -51,7 +63,7 @@ function parseDirectionalSeries(raw: unknown, defaultUnit?: string): MechanicalP
       }
     }
     if (pts.length >= 3) {
-      return { points: maybeRadiansToDegrees(pts), unit: defaultUnit };
+      return { points: maybeRadiansToDegrees(pts), unit: resolvedDefaultUnit };
     }
     return null;
   }
@@ -64,13 +76,14 @@ function parseDirectionalSeries(raw: unknown, defaultUnit?: string): MechanicalP
     const pts = angles.map((angleDeg, i) => ({ angleDeg, value: values[i] }));
     return {
       points: maybeRadiansToDegrees(pts),
-      unit: typeof raw.unit === 'string' ? raw.unit : defaultUnit,
+      unit: typeof raw.unit === 'string' ? normalizeMechanicalUnit(raw.unit) : resolvedDefaultUnit,
     };
   }
 
   // Numeric-keyed angle map: { "0": 120, "5": 118, ... }
   const mapPts: MechanicalPolarPoint[] = [];
   for (const [k, v] of Object.entries(raw)) {
+    if (k.trim() === '') continue;
     const angle = Number(k);
     const val = toFiniteNumber(v);
     if (Number.isFinite(angle) && val !== null) {
@@ -78,7 +91,7 @@ function parseDirectionalSeries(raw: unknown, defaultUnit?: string): MechanicalP
     }
   }
   if (mapPts.length >= 3) {
-    return { points: maybeRadiansToDegrees(mapPts), unit: defaultUnit };
+    return { points: maybeRadiansToDegrees(mapPts), unit: resolvedDefaultUnit };
   }
   return null;
 }
@@ -105,16 +118,17 @@ function parseStiffnessTensor(raw: unknown): StiffnessTensor2D | null {
   }
 
   if (isPlainRecord(raw)) {
-    if (Array.isArray(raw.matrix)) {
-      return parseStiffnessTensor(raw.matrix);
+    const nestedMatrix = raw.matrix ?? raw.values ?? raw.data ?? raw.array ?? raw.tensor;
+    if (Array.isArray(nestedMatrix)) {
+      return parseStiffnessTensor(nestedMatrix);
     }
-    const c11 = toFiniteNumber(raw.c11 ?? raw.C11);
-    const c12 = toFiniteNumber(raw.c12 ?? raw.C12);
-    const c22 = toFiniteNumber(raw.c22 ?? raw.C22);
+    const c11 = toFiniteNumber(raw.c11 ?? raw.C11 ?? raw['11']);
+    const c12 = toFiniteNumber(raw.c12 ?? raw.C12 ?? raw['12'] ?? raw['21']);
+    const c22 = toFiniteNumber(raw.c22 ?? raw.C22 ?? raw['22']);
     if (c11 === null || c12 === null || c22 === null) return null;
-    const c66 = toFiniteNumber(raw.c66 ?? raw.C66) ?? (c11 - c12) / 2;
-    const c16 = toFiniteNumber(raw.c16 ?? raw.C16) ?? 0;
-    const c26 = toFiniteNumber(raw.c26 ?? raw.C26) ?? 0;
+    const c66 = toFiniteNumber(raw.c66 ?? raw.C66 ?? raw['66']) ?? (c11 - c12) / 2;
+    const c16 = toFiniteNumber(raw.c16 ?? raw.C16 ?? raw['16']) ?? 0;
+    const c26 = toFiniteNumber(raw.c26 ?? raw.C26 ?? raw['26']) ?? 0;
     return {
       c11,
       c12,
@@ -122,7 +136,7 @@ function parseStiffnessTensor(raw: unknown): StiffnessTensor2D | null {
       c66,
       c16,
       c26,
-      unit: typeof raw.unit === 'string' ? raw.unit : 'N/m',
+      unit: typeof raw.unit === 'string' ? (normalizeMechanicalUnit(raw.unit) ?? 'N/m') : 'N/m',
     };
   }
 
@@ -190,67 +204,106 @@ export function adaptMechanicalPolar(raw: unknown): MechanicalPolarData | null {
   }
   if (!isPlainRecord(payload)) return null;
 
-  const unitsMap = isPlainRecord(payload.units) ? payload.units : null;
+  const unwrappedRecord = isPlainRecord(payload.mechanical_properties)
+    ? payload.mechanical_properties
+    : isPlainRecord(payload.mechanicalProperties)
+      ? payload.mechanicalProperties
+      : isPlainRecord(payload.mechanical)
+        ? payload.mechanical
+        : payload;
 
-  if (Array.isArray(payload.angular_response)) {
-    const parsed = parseAngularResponseRows(payload.angular_response, unitsMap);
-    if (parsed) return parsed;
+  const unitsMap = isPlainRecord(unwrappedRecord.units)
+    ? unwrappedRecord.units
+    : isPlainRecord(payload.units)
+      ? payload.units
+      : null;
+
+  const tensor = parseStiffnessTensor(
+    unwrappedRecord.elastic_matrix ??
+      unwrappedRecord.elasticMatrix ??
+      unwrappedRecord.elastic_constants_cij ??
+      unwrappedRecord.elasticConstantsCij ??
+      unwrappedRecord.elastic_constants ??
+      unwrappedRecord.stiffness_tensor ??
+      unwrappedRecord.stiffnessTensor ??
+      payload.elastic_matrix ??
+      payload.elasticMatrix ??
+      payload.stiffness_tensor ??
+      payload.stiffnessTensor,
+  );
+  const derivedFromTensor = tensor ? deriveMechanicalPolarFromStiffness2D(tensor) : null;
+
+  if (Array.isArray(unwrappedRecord.angular_response)) {
+    const parsed = parseAngularResponseRows(unwrappedRecord.angular_response, unitsMap);
+    if (parsed) {
+      return {
+        youngsModulus: parsed.youngsModulus ?? derivedFromTensor?.youngsModulus ?? null,
+        poissonsRatio: parsed.poissonsRatio ?? derivedFromTensor?.poissonsRatio ?? null,
+        shearModulus: parsed.shearModulus ?? derivedFromTensor?.shearModulus ?? null,
+        stiffnessTensor: tensor,
+      };
+    }
   }
-  if (Array.isArray(payload.data)) {
-    const parsed = parseAngularResponseRows(payload.data, unitsMap);
-    if (parsed) return parsed;
+  if (Array.isArray(unwrappedRecord.data)) {
+    const parsed = parseAngularResponseRows(unwrappedRecord.data, unitsMap);
+    if (parsed) {
+      return {
+        youngsModulus: parsed.youngsModulus ?? derivedFromTensor?.youngsModulus ?? null,
+        poissonsRatio: parsed.poissonsRatio ?? derivedFromTensor?.poissonsRatio ?? null,
+        shearModulus: parsed.shearModulus ?? derivedFromTensor?.shearModulus ?? null,
+        stiffnessTensor: tensor,
+      };
+    }
   }
 
-  const directional = isPlainRecord(payload.directional_properties)
-    ? payload.directional_properties
-    : isPlainRecord(payload.anisotropy)
-      ? payload.anisotropy
-      : payload;
+  const directional = isPlainRecord(unwrappedRecord.directional_properties)
+    ? unwrappedRecord.directional_properties
+    : isPlainRecord(unwrappedRecord.directionalProperties)
+      ? unwrappedRecord.directionalProperties
+      : isPlainRecord(unwrappedRecord.anisotropy)
+        ? unwrappedRecord.anisotropy
+        : unwrappedRecord;
 
   const youngs = parseDirectionalSeries(
     directional.youngs_modulus ??
       directional.young_modulus ??
       directional.in_plane_young_modulus ??
       directional.directional_young_modulus ??
-      directional.youngsModulus,
+      directional.youngsModulus ??
+      directional.youngModulus ??
+      directional.inPlaneYoungModulus ??
+      directional.directionalYoungModulus,
     'N/m',
   );
   const poisson = parseDirectionalSeries(
     directional.poisson_ratio ??
       directional.poissons_ratio ??
       directional.directional_poisson_ratio ??
-      directional.poissonRatio,
+      directional.poissonRatio ??
+      directional.directionalPoissonRatio,
     '',
   );
   const shear = parseDirectionalSeries(
     directional.shear_modulus ??
       directional.in_plane_shear_modulus ??
       directional.directional_shear_modulus ??
-      directional.shearModulus,
+      directional.shearModulus ??
+      directional.inPlaneShearModulus ??
+      directional.directionalShearModulus,
     'N/m',
-  );
-
-  const tensor = parseStiffnessTensor(
-    payload.elastic_matrix ??
-      payload.elasticMatrix ??
-      payload.elastic_constants_cij ??
-      payload.elasticConstantsCij ??
-      payload.elastic_constants ??
-      payload.stiffness_tensor ??
-      payload.stiffnessTensor,
   );
 
   if (youngs || poisson || shear) {
     return {
-      youngsModulus: youngs,
-      poissonsRatio: poisson,
-      shearModulus: shear,
+      youngsModulus: youngs ?? derivedFromTensor?.youngsModulus ?? null,
+      poissonsRatio: poisson ?? derivedFromTensor?.poissonsRatio ?? null,
+      shearModulus: shear ?? derivedFromTensor?.shearModulus ?? null,
       stiffnessTensor: tensor,
     };
   }
 
-  if (tensor) {
-    return deriveMechanicalPolarFromStiffness2D(tensor);
+  if (derivedFromTensor) {
+    return derivedFromTensor;
   }
 
   return null;

@@ -24,6 +24,8 @@ import {
 
 export interface AdaptPhononOptions {
   unit?: PhononFrequencyUnit;
+  /** Optional separate projected DOS (`PHONON_PDOS`) payload to merge with total phonon DOS (`PHONON_DOS`). */
+  projectedDos?: unknown;
 }
 
 const PHONON_DOS_METADATA_KEYS = new Set([
@@ -262,9 +264,18 @@ export function adaptPhononDispersion(
   const unwrapped = unwrapDatasetPayload(raw);
   if (!isPlainRecord(unwrapped)) return null;
 
-  const inner = isPlainRecord(unwrapped.data) ? unwrapped.data : unwrapped;
+  const phononContainer = isPlainRecord(unwrapped.phonon_data) ? unwrapped.phonon_data : unwrapped;
+  const inner = isPlainRecord(phononContainer.dispersion)
+    ? phononContainer.dispersion
+    : isPlainRecord(phononContainer.data)
+      ? phononContainer.data
+      : phononContainer;
   const rawMatrix =
-    inner.frequencies ?? inner.frequencies_thz ?? inner.bands ?? unwrapped.frequencies;
+    inner.frequencies ??
+    inner.frequencies_thz ??
+    inner.bands ??
+    phononContainer.frequencies ??
+    unwrapped.frequencies;
   if (!Array.isArray(rawMatrix) || rawMatrix.length === 0) return null;
 
   const matrixRows = rawMatrix
@@ -393,9 +404,19 @@ export function adaptPhononDispersion(
     options.unit ??
     detectPhononUnit(
       unwrapped.frequency_unit ??
+        unwrapped.frequency_units ??
+        unwrapped.unit ??
+        unwrapped.units ??
         inner.frequency_unit ??
-        (isPlainRecord(unwrapped.metadata) ? unwrapped.metadata.frequency_unit : undefined) ??
-        (isPlainRecord(inner.metadata) ? inner.metadata.frequency_unit : undefined),
+        inner.frequency_units ??
+        inner.unit ??
+        inner.units ??
+        (isPlainRecord(unwrapped.metadata)
+          ? (unwrapped.metadata.frequency_unit ?? unwrapped.metadata.unit)
+          : undefined) ??
+        (isPlainRecord(inner.metadata)
+          ? (inner.metadata.frequency_unit ?? inner.metadata.unit)
+          : undefined),
       'THz',
     );
 
@@ -444,56 +465,97 @@ export function adaptPhononDos(
   options: AdaptPhononOptions = {},
 ): PhononDosData | null {
   const unwrapped = unwrapDatasetPayload(raw);
-  if (!isPlainRecord(unwrapped)) return null;
+  const pdosUnwrapped = options.projectedDos ? unwrapDatasetPayload(options.projectedDos) : null;
+  if (!isPlainRecord(unwrapped) && !isPlainRecord(pdosUnwrapped)) return null;
 
-  const inner = isPlainRecord(unwrapped.data) ? unwrapped.data : unwrapped;
+  const primary = isPlainRecord(unwrapped) ? unwrapped : (pdosUnwrapped as UnknownRecord);
+  const inner = isPlainRecord(primary.data) ? primary.data : primary;
+  const pdosContainer = isPlainRecord(pdosUnwrapped)
+    ? isPlainRecord(pdosUnwrapped.data)
+      ? pdosUnwrapped.data
+      : pdosUnwrapped
+    : null;
+
   const frequencies = toNumberArray(
     inner.energy_grid ??
       inner.frequencies ??
       inner.frequency_thz ??
       inner.frequency ??
       inner.omega ??
-      unwrapped.energy_grid ??
-      unwrapped.frequencies ??
-      unwrapped.omega,
+      primary.energy_grid ??
+      primary.frequencies ??
+      primary.omega ??
+      pdosContainer?.energy_grid ??
+      pdosContainer?.frequencies ??
+      pdosContainer?.frequency_thz ??
+      pdosContainer?.frequency ??
+      pdosContainer?.omega,
   );
   if (frequencies.length === 0) return null;
 
   const series: PhononDosSeries[] = [];
   const total = extractPhononDosValues(
-    inner.total_dos ?? inner.total ?? inner.dos ?? unwrapped.total_dos,
+    inner.total_dos ?? inner.total ?? inner.dos ?? inner.density ?? primary.total_dos,
     frequencies.length,
   );
   if (total.length === frequencies.length) {
-    series.push({ id: 'total', label: 'Total DOS', values: total, isTotal: true });
+    series.push({ id: 'total', values: total, isTotal: true });
   }
 
-  const pdos =
-    inner.pdos ??
-    inner.projected_dos ??
-    inner.atom_projected_dos ??
-    inner.element_dos ??
-    unwrapped.pdos ??
-    unwrapped.projected_dos;
-  if (isPlainRecord(pdos)) {
-    for (const [key, val] of Object.entries(pdos)) {
-      if (PHONON_DOS_METADATA_KEYS.has(key.toLowerCase())) continue;
+  const seenIds = new Set(series.map((s) => s.id));
+  const collectPdosFrom = (source: UnknownRecord | null) => {
+    if (!source) return;
+    const explicitPdos =
+      source.pdos ?? source.projected_dos ?? source.atom_projected_dos ?? source.element_dos;
+    const target = isPlainRecord(explicitPdos) ? explicitPdos : source;
+    const excludeKeys = new Set([
+      ...PHONON_DOS_METADATA_KEYS,
+      'total',
+      'total_dos',
+      'dos',
+      'density',
+      'data',
+      'kpath',
+      'pdos',
+      'projected_dos',
+      'atom_projected_dos',
+      'element_dos',
+    ]);
+    for (const [key, val] of Object.entries(target)) {
+      if (excludeKeys.has(key.toLowerCase()) || seenIds.has(key)) continue;
       const vals = extractPhononDosValues(val, frequencies.length);
       if (vals.length === frequencies.length) {
+        seenIds.add(key);
         series.push({ id: key, label: key, values: vals, isTotal: false });
       }
     }
-  }
+  };
+
+  collectPdosFrom(inner);
+  if (primary !== inner) collectPdosFrom(primary);
+  if (pdosContainer) collectPdosFrom(pdosContainer);
 
   if (series.length === 0) return null;
 
   const unit =
     options.unit ??
     detectPhononUnit(
-      unwrapped.frequency_unit ??
+      primary.frequency_unit ??
+        primary.frequency_units ??
+        primary.unit ??
+        primary.units ??
         inner.frequency_unit ??
-        (isPlainRecord(unwrapped.metadata) ? unwrapped.metadata.frequency_unit : undefined) ??
-        (isPlainRecord(inner.metadata) ? inner.metadata.frequency_unit : undefined),
+        inner.frequency_units ??
+        inner.unit ??
+        inner.units ??
+        (isPlainRecord(primary.metadata)
+          ? (primary.metadata.frequency_unit ?? primary.metadata.unit)
+          : undefined) ??
+        (isPlainRecord(inner.metadata)
+          ? (inner.metadata.frequency_unit ?? inner.metadata.unit)
+          : undefined) ??
+        pdosContainer?.frequency_unit ??
+        pdosContainer?.unit,
       'THz',
     );
 

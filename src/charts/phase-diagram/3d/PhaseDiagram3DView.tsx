@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -31,8 +32,10 @@ import {
 } from '../../../schemas/phaseDiagram';
 import { warnInvalidSchema } from '../../../schemas/validation';
 import type { NumericRange } from '../../../sync/EnergyRangeSyncProvider';
-import type { PhaseStatusVisibility } from '../../../sync/PhaseDiagramSyncProvider';
+import type { PhaseStatusKey, PhaseStatusVisibility } from '../../../sync/PhaseDiagramSyncProvider';
 import {
+  classifyPhasePointStatus,
+  formatEnergyAboveHull,
   getPhaseStatusColor,
   getPhaseStatusLabel,
   MetastableThresholdEditor,
@@ -143,7 +146,7 @@ function PhaseDiagram3DView({
 
   const hostRef = useRef<ThreeHostHandle | null>(null);
   const sceneControllerRef = useRef<PhaseDiagram3DScene | null>(null);
-  const tooltipElRef = useRef<HTMLDivElement | null>(null);
+  const tooltipElRef = useRef<HTMLOutputElement | null>(null);
   const lastHoveredIdRef = useRef<string | null>(null);
 
   const [hoveredRecord, setHoveredRecord] = useState<MulticomponentPhasePoint | null>(null);
@@ -176,9 +179,22 @@ function PhaseDiagram3DView({
         }
         return;
       }
-      // Position tooltip directly via DOM style to avoid 60fps React re-renders while moving over the same point.
+      // Position tooltip directly via DOM style with viewport edge flipping (zero 60fps React re-renders)
       if (tooltipElRef.current) {
-        tooltipElRef.current.style.transform = `translate3d(${Math.round(payload.clientX + 14)}px, ${Math.round(payload.clientY - 12)}px, 0)`;
+        const tip = tooltipElRef.current;
+        const tipW = tip.offsetWidth || 220;
+        const tipH = tip.offsetHeight || 96;
+        const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+        const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+        const x =
+          payload.clientX + 14 + tipW > vw - 8
+            ? Math.max(8, payload.clientX - tipW - 14)
+            : Math.max(8, payload.clientX + 14);
+        const y =
+          payload.clientY - 12 + tipH > vh - 8
+            ? Math.max(8, payload.clientY - tipH - 12)
+            : Math.max(8, payload.clientY - 12);
+        tip.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
       }
       const nextId = payload.point.materialId ?? payload.point.id;
       if (lastHoveredIdRef.current !== nextId) {
@@ -195,16 +211,18 @@ function PhaseDiagram3DView({
     data,
     theme: plotCtx.theme,
     visibleStatuses,
+    thresholdMev,
     selectedId,
     energyRange,
     commitSelect,
     handleHoverPayload,
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     latestPropsRef.current = {
       data,
       theme: plotCtx.theme,
       visibleStatuses,
+      thresholdMev,
       selectedId,
       energyRange,
       commitSelect,
@@ -215,6 +233,26 @@ function PhaseDiagram3DView({
       onHover: handleHoverPayload,
     });
   });
+
+  const handleToggleStatus = useCallback(
+    (status: PhaseStatusKey) => {
+      const next = { ...visibleStatuses, [status]: !visibleStatuses[status] };
+      const effectiveNext =
+        !next.stable && !next.metastable && !next.other
+          ? { stable: true, metastable: true, other: true }
+          : next;
+      if (selectedId && data) {
+        const selectedPt = data.points.find(
+          (pt) => pt.id === selectedId || pt.materialId === selectedId,
+        );
+        if (selectedPt && !effectiveNext[classifyPhasePointStatus(selectedPt, thresholdMev)]) {
+          commitSelect(null);
+        }
+      }
+      toggleStatus(status);
+    },
+    [commitSelect, data, selectedId, thresholdMev, toggleStatus, visibleStatuses],
+  );
 
   const isTernary = data?.dimension === 3;
   const engineOptions = useMemo<Omit<ThreeSceneEngineOptions, 'background'>>(
@@ -239,7 +277,7 @@ function PhaseDiagram3DView({
     });
     sceneControllerRef.current = controller;
     controller.setVisibleStatuses(snap.visibleStatuses);
-    controller.setData(snap.data ?? null, snap.energyRange);
+    controller.setData(snap.data ?? null, snap.energyRange, snap.thresholdMev);
     controller.setSelectedId(snap.selectedId);
     return () => {
       controller.dispose();
@@ -249,8 +287,8 @@ function PhaseDiagram3DView({
 
   // In-place reactive updates (NEVER destroys WebGL context; no-ops when unchanged!)
   useEffect(() => {
-    sceneControllerRef.current?.setData(data ?? null, energyRange);
-  }, [data, energyRange]);
+    sceneControllerRef.current?.setData(data ?? null, energyRange, thresholdMev);
+  }, [data, energyRange, thresholdMev]);
 
   useEffect(() => {
     sceneControllerRef.current?.setVisibleStatuses(visibleStatuses);
@@ -323,7 +361,7 @@ function PhaseDiagram3DView({
             <PhaseStatusLegend
               visibleStatuses={visibleStatuses}
               thresholdMev={thresholdMev}
-              onToggleStatus={toggleStatus}
+              onToggleStatus={handleToggleStatus}
               theme={plotCtx.theme}
               messages={plotCtx.messages}
             />
@@ -363,8 +401,9 @@ function PhaseDiagram3DView({
             onSceneReady={handleSceneReady}
             onError={(err) => setWebglError(err.message)}
           />
-          <div
+          <output
             ref={tooltipElRef}
+            aria-live="polite"
             className="mpk-tooltip-popup"
             style={{
               position: 'fixed',
@@ -379,14 +418,21 @@ function PhaseDiagram3DView({
                 <strong>{hoveredRecord.formula}</strong>
                 {hoveredRecord.materialId ? <div>{hoveredRecord.materialId}</div> : null}
                 <div>
+                  {getPhaseStatusLabel(
+                    classifyPhasePointStatus(hoveredRecord, thresholdMev),
+                    thresholdMev,
+                    plotCtx.messages,
+                  )}
+                </div>
+                <div>
                   {`${plotCtx.messages.phaseDiagram.formationEnergyLabel}: ${hoveredRecord.formationEnergy.toFixed(3)} ${energyUnit}`}
                 </div>
                 <div>
-                  {`${plotCtx.messages.phaseDiagram.energyAboveHullLabel}: ${hoveredRecord.energyAboveHull.toFixed(3)} ${energyUnit}`}
+                  {`${plotCtx.messages.phaseDiagram.energyAboveHullLabel}: ${formatEnergyAboveHull(hoveredRecord.energyAboveHull)} ${energyUnit}`}
                 </div>
               </div>
             ) : null}
-          </div>
+          </output>
         </>
       )}
     </ChartShell>

@@ -17,7 +17,9 @@ import type { PhaseStatusKey, PhaseStatusVisibility } from '../../../sync/PhaseD
 import { themeToPlotlyBaseLayout } from '../../../theme/resolveTheme';
 import type { MatsciPlotThemeTokens } from '../../../theme/types';
 import {
+  classifyPhasePointStatus,
   computeAutoPhaseEnergyRange,
+  formatEnergyAboveHull,
   getPhaseStatusColor,
   getPhaseStatusLabel,
 } from '../shared/phaseDiagramControls';
@@ -109,8 +111,12 @@ export function buildBinaryPhasePlot({
   );
   const activeEnergyRange = energyRange ?? defaultEnergyRange;
 
-  const visiblePoints = data.points.filter((pt) => visibleStatuses[pt.status]);
-  const useGl = shouldUseScatterGl(visiblePoints.length, webglThreshold);
+  const classifiedPoints = data.points.map((pt) => ({
+    point: pt,
+    effectiveStatus: classifyPhasePointStatus(pt, thresholdMev),
+  }));
+  const visibleEntries = classifiedPoints.filter((entry) => visibleStatuses[entry.effectiveStatus]);
+  const useGl = shouldUseScatterGl(visibleEntries.length, webglThreshold);
   const traceType = useGl ? 'scattergl' : 'scatter';
   const traces: PlotlyTrace[] = [];
 
@@ -138,8 +144,8 @@ export function buildBinaryPhasePlot({
     metastable: [],
     other: [],
   };
-  for (const pt of visiblePoints) {
-    byStatus[pt.status].push(pt);
+  for (const entry of visibleEntries) {
+    byStatus[entry.effectiveStatus].push(entry.point);
   }
 
   for (const status of DRAW_ORDER) {
@@ -159,10 +165,10 @@ export function buildBinaryPhasePlot({
         r.materialId ?? r.id,
         r.formula,
         r.formationEnergy,
-        r.energyAboveHull,
+        formatEnergyAboveHull(r.energyAboveHull),
         r.id,
       ]),
-      hovertemplate: `<b>%{customdata[1]}</b><br>%{customdata[0]}<br>${messages.phaseDiagram.formationEnergyLabel}: %{customdata[2]:.3f} ${energyUnit}<br>${messages.phaseDiagram.energyAboveHullLabel}: %{customdata[3]:.3f} ${energyUnit}<extra></extra>`,
+      hovertemplate: `<b>%{customdata[1]}</b><br>%{customdata[0]}<br>${messages.phaseDiagram.formationEnergyLabel}: %{customdata[2]:.3f} ${energyUnit}<br>${messages.phaseDiagram.energyAboveHullLabel}: %{customdata[3]} ${energyUnit}<extra></extra>`,
       marker: {
         color: isStable ? color : theme.surface,
         size: isStable ? 8 : 6,
@@ -177,10 +183,11 @@ export function buildBinaryPhasePlot({
   }
 
   if (selectedId) {
-    const selected = visiblePoints.find(
-      (pt) => pt.id === selectedId || pt.materialId === selectedId,
+    const selectedEntry = visibleEntries.find(
+      ({ point }) => point.id === selectedId || point.materialId === selectedId,
     );
-    if (selected) {
+    if (selectedEntry) {
+      const selected = selectedEntry.point;
       traces.push({
         type: 'scatter',
         mode: 'markers',
@@ -191,7 +198,7 @@ export function buildBinaryPhasePlot({
         showlegend: false,
         marker: {
           color: theme.phaseSelection,
-          size: selected.status === 'stable' ? 14 : 12,
+          size: selectedEntry.effectiveStatus === 'stable' ? 14 : 12,
           symbol: 'circle-open',
           line: { color: theme.phaseSelection, width: 2.5 },
         },
@@ -201,6 +208,8 @@ export function buildBinaryPhasePlot({
   }
 
   const xAxisElement = data.xAxisElement ?? data.elements[1];
+  const leftElement = xAxisElement === data.elements[0] ? data.elements[1] : data.elements[0];
+  const rightElement = xAxisElement;
   const xAxisTitle = formatMessage(messages.phaseDiagram.compositionAxis, {
     element: xAxisElement,
   });
@@ -216,7 +225,7 @@ export function buildBinaryPhasePlot({
       range: [-0.03, 1.03],
       tickmode: 'array',
       tickvals: [0, 0.25, 0.5, 0.75, 1],
-      ticktext: [data.elements[0], '0.25', '0.50', '0.75', data.elements[1]],
+      ticktext: [leftElement, '0.25', '0.50', '0.75', rightElement],
       showline: true,
       mirror: true,
       linecolor: theme.axis,

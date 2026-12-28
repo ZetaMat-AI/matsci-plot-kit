@@ -11,7 +11,7 @@ export function ElectronicBandLegendChips({
   hiddenChannels,
   onToggle,
 }: ElectronicBandLegendChipsProps) {
-  if (items.length <= 1) return null;
+  if (items.length === 0) return null;
   return (
     <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
       {items.map((item) => {

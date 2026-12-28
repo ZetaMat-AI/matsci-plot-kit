@@ -3,13 +3,18 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   type CSSProperties,
   type ReactNode,
   type Ref,
 } from 'react';
 import { assignRef } from '../../../core/domUtils';
 import { PlotlyHost, type PlotlyHostHandle } from '../../../core/plotly';
-import { extractClickedPhaseId } from '../../../core/plotly/plotlyEvents';
+import {
+  extractClickedPhaseId,
+  extractClickedPhaseIds,
+  extractRelayoutYRange,
+} from '../../../core/plotly/plotlyEvents';
 import {
   ChartEmptyState,
   ChartShell,
@@ -24,8 +29,9 @@ import {
 } from '../../../schemas/phaseDiagram';
 import { warnInvalidSchema } from '../../../schemas/validation';
 import type { NumericRange } from '../../../sync/EnergyRangeSyncProvider';
-import type { PhaseStatusVisibility } from '../../../sync/PhaseDiagramSyncProvider';
+import type { PhaseStatusKey, PhaseStatusVisibility } from '../../../sync/PhaseDiagramSyncProvider';
 import {
+  classifyPhasePointStatus,
   MetastableThresholdEditor,
   PhaseStatusLegend,
   usePhaseDiagramControlsState,
@@ -116,6 +122,9 @@ export function BinaryPhaseDiagram({
     onEnergyRangeChange,
   });
   const hostRef = useRef<PlotlyHostHandle | null>(null);
+  const surfaceRef = useRef<HTMLDivElement | null>(null);
+  const didClickPointRef = useRef(false);
+  const [resetRevision, setResetRevision] = useState(0);
 
   useEffect(() => {
     if (data) {
@@ -147,14 +156,68 @@ export function BinaryPhaseDiagram({
     ],
   );
 
+  const handleToggleStatus = useCallback(
+    (status: PhaseStatusKey) => {
+      const next = { ...visibleStatuses, [status]: !visibleStatuses[status] };
+      const effectiveNext =
+        !next.stable && !next.metastable && !next.other
+          ? { stable: true, metastable: true, other: true }
+          : next;
+      if (selectedId && data) {
+        const selectedPt = data.points.find(
+          (pt) => pt.id === selectedId || pt.materialId === selectedId,
+        );
+        if (selectedPt && !effectiveNext[classifyPhasePointStatus(selectedPt, thresholdMev)]) {
+          commitSelect(null);
+        }
+      }
+      toggleStatus(status);
+    },
+    [commitSelect, data, selectedId, thresholdMev, toggleStatus, visibleStatuses],
+  );
+
   const handleClick = useCallback(
     (event: Record<string, unknown>) => {
-      const clickedId = extractClickedPhaseId(event);
-      if (clickedId) {
-        commitSelect(clickedId === selectedId ? null : clickedId);
+      const ids = extractClickedPhaseIds(event);
+      if (ids) {
+        didClickPointRef.current = true;
+        const isAlreadySelected =
+          selectedId !== null && (ids.primaryId === selectedId || ids.pointId === selectedId);
+        commitSelect(isAlreadySelected ? null : ids.primaryId);
       }
     },
     [commitSelect, selectedId],
+  );
+
+  useEffect(() => {
+    const surfaceEl = surfaceRef.current;
+    if (!surfaceEl) return;
+    const onSurfaceClick = (event: MouseEvent) => {
+      if (didClickPointRef.current) {
+        didClickPointRef.current = false;
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (selectedId && target && !target.closest('.point')) {
+        commitSelect(null);
+      }
+    };
+    surfaceEl.addEventListener('click', onSurfaceClick);
+    return () => surfaceEl.removeEventListener('click', onSurfaceClick);
+  }, [commitSelect, selectedId]);
+
+  const handleReset = useCallback(() => {
+    commitEnergyRange(null);
+    setResetRevision((r) => r + 1);
+  }, [commitEnergyRange]);
+
+  const handleRelayout = useCallback(
+    (event: Record<string, unknown>) => {
+      const parsed = extractRelayoutYRange(event, energyRange ?? built.defaultEnergyRange);
+      if (parsed === 'reset') handleReset();
+      else if (parsed) commitEnergyRange(parsed);
+    },
+    [built.defaultEnergyRange, commitEnergyRange, energyRange, handleReset],
   );
 
   const handleHover = useCallback(
@@ -200,14 +263,7 @@ export function BinaryPhaseDiagram({
       plotly={plotly}
       className={className}
       style={style}
-      onResetView={
-        hasData
-          ? () => {
-              commitEnergyRange(null);
-              void hostRef.current?.resetZoom();
-            }
-          : undefined
-      }
+      onResetView={hasData ? handleReset : undefined}
       onExportPng={
         hasData
           ? () => void hostRef.current?.exportPng({ filename: 'binary-phase-diagram.png' })
@@ -224,7 +280,7 @@ export function BinaryPhaseDiagram({
             <PhaseStatusLegend
               visibleStatuses={visibleStatuses}
               thresholdMev={thresholdMev}
-              onToggleStatus={toggleStatus}
+              onToggleStatus={handleToggleStatus}
               theme={plotCtx.theme}
               messages={plotCtx.messages}
             />
@@ -252,17 +308,21 @@ export function BinaryPhaseDiagram({
       footer={hasData && !bare ? <span>{plotCtx.messages.common.zoomHint}</span> : undefined}
     >
       {hasData ? (
-        <PlotlyHost
-          ref={setMergedRef}
-          data={built.traces}
-          layout={built.layout}
-          modules={built.modules}
-          plotly={plotCtx.plotly}
-          onClick={handleClick}
-          onDoubleClick={() => commitEnergyRange(null)}
-          onHover={sync || onHoverChange ? handleHover : undefined}
-          onUnhover={sync || onHoverChange ? handleUnhover : undefined}
-        />
+        <div ref={surfaceRef} style={{ width: '100%', height: '100%' }}>
+          <PlotlyHost
+            ref={setMergedRef}
+            data={built.traces}
+            layout={built.layout}
+            modules={built.modules}
+            plotly={plotCtx.plotly}
+            revision={resetRevision}
+            onClick={handleClick}
+            onRelayout={handleRelayout}
+            onDoubleClick={handleReset}
+            onHover={sync || onHoverChange ? handleHover : undefined}
+            onUnhover={sync || onHoverChange ? handleUnhover : undefined}
+          />
+        </div>
       ) : (
         <ChartEmptyState />
       )}

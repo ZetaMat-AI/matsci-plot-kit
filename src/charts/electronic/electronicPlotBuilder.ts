@@ -102,10 +102,16 @@ function inferBandGapFromBandData(band: BandStructureData): number | null {
 
   // If any continuous band segment crosses E = 0, the system is metallic (band gap = 0).
   const breakSet = band.breakIndices?.length ? new Set(band.breakIndices) : null;
+  let maxValence = Number.NEGATIVE_INFINITY;
+  let minConduction = Number.POSITIVE_INFINITY;
   for (const s of band.series) {
     let previous: number | null = null;
     for (let i = 0; i < s.values.length; i += 1) {
       const current = s.values[i];
+      if (current !== null && Number.isFinite(current)) {
+        if (current <= 0 && current > maxValence) maxValence = current;
+        if (current > 0 && current < minConduction) minConduction = current;
+      }
       if (
         previous !== null &&
         current !== null &&
@@ -118,6 +124,9 @@ function inferBandGapFromBandData(band: BandStructureData): number | null {
       }
       previous = current;
     }
+  }
+  if (Number.isFinite(maxValence) && Number.isFinite(minConduction) && minConduction > maxValence) {
+    return Math.max(minConduction - maxValence, 0);
   }
   return null;
 }
@@ -196,7 +205,12 @@ export function computeVisibleDosXRange(
     }
   }
 
-  if (absValues.length === 0) return [0, 1];
+  if (absValues.length === 0) {
+    if (yRange) {
+      return computeVisibleDosXRange(dos, null);
+    }
+    return [0, 1];
+  }
   const extent = computeP98Extent(absValues);
   return hasNegative ? [-extent, extent] : [0, extent];
 }
@@ -206,6 +220,7 @@ export interface BuildElectronicPlotOptions {
   dos?: DensityOfStatesData | null;
   theme: MatsciPlotThemeTokens;
   messages: MatsciPlotMessages;
+  xRange?: NumericRange | null;
   yRange?: NumericRange | null;
   hoverEnergy?: number | null;
   hiddenChannels?: ReadonlySet<ElectronicBandChannelKey>;
@@ -229,6 +244,7 @@ export function buildElectronicPlot({
   dos,
   theme,
   messages,
+  xRange,
   yRange,
   hoverEnergy,
   hiddenChannels,
@@ -276,7 +292,8 @@ export function buildElectronicPlot({
         bucket.arrays,
         band.breakIndices,
       );
-      const useGl = shouldUseScatterGl(batched.x.length, webglThreshold);
+      // Plotly WebGL scattergl does not render dashed line styles; keep dashed spin-down on SVG scatter
+      const useGl = !bucket.dashed && shouldUseScatterGl(batched.x.length, webglThreshold);
       if (useGl) usesWebGL = true;
 
       traces.push({
@@ -300,7 +317,7 @@ export function buildElectronicPlot({
     }
 
     const visibleMarkers =
-      band.markers && band.markers.length > 0
+      grouped.size > 0 && band.markers && band.markers.length > 0
         ? band.bandGap === 0
           ? band.markers.filter((m) => m.kind === 'custom')
           : band.markers
@@ -339,12 +356,36 @@ export function buildElectronicPlot({
   const dosXAxis = hasBoth ? 'x2' : 'x';
   const dosYAxis = hasBoth ? 'y2' : 'y';
   if (hasDos && dos) {
-    dos.series.forEach((series, index) => {
-      const isTotal = series.isTotal ?? (series.id === 'total' || index === 0);
-      const color =
-        series.color ??
-        (isTotal ? theme.dosTotal : theme.seriesPalette[index % theme.seriesPalette.length]);
-      const name = series.label ?? (isTotal ? messages.electronic.totalDos : series.id);
+    const baseColorByKey = new Map<string, string>();
+    let nonTotalColorIdx = 0;
+
+    dos.series.forEach((series) => {
+      const normalizedId = series.id.toLowerCase();
+      const baseKey = series.id.replace(/(?:_up|_down)$/iu, '') || series.id;
+      const isTotal =
+        series.isTotal ??
+        (normalizedId === 'total' || normalizedId === 'total_up' || normalizedId === 'total_down');
+
+      let color = series.color;
+      if (!color) {
+        if (isTotal) {
+          color = theme.dosTotal;
+        } else {
+          const existing = baseColorByKey.get(baseKey);
+          if (existing) {
+            color = existing;
+          } else {
+            color = theme.seriesPalette[nonTotalColorIdx % theme.seriesPalette.length];
+            nonTotalColorIdx += 1;
+            baseColorByKey.set(baseKey, color);
+          }
+        }
+      }
+
+      const spinArrow = series.spin === 'up' ? ' ↑' : series.spin === 'down' ? ' ↓' : '';
+      const name =
+        series.label ??
+        (isTotal ? `${messages.electronic.totalDos}${spinArrow}` : `${baseKey}${spinArrow}`);
       const len = Math.min(dos.energies.length, series.values.length);
       const energies = len === dos.energies.length ? dos.energies : dos.energies.slice(0, len);
       const values = len === series.values.length ? series.values : series.values.slice(0, len);
@@ -353,6 +394,7 @@ export function buildElectronicPlot({
         type: 'scatter',
         mode: 'lines',
         name,
+        legendgroup: `dos-${baseKey}`,
         x: values,
         y: energies,
         line: {
@@ -377,9 +419,11 @@ export function buildElectronicPlot({
     hasBand && band && band.kDistances.length > 0
       ? [band.kDistances[0], band.kDistances[band.kDistances.length - 1]]
       : undefined;
+  const activeKRange = xRange ? [xRange[0], xRange[1]] : kRange;
   const kSpan = kRange ? Math.abs(kRange[1] - kRange[0]) || 1 : 1;
   const ticks = mergeHighSymmetryTicks(band?.highSymmetryTicks ?? [], Math.max(kSpan * 1e-4, 1e-6));
   const dosXRange = hasDos ? computeVisibleDosXRange(dos, activeYRange) : [0, 1];
+  const hasSignedDos = dosXRange[0] < -1e-9;
 
   const baseShapes: Array<Record<string, unknown>> = [];
   if (hasBand) {
@@ -468,12 +512,14 @@ export function buildElectronicPlot({
       ? {
           ...baseAxis,
           domain: [0, bandDomainEnd],
-          range: kRange,
+          range: activeKRange,
+          autorange: false,
           showgrid: false,
           title: { text: messages.electronic.waveVector, font: { size: 13, color: theme.ink } },
           tickmode: ticks.length > 0 ? 'array' : 'auto',
           tickvals: ticks.map((t) => t.position),
           ticktext: ticks.map((t) => t.label),
+          tickangle: 0,
         }
       : {
           ...baseAxis,
@@ -481,6 +527,9 @@ export function buildElectronicPlot({
           range: [dosXRange[0], dosXRange[1]],
           showgrid: true,
           gridcolor: theme.grid,
+          zeroline: hasSignedDos,
+          zerolinecolor: theme.zeroLine,
+          zerolinewidth: 1.5,
           title: { text: messages.electronic.densityAxis, font: { size: 13, color: theme.ink } },
         },
     yaxis: {
@@ -502,6 +551,9 @@ export function buildElectronicPlot({
             range: [dosXRange[0], dosXRange[1]],
             showgrid: true,
             gridcolor: theme.grid,
+            zeroline: hasSignedDos,
+            zerolinecolor: theme.zeroLine,
+            zerolinewidth: 1.5,
             title: { text: messages.electronic.densityAxis, font: { size: 13, color: theme.ink } },
           },
           yaxis2: {

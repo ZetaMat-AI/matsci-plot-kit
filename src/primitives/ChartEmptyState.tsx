@@ -13,7 +13,7 @@ export function ChartEmptyState({ title, description, action, className }: Chart
   const { messages } = useMatsciPlot();
 
   return (
-    <output data-slot="empty-state" className={clsx(className)}>
+    <output data-slot="empty-state" className={clsx('mpk-root', className)}>
       <p data-slot="empty-state-title">{title ?? messages.common.noData}</p>
       <p data-slot="empty-state-description">{description ?? messages.common.noDataDescription}</p>
       {action}

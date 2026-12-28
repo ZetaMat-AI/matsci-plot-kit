@@ -32,6 +32,9 @@ export interface DensityOfStatesChartProps extends MatsciPlotLocalOverrides {
   subtitle?: ReactNode;
   height?: number | string;
   bare?: boolean;
+  bordered?: boolean;
+  loading?: boolean;
+  allowFullscreen?: boolean;
   showControls?: boolean;
   showEnergyRangeInput?: boolean;
   showFermiLine?: boolean;
@@ -42,6 +45,7 @@ export interface DensityOfStatesChartProps extends MatsciPlotLocalOverrides {
   onYRangeChange?: (range: NumericRange | null) => void;
   hoverEnergy?: number | null;
   onHoverEnergyChange?: (energy: number | null) => void;
+  onError?: (error: Error) => void;
   toolbarSlot?: ReactNode;
   headerExtra?: ReactNode;
   icons?: Partial<MatsciPlotIcons>;
@@ -57,6 +61,9 @@ export function DensityOfStatesChart({
   subtitle,
   height = 380,
   bare = false,
+  bordered = false,
+  loading = false,
+  allowFullscreen = true,
   showControls = true,
   showEnergyRangeInput = true,
   showFermiLine = true,
@@ -65,6 +72,7 @@ export function DensityOfStatesChart({
   onYRangeChange,
   hoverEnergy: controlledHoverEnergy,
   onHoverEnergyChange,
+  onError,
   toolbarSlot,
   headerExtra,
   icons,
@@ -80,10 +88,19 @@ export function DensityOfStatesChart({
   const sync = useEnergyRangeSync();
   const hostRef = useRef<PlotlyHostHandle | null>(null);
   const [localYRange, setLocalYRange] = useState<NumericRange | null>(null);
+  const [resetRevision, setResetRevision] = useState(0);
 
   useEffect(() => {
     if (data) {
       warnInvalidSchema('DensityOfStatesChart', () => validateDensityOfStatesData(data));
+    }
+  }, [data]);
+
+  const prevDataRef = useRef(data);
+  useEffect(() => {
+    if (prevDataRef.current !== data) {
+      prevDataRef.current = data;
+      setLocalYRange(null);
     }
   }, [data]);
 
@@ -134,13 +151,18 @@ export function DensityOfStatesChart({
     hasData,
   );
 
+  const handleReset = useCallback(() => {
+    commitYRange(null);
+    setResetRevision((r) => r + 1);
+  }, [commitYRange]);
+
   const handleRelayout = useCallback(
     (event: Record<string, unknown>) => {
-      const parsed = extractRelayoutYRange(event);
-      if (parsed === 'reset') commitYRange(null);
+      const parsed = extractRelayoutYRange(event, activeYRange ?? built.defaultYRange);
+      if (parsed === 'reset') handleReset();
       else if (parsed) commitYRange(parsed);
     },
-    [commitYRange],
+    [activeYRange, built.defaultYRange, commitYRange, handleReset],
   );
 
   const handleHover = useCallback(
@@ -170,6 +192,9 @@ export function DensityOfStatesChart({
       title={title ?? (bare ? undefined : plotCtx.messages.electronic.dosTitle)}
       subtitle={subtitle}
       bare={bare}
+      bordered={bordered}
+      loading={loading}
+      allowFullscreen={allowFullscreen}
       height={height}
       showControls={showControls}
       toolbarSlot={toolbarSlot}
@@ -180,14 +205,7 @@ export function DensityOfStatesChart({
       plotly={plotly}
       className={className}
       style={style}
-      onResetView={
-        hasData
-          ? () => {
-              commitYRange(null);
-              void hostRef.current?.resetZoom();
-            }
-          : undefined
-      }
+      onResetView={hasData ? handleReset : undefined}
       onExportPng={
         hasData ? () => void hostRef.current?.exportPng({ filename: 'dos.png' }) : undefined
       }
@@ -201,6 +219,7 @@ export function DensityOfStatesChart({
               label={plotCtx.messages.electronic.energyRange}
               value={displayedRange}
               onCommit={commitYRange}
+              step={0.1}
               minPlaceholder={plotCtx.messages.common.min}
               maxPlaceholder={plotCtx.messages.common.max}
             />
@@ -217,10 +236,12 @@ export function DensityOfStatesChart({
           layout={built.layout}
           modules={built.modules}
           plotly={plotCtx.plotly}
+          revision={resetRevision}
           onRelayout={handleRelayout}
-          onDoubleClick={() => commitYRange(null)}
+          onDoubleClick={handleReset}
           onHover={sync || onHoverEnergyChange ? handleHover : undefined}
           onUnhover={sync || onHoverEnergyChange ? handleUnhover : undefined}
+          onError={onError}
         />
       ) : (
         <ChartEmptyState />

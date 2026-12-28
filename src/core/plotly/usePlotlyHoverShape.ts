@@ -49,14 +49,19 @@ export function usePlotlyHoverShape(
   baseShapes: readonly Record<string, unknown>[] | undefined,
   spec: HoverLineSpec,
   enabled = true,
+  suppressRef?: RefObject<boolean>,
 ): void {
   const rafRef = useRef<number | null>(null);
   const hasAppliedHoverRef = useRef(false);
   const { axis, value, color, width } = spec;
 
   useEffect(() => {
-    if (!enabled) return;
-    const isFiniteValue = typeof value === 'number' && Number.isFinite(value);
+    if (!enabled) {
+      hasAppliedHoverRef.current = false;
+      return;
+    }
+    const isSuppressed = Boolean(suppressRef?.current);
+    const isFiniteValue = !isSuppressed && typeof value === 'number' && Number.isFinite(value);
 
     // Avoid firing an unnecessary relayout on initial mount when no hover line is active
     if (!isFiniteValue && !hasAppliedHoverRef.current) {
@@ -73,7 +78,7 @@ export function usePlotlyHoverShape(
       } else {
         hasAppliedHoverRef.current = false;
       }
-      void host.relayout({ shapes: base });
+      void Promise.resolve(host.relayout({ shapes: base })).catch(() => undefined);
     };
 
     if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
@@ -95,5 +100,5 @@ export function usePlotlyHoverShape(
         rafRef.current = null;
       }
     };
-  }, [hostRef, baseShapes, axis, value, color, width, enabled]);
+  }, [hostRef, baseShapes, axis, value, color, width, enabled, suppressRef]);
 }

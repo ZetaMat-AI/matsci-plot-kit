@@ -47,11 +47,6 @@ const EXPLICIT_X_TOLERANCE = 1e-6;
 /** Max allowed mismatch (eV) when projecting out-of-range 3D VBM/CBM onto a 2D k-path via `band_index`. */
 const EDGE_OFF_PATH_TOLERANCE = 1e-2;
 
-function extractMatrixRows(value: unknown): Array<Array<number | null>> {
-  if (!Array.isArray(value)) return [];
-  return value.filter((row) => Array.isArray(row)).map((row) => toNullableNumberArray(row));
-}
-
 function extractPayloadBandGap(payload: UnknownRecord): number | null {
   if (isPlainRecord(payload.band_gap)) {
     return (
@@ -253,11 +248,23 @@ function collectBandTickCandidateMap(
   }
 
   if (Array.isArray(payload.labels) && payload.labels.length > 0) {
-    payload.labels.forEach((rawLabel, index) => {
-      if (index >= length || typeof rawLabel !== 'string' || !rawLabel.trim()) return;
-      const label = formatSymmetrySymbol(rawLabel);
-      if (label) pushLabel(index, label);
-    });
+    if (payload.labels.length === length) {
+      payload.labels.forEach((rawLabel, index) => {
+        if (typeof rawLabel !== 'string' || !rawLabel.trim()) return;
+        const label = formatSymmetrySymbol(rawLabel);
+        if (label) pushLabel(index, label);
+      });
+    } else if (payload.labels.length >= 2 && length >= 2) {
+      const compact = payload.labels
+        .map((rawLabel) => (typeof rawLabel === 'string' ? formatSymmetrySymbol(rawLabel) : ''))
+        .filter(Boolean);
+      if (compact.length >= 2) {
+        compact.forEach((label, idx) => {
+          const mappedIndex = Math.round((idx / (compact.length - 1)) * (length - 1));
+          pushLabel(mappedIndex, label);
+        });
+      }
+    }
   }
 
   return byIndex;
@@ -536,27 +543,41 @@ export function adaptBandStructure(
     }
     rawBandsByGroupKey.set('default', indexed);
   } else if (isPlainRecord(payload.bands)) {
-    const upKey = '1' in payload.bands ? '1' : 'up' in payload.bands ? 'up' : null;
-    const downKey = '-1' in payload.bands ? '-1' : 'down' in payload.bands ? 'down' : null;
-    const upRows = upKey ? extractMatrixRows(payload.bands[upKey]) : [];
-    const downRows = downKey ? extractMatrixRows(payload.bands[downKey]) : [];
-    if (upKey) {
-      rawBandsByGroupKey.set(
-        upKey,
-        upRows.map((row) => (row.length > 0 ? row : null)),
-      );
+    const bandEntries = Object.entries(payload.bands);
+    const findKey = (targets: readonly string[]) =>
+      bandEntries.find(([k]) => targets.includes(k.toLowerCase()))?.[0] ?? null;
+    const upKey = findKey(['1', 'up', 'spin_up', 'alpha']);
+    const downKey = findKey(['-1', 'down', 'spin_down', 'beta']);
+
+    const parseIndexedRows = (rawGroup: unknown) => {
+      const list = Array.isArray(rawGroup)
+        ? rawGroup
+        : isPlainRecord(rawGroup) && Array.isArray(rawGroup.array)
+          ? rawGroup.array
+          : [];
+      const indexed: Array<Array<number | null> | null> = [];
+      const valid: Array<Array<number | null>> = [];
+      for (const rawRow of list) {
+        const parsed = Array.isArray(rawRow) ? toNullableNumberArray(rawRow) : [];
+        indexed.push(parsed.length > 0 ? parsed : null);
+        if (parsed.length > 0) valid.push(parsed);
+      }
+      return { indexed, valid };
+    };
+
+    const upParsed = upKey ? parseIndexedRows(payload.bands[upKey]) : { indexed: [], valid: [] };
+    const downParsed = downKey
+      ? parseIndexedRows(payload.bands[downKey])
+      : { indexed: [], valid: [] };
+    if (upKey) rawBandsByGroupKey.set(upKey, upParsed.indexed);
+    if (downKey) rawBandsByGroupKey.set(downKey, downParsed.indexed);
+
+    const includeSpinDown = options.spinPolarized !== false && downParsed.valid.length > 0;
+    for (const row of upParsed.valid) {
+      rawBands.push({ spin: includeSpinDown ? 'up' : null, values: row });
     }
-    if (downKey) {
-      rawBandsByGroupKey.set(
-        downKey,
-        downRows.map((row) => (row.length > 0 ? row : null)),
-      );
-    }
-    for (const row of upRows) {
-      rawBands.push({ spin: downRows.length > 0 ? 'up' : null, values: row });
-    }
-    if (options.spinPolarized !== false) {
-      for (const row of downRows) {
+    if (includeSpinDown) {
+      for (const row of downParsed.valid) {
         hasSpinDown = true;
         rawBands.push({ spin: 'down', values: row });
       }
@@ -789,44 +810,63 @@ export function adaptDensityOfStates(
 
   const pushDensityDict = (
     idBase: string,
-    labelBase: string,
+    labelBase: string | undefined,
     densities: unknown,
     isTotal: boolean,
   ) => {
+    const padToLength = (vals: Array<number | null>): Array<number | null> | null => {
+      if (vals.length === 0) return null;
+      if (vals.length >= energies.length) return vals.slice(0, energies.length);
+      // Accept small off-by-one trailing truncation by padding null
+      if (energies.length - vals.length <= 2) {
+        return [...vals, ...Array.from({ length: energies.length - vals.length }, () => null)];
+      }
+      return null;
+    };
+
     if (Array.isArray(densities) || (isPlainRecord(densities) && Array.isArray(densities.array))) {
-      const vals = toNullableNumberArray(densities).slice(0, energies.length);
-      if (vals.length === energies.length) {
+      const vals = padToLength(toNullableNumberArray(densities));
+      if (vals) {
         series.push({ id: idBase, label: labelBase, values: vals, isTotal });
       }
       return;
     }
     if (!isPlainRecord(densities)) return;
 
-    const up = toNullableNumberArray(densities['1'] ?? densities.up).slice(0, energies.length);
-    const down = toNullableNumberArray(densities['-1'] ?? densities.down).slice(0, energies.length);
-    if (up.length === energies.length && down.length === energies.length && allowSpinDown) {
+    const up = padToLength(toNullableNumberArray(densities['1'] ?? densities.up));
+    const down = padToLength(toNullableNumberArray(densities['-1'] ?? densities.down));
+    if (up && down && allowSpinDown) {
       hasSpin = true;
       series.push({
         id: `${idBase}_up`,
-        label: `${labelBase} ↑`,
+        label: labelBase ? `${labelBase} ↑` : undefined,
         values: up,
         spin: 'up',
         isTotal,
       });
       series.push({
         id: `${idBase}_down`,
-        label: `${labelBase} ↓`,
+        label: labelBase ? `${labelBase} ↓` : undefined,
         values: down.map((v) => (v === null ? null : -Math.abs(v))),
         spin: 'down',
         isTotal,
       });
-    } else if (up.length === energies.length) {
+    } else if (up) {
       series.push({ id: idBase, label: labelBase, values: up, isTotal });
+    } else if (down && allowSpinDown) {
+      hasSpin = true;
+      series.push({
+        id: `${idBase}_down`,
+        label: labelBase ? `${labelBase} ↓` : undefined,
+        values: down.map((v) => (v === null ? null : -Math.abs(v))),
+        spin: 'down',
+        isTotal,
+      });
     }
   };
 
   if (totalBlock) {
-    pushDensityDict('total', 'Total DOS', totalBlock.densities ?? totalBlock.density, true);
+    pushDensityDict('total', undefined, totalBlock.densities ?? totalBlock.density, true);
     if (isPlainRecord(payload.element)) {
       for (const [el, elBlock] of Object.entries(payload.element)) {
         if (!isPlainRecord(elBlock)) continue;
@@ -837,7 +877,7 @@ export function adaptDensityOfStates(
     const flatSource = isPlainRecord(payload.series) ? payload.series : payload;
     pushDensityDict(
       'total',
-      'Total DOS',
+      undefined,
       flatSource.densities ?? flatSource.total ?? flatSource.dos ?? flatSource.density,
       true,
     );

@@ -79,21 +79,31 @@ export function interpolatePolarValueAtAngle(
   const pts = normalized.closedPoints;
   if (pts.length === 0) return null;
 
+  // Handle wrap-around segment when first sample starts after 0° (e.g. target = 2°, first = 5°)
+  const queryAngles = target < pts[0].angleDeg ? [target + 360, target] : [target];
+  for (const query of queryAngles) {
+    for (let i = 0; i < pts.length - 1; i += 1) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      if (query >= a.angleDeg && query <= b.angleDeg) {
+        const span = b.angleDeg - a.angleDeg;
+        if (span <= 1e-9) return a.value;
+        const t = (query - a.angleDeg) / span;
+        return a.value + t * (b.value - a.value);
+      }
+    }
+  }
+
   let best = pts[0];
   let bestDist = Math.abs(pts[0].angleDeg - target);
-  for (let i = 0; i < pts.length - 1; i += 1) {
-    const a = pts[i];
-    const b = pts[i + 1];
-    if (target >= a.angleDeg && target <= b.angleDeg) {
-      const span = b.angleDeg - a.angleDeg;
-      if (span <= 1e-9) return a.value;
-      const t = (target - a.angleDeg) / span;
-      return a.value + t * (b.value - a.value);
-    }
-    const dist = Math.abs(a.angleDeg - target);
+  for (let i = 1; i < pts.length; i += 1) {
+    const dist = Math.min(
+      Math.abs((pts[i].angleDeg % 360) - target),
+      360 - Math.abs((pts[i].angleDeg % 360) - target),
+    );
     if (dist < bestDist) {
       bestDist = dist;
-      best = a;
+      best = pts[i];
     }
   }
   return best.value;
@@ -238,7 +248,9 @@ export function buildMechanicalPolarPlot({
     };
   }
 
-  const resolvedUnit = unit ?? series?.unit ?? '';
+  const rawUnit = (unit ?? series?.unit ?? '').trim();
+  const resolvedUnit =
+    rawUnit === '无量纲' || rawUnit.toLowerCase() === 'dimensionless' ? '' : rawUnit;
   const unitSuffix = resolvedUnit ? ` ${resolvedUnit}` : '';
   const { stats, closedPoints } = normalized;
   const traces: PlotlyTrace[] = [];

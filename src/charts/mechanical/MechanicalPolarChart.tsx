@@ -3,6 +3,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   type CSSProperties,
   type ReactNode,
   type Ref,
@@ -58,10 +59,17 @@ export interface MechanicalPolarChartProps extends MatsciPlotLocalOverrides {
 
 function formatScalar(value: number): string {
   if (!Number.isFinite(value)) return '—';
-  const abs = Math.abs(value);
-  if (abs >= 100) return value.toFixed(1);
-  if (abs >= 1) return value.toFixed(2);
-  return value.toFixed(3);
+  const normalized = Math.abs(value) < 1e-12 ? 0 : value;
+  const abs = Math.abs(normalized);
+  if (abs >= 100) return normalized.toFixed(1);
+  if (abs >= 1) return normalized.toFixed(2);
+  return normalized.toFixed(3);
+}
+
+function normalizeDisplayUnit(raw: string | undefined): string {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed || trimmed === '无量纲' || trimmed.toLowerCase() === 'dimensionless') return '';
+  return trimmed;
 }
 
 export function MechanicalPolarChart({
@@ -90,6 +98,9 @@ export function MechanicalPolarChart({
   const plotCtx = useMatsciPlot({ locale, theme, texts, plotly });
   const sync = useMechanicalAngleSync();
   const hostRef = useRef<PlotlyHostHandle | null>(null);
+  const [localPinnedAngle, setLocalPinnedAngle] = useState<number | null>(null);
+  const [localHoverAngle, setLocalHoverAngle] = useState<number | null>(null);
+  const [resetRevision, setResetRevision] = useState(0);
 
   useEffect(() => {
     if (data) {
@@ -97,10 +108,21 @@ export function MechanicalPolarChart({
     }
   }, [data]);
 
+  const prevDataRef = useRef(data);
+  useEffect(() => {
+    if (prevDataRef.current !== data) {
+      prevDataRef.current = data;
+      setLocalPinnedAngle(null);
+      setLocalHoverAngle(null);
+    }
+  }, [data]);
+
   const effectiveAngle =
     controlledAngle !== undefined
       ? controlledAngle
-      : (sync?.activeAngle ?? sync?.pinnedAngle ?? null);
+      : sync
+        ? (sync.activeAngle ?? sync.pinnedAngle ?? null)
+        : (localHoverAngle ?? localPinnedAngle);
 
   const curveColor = color ?? plotCtx.theme.primary;
   // Memoize expensive normalization & signed-curve zero-crossing split independently of hovered angle
@@ -138,26 +160,36 @@ export function MechanicalPolarChart({
     (event: Record<string, unknown>) => {
       const angle = extractHoverPolarAngle(event);
       if (angle === null) return;
-      if (controlledAngle === undefined) sync?.setActiveAngle(angle);
+      if (controlledAngle === undefined) {
+        if (sync) sync.setActiveAngle(angle);
+        else setLocalHoverAngle(angle);
+      }
       onActiveAngleChange?.(angle);
     },
     [controlledAngle, onActiveAngleChange, sync],
   );
 
   const handleUnhover = useCallback(() => {
-    if (controlledAngle === undefined) sync?.setActiveAngle(null);
+    if (controlledAngle === undefined) {
+      if (sync) sync.setActiveAngle(null);
+      else setLocalHoverAngle(null);
+    }
     onActiveAngleChange?.(null);
   }, [controlledAngle, onActiveAngleChange, sync]);
 
   const handleClick = useCallback(
     (event: Record<string, unknown>) => {
       const angle = extractHoverPolarAngle(event);
-      if (angle === null || !sync) return;
-      const next =
-        sync.pinnedAngle !== null && Math.abs(sync.pinnedAngle - angle) < 1 ? null : angle;
-      sync.setPinnedAngle(next);
+      if (angle === null) return;
+      if (sync) {
+        const next =
+          sync.pinnedAngle !== null && Math.abs(sync.pinnedAngle - angle) < 1 ? null : angle;
+        sync.setPinnedAngle(next);
+      } else if (controlledAngle === undefined) {
+        setLocalPinnedAngle((prev) => (prev !== null && Math.abs(prev - angle) < 1 ? null : angle));
+      }
     },
-    [sync],
+    [controlledAngle, sync],
   );
 
   const setMergedRef = useCallback(
@@ -169,8 +201,12 @@ export function MechanicalPolarChart({
   );
 
   const stats = baseBuilt.normalized?.stats ?? null;
-  const resolvedUnit = unit ?? data?.unit ?? '';
+  const resolvedUnit = normalizeDisplayUnit(unit ?? data?.unit);
   const unitSuffix = resolvedUnit ? ` ${resolvedUnit}` : '';
+  const displayAngleDeg =
+    effectiveAngle !== null && Number.isFinite(effectiveAngle)
+      ? Math.round(((effectiveAngle % 360) + 360) % 360) % 360
+      : null;
 
   const footerNode = stats ? (
     <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', gap: 8 }}>
@@ -179,9 +215,9 @@ export function MechanicalPolarChart({
           ? `${plotCtx.messages.mechanical.isotropic}: ${formatScalar(stats.max)}${unitSuffix}`
           : `${plotCtx.messages.mechanical.minValue}: ${formatScalar(stats.min)}${unitSuffix} · ${plotCtx.messages.mechanical.maxValue}: ${formatScalar(stats.max)}${unitSuffix}`}
       </span>
-      {effectiveAngle !== null && activeValue !== null ? (
+      {displayAngleDeg !== null && activeValue !== null ? (
         <span style={{ fontFamily: plotCtx.theme.monoFontFamily }}>
-          {`${plotCtx.messages.mechanical.angleLabel} = ${Math.round(effectiveAngle)}° · ${symbol} = ${formatScalar(activeValue)}${unitSuffix}`}
+          {`${plotCtx.messages.mechanical.angleLabel} = ${displayAngleDeg}° · ${symbol} = ${formatScalar(activeValue)}${unitSuffix}`}
         </span>
       ) : null}
     </div>
@@ -208,7 +244,9 @@ export function MechanicalPolarChart({
           ? () => {
               sync?.setPinnedAngle(null);
               sync?.setActiveAngle(null);
-              void hostRef.current?.resetZoom();
+              setLocalPinnedAngle(null);
+              setLocalHoverAngle(null);
+              setResetRevision((r) => r + 1);
             }
           : undefined
       }
@@ -231,6 +269,7 @@ export function MechanicalPolarChart({
           layout={baseBuilt.layout}
           modules={baseBuilt.modules}
           plotly={plotCtx.plotly}
+          revision={resetRevision}
           onHover={handleHover}
           onUnhover={handleUnhover}
           onClick={handleClick}
@@ -318,13 +357,21 @@ export function MechanicalPolarGroup({
 
   const resolvedData = useMemo<MechanicalPolarData | null>(() => {
     if (!data) return null;
-    if (data.youngsModulus || data.poissonsRatio || data.shearModulus) {
-      return data;
+    const derived = data.stiffnessTensor
+      ? deriveMechanicalPolarFromStiffness2D(data.stiffnessTensor)
+      : null;
+    const youngsModulus = data.youngsModulus ?? derived?.youngsModulus ?? null;
+    const poissonsRatio = data.poissonsRatio ?? derived?.poissonsRatio ?? null;
+    const shearModulus = data.shearModulus ?? derived?.shearModulus ?? null;
+    if (!youngsModulus && !poissonsRatio && !shearModulus) {
+      return null;
     }
-    if (data.stiffnessTensor) {
-      return deriveMechanicalPolarFromStiffness2D(data.stiffnessTensor);
-    }
-    return null;
+    return {
+      youngsModulus,
+      poissonsRatio,
+      shearModulus,
+      stiffnessTensor: data.stiffnessTensor,
+    };
   }, [data]);
 
   const hasAny = Boolean(

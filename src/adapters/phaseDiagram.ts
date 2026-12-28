@@ -29,6 +29,13 @@ function extractFacets(raw: unknown): PhaseHullFacet[] {
   if (!Array.isArray(raw)) return [];
   const out: PhaseHullFacet[] = [];
   for (const item of raw) {
+    if (Array.isArray(item)) {
+      const cleaned = item.filter((id): id is string => typeof id === 'string' && id.length > 0);
+      if (cleaned.length >= 2) {
+        out.push({ pointIds: cleaned });
+      }
+      continue;
+    }
     if (!isPlainRecord(item)) continue;
     const ids = Array.isArray(item.point_ids)
       ? item.point_ids
@@ -54,9 +61,13 @@ function extractFractions(record: UnknownRecord, elements: readonly string[]): n
     const arr = rawList.map((v) => toFiniteNumber(v) ?? 0);
     if (arr.length === elements.length) return arr;
   }
-  const comp = isPlainRecord(record.composition) ? record.composition : null;
-  if (comp) {
-    return elements.map((el) => toFiniteNumber(comp[el]) ?? 0);
+  const fractionMap = isPlainRecord(record.fractions)
+    ? record.fractions
+    : isPlainRecord(record.composition)
+      ? record.composition
+      : null;
+  if (fractionMap) {
+    return elements.map((el) => toFiniteNumber(fractionMap[el]) ?? 0);
   }
   return elements.map(() => 0);
 }
@@ -77,22 +88,31 @@ function extractCommonPhasePointFields(
   item: UnknownRecord,
   thresholdEv: number,
 ): CommonPhasePointFields | null {
-  const id =
-    typeof item.point_id === 'string' ? item.point_id : typeof item.id === 'string' ? item.id : '';
-  if (!id) return null;
-
-  const formationEnergy =
-    toFiniteNumber(item.formation_energy_per_atom) ?? toFiniteNumber(item.formationEnergy);
-  if (formationEnergy === null) return null;
-
-  const energyAboveHull =
-    toFiniteNumber(item.energy_above_hull) ?? toFiniteNumber(item.energyAboveHull) ?? 0;
   const materialId =
     typeof item.material_id === 'string' && item.material_id
       ? item.material_id
       : typeof item.materialId === 'string' && item.materialId
         ? item.materialId
         : undefined;
+  const id =
+    typeof item.point_id === 'string' && item.point_id
+      ? item.point_id
+      : typeof item.id === 'string' && item.id
+        ? item.id
+        : (materialId ?? (typeof item.structureId === 'string' ? item.structureId : ''));
+  if (!id) return null;
+
+  const formationEnergy =
+    toFiniteNumber(item.formation_energy_per_atom) ??
+    toFiniteNumber(item.formationEnergy) ??
+    toFiniteNumber(item.formation);
+  if (formationEnergy === null) return null;
+
+  const energyAboveHull =
+    toFiniteNumber(item.energy_above_hull) ??
+    toFiniteNumber(item.energyAboveHull) ??
+    toFiniteNumber(item.above) ??
+    0;
   const formula =
     typeof item.formula === 'string' && item.formula
       ? item.formula
@@ -107,7 +127,12 @@ function extractCommonPhasePointFields(
     formationEnergy,
     energyAboveHull: Math.max(0, energyAboveHull),
     status: resolvePhaseStatus(item.status, item.stable, energyAboveHull, thresholdEv),
-    spaceGroup: typeof item.space_group === 'string' ? item.space_group : undefined,
+    spaceGroup:
+      typeof item.space_group === 'string'
+        ? item.space_group
+        : typeof item.spaceGroup === 'string'
+          ? item.spaceGroup
+          : undefined,
     elementReference: Boolean(item.element_reference ?? item.elementReference),
     hullVertex: Boolean(item.hull_vertex ?? item.hullVertex),
   };
@@ -160,18 +185,24 @@ export function adaptPhaseDiagramPlot(raw: unknown): PhaseDiagramData | null {
     const xAxisElement =
       typeof plot.x_axis_element === 'string'
         ? plot.x_axis_element
-        : isPlainRecord(plot.analysis) &&
-            isPlainRecord(plot.analysis.chemical_system) &&
-            typeof plot.analysis.chemical_system.x_axis_element === 'string'
-          ? plot.analysis.chemical_system.x_axis_element
-          : elements[1];
+        : typeof plot.xAxisElement === 'string'
+          ? plot.xAxisElement
+          : isPlainRecord(plot.analysis) &&
+              isPlainRecord(plot.analysis.chemical_system) &&
+              typeof plot.analysis.chemical_system.x_axis_element === 'string'
+            ? plot.analysis.chemical_system.x_axis_element
+            : elements[1];
 
     const points: BinaryPhasePoint[] = [];
     for (const item of rawPoints) {
       if (!isPlainRecord(item)) continue;
       const common = extractCommonPhasePointFields(item, thresholdEv);
       if (!common) continue;
-      const compMap = isPlainRecord(item.composition) ? item.composition : null;
+      const compMap = isPlainRecord(item.composition)
+        ? item.composition
+        : isPlainRecord(item.fractions)
+          ? item.fractions
+          : null;
       const composition =
         toFiniteNumber(item.x_axis_atomic_fraction) ??
         toFiniteNumber(item.composition) ??

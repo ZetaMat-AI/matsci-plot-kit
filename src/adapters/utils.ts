@@ -74,13 +74,22 @@ export function unwrapDatasetPayload(input: unknown): unknown {
     }
     if ('data' in record && record.data !== undefined && record.data !== null) {
       // Stop unwrapping if the current object already looks like a structured domain payload
+      // or carries sibling metadata/kpath/pdos alongside nested `data`
       if (
         'bands' in record ||
         'frequencies' in record ||
         'energies' in record ||
         'rows' in record ||
         'columns' in record ||
-        't' in record
+        't' in record ||
+        'kpath' in record ||
+        'metadata' in record ||
+        'branches' in record ||
+        'labels' in record ||
+        'frequency_unit' in record ||
+        'pdos' in record ||
+        'projected_dos' in record ||
+        'efermi' in record
       ) {
         return record;
       }

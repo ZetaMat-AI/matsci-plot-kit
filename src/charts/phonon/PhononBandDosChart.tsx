@@ -10,7 +10,12 @@ import {
 } from 'react';
 import { assignRef } from '../../core/domUtils';
 import { PlotlyHost, type PlotlyHostHandle } from '../../core/plotly';
-import { extractRelayoutYRange } from '../../core/plotly/plotlyEvents';
+import {
+  extractHoverYValue,
+  extractRelayoutXRange,
+  extractRelayoutYRange,
+} from '../../core/plotly/plotlyEvents';
+import { usePlotlyHoverShape } from '../../core/plotly/usePlotlyHoverShape';
 import {
   ChartEmptyState,
   ChartShell,
@@ -27,7 +32,7 @@ import {
   type PhononFrequencyUnit,
 } from '../../schemas/phonon';
 import { warnInvalidSchema } from '../../schemas/validation';
-import { useEnergyRangeStableSync, type NumericRange } from '../../sync/EnergyRangeSyncProvider';
+import { useEnergyRangeSync, type NumericRange } from '../../sync/EnergyRangeSyncProvider';
 import { buildPhononPlot } from './phononPlotBuilder';
 
 // @agent-extract-start:phonon-band-dos-chart-props
@@ -38,6 +43,9 @@ export interface PhononBandDosChartProps extends MatsciPlotLocalOverrides {
   subtitle?: ReactNode;
   height?: number | string;
   bare?: boolean;
+  bordered?: boolean;
+  loading?: boolean;
+  allowFullscreen?: boolean;
   showControls?: boolean;
   showUnitToggle?: boolean;
   unit?: PhononFrequencyUnit;
@@ -45,6 +53,9 @@ export interface PhononBandDosChartProps extends MatsciPlotLocalOverrides {
   onUnitChange?: (unit: PhononFrequencyUnit) => void;
   yRange?: NumericRange | null;
   onYRangeChange?: (range: NumericRange | null) => void;
+  hoverFrequency?: number | null;
+  onHoverFrequencyChange?: (frequency: number | null) => void;
+  onError?: (error: Error) => void;
   webglThreshold?: number;
   toolbarSlot?: ReactNode;
   headerExtra?: ReactNode;
@@ -66,6 +77,9 @@ export function PhononBandDosChart({
   subtitle,
   height = 400,
   bare = false,
+  bordered = false,
+  loading = false,
+  allowFullscreen = true,
   showControls = true,
   showUnitToggle = true,
   unit: controlledUnit,
@@ -73,6 +87,9 @@ export function PhononBandDosChart({
   onUnitChange,
   yRange: controlledYRange,
   onYRangeChange,
+  hoverFrequency: controlledHover,
+  onHoverFrequencyChange,
+  onError,
   webglThreshold,
   toolbarSlot,
   headerExtra,
@@ -86,12 +103,17 @@ export function PhononBandDosChart({
   ref,
 }: PhononBandDosChartProps) {
   const plotCtx = useMatsciPlot({ locale, theme, texts, plotly });
-  const sync = useEnergyRangeStableSync();
+  const sync = useEnergyRangeSync();
   const hostRef = useRef<PlotlyHostHandle | null>(null);
-  const [localUnit, setLocalUnit] = useState<PhononFrequencyUnit>(
-    () => defaultUnit ?? dispersion?.unit ?? dos?.unit ?? 'THz',
-  );
-  const [localYRange, setLocalYRange] = useState<NumericRange | null>(null);
+  const [userUnit, setUserUnit] = useState<PhononFrequencyUnit | null>(null);
+  const [localViewState, setLocalViewState] = useState<{
+    disp: typeof dispersion;
+    dos: typeof dos;
+    yRange: NumericRange | null;
+    xRange: NumericRange | null;
+    hover: number | null;
+  }>(() => ({ disp: dispersion, dos, yRange: null, xRange: null, hover: null }));
+  const [resetRevision, setResetRevision] = useState(0);
 
   useEffect(() => {
     if (dispersion)
@@ -101,9 +123,62 @@ export function PhononBandDosChart({
     if (dos) warnInvalidSchema('PhononBandDosChart(dos)', () => validatePhononDosData(dos));
   }, [dispersion, dos]);
 
-  const activeUnit = controlledUnit ?? sync?.frequencyUnit ?? localUnit;
+  const isSameDataset = localViewState.disp === dispersion && localViewState.dos === dos;
+  const localYRange = isSameDataset ? localViewState.yRange : null;
+  const localXRange = isSameDataset ? localViewState.xRange : null;
+  const localHover = isSameDataset ? localViewState.hover : null;
+
+  const setLocalYRange = useCallback(
+    (next: NumericRange | null) => {
+      setLocalViewState((prev) => {
+        const base =
+          prev.disp === dispersion && prev.dos === dos
+            ? prev
+            : { disp: dispersion, dos, yRange: null, xRange: null, hover: null };
+        return { ...base, yRange: next };
+      });
+    },
+    [dispersion, dos],
+  );
+
+  const setLocalXRange = useCallback(
+    (next: NumericRange | null) => {
+      setLocalViewState((prev) => {
+        const base =
+          prev.disp === dispersion && prev.dos === dos
+            ? prev
+            : { disp: dispersion, dos, yRange: null, xRange: null, hover: null };
+        return { ...base, xRange: next };
+      });
+    },
+    [dispersion, dos],
+  );
+
+  const setLocalHover = useCallback(
+    (next: number | null) => {
+      setLocalViewState((prev) => {
+        const base =
+          prev.disp === dispersion && prev.dos === dos
+            ? prev
+            : { disp: dispersion, dos, yRange: null, xRange: null, hover: null };
+        return { ...base, hover: next };
+      });
+    },
+    [dispersion, dos],
+  );
+
+  const activeUnit =
+    controlledUnit ??
+    sync?.frequencyUnit ??
+    userUnit ??
+    defaultUnit ??
+    dispersion?.unit ??
+    dos?.unit ??
+    'THz';
   const activeYRange =
     controlledYRange !== undefined ? controlledYRange : (sync?.yRange ?? localYRange);
+  const activeHover =
+    controlledHover !== undefined ? controlledHover : (sync?.hoverEnergy ?? localHover);
 
   const commitYRange = useCallback(
     (next: NumericRange | null) => {
@@ -113,24 +188,38 @@ export function PhononBandDosChart({
       }
       onYRangeChange?.(next);
     },
-    [controlledYRange, onYRangeChange, sync],
+    [controlledYRange, onYRangeChange, setLocalYRange, sync],
+  );
+
+  const commitHover = useCallback(
+    (next: number | null) => {
+      if (controlledHover === undefined) {
+        if (sync) sync.setHoverEnergy(next);
+        else setLocalHover(next);
+      }
+      onHoverFrequencyChange?.(next);
+    },
+    [controlledHover, onHoverFrequencyChange, setLocalHover, sync],
   );
 
   const handleUnitChange = useCallback(
     (nextUnit: PhononFrequencyUnit) => {
+      setLocalXRange(null);
       if (controlledUnit === undefined) {
         if (sync) {
           sync.setFrequencyUnit(nextUnit);
         } else {
-          setLocalUnit(nextUnit);
+          setUserUnit(nextUnit);
+          setLocalHover(null);
           commitYRange(null);
         }
       } else {
+        setLocalHover(null);
         commitYRange(null);
       }
       onUnitChange?.(nextUnit);
     },
-    [commitYRange, controlledUnit, onUnitChange, sync],
+    [commitYRange, controlledUnit, onUnitChange, setLocalHover, setLocalXRange, sync],
   );
 
   const built = useMemo(
@@ -141,20 +230,66 @@ export function PhononBandDosChart({
         unit: activeUnit,
         theme: plotCtx.theme,
         messages: plotCtx.messages,
+        xRange: localXRange,
         yRange: activeYRange,
         webglThreshold,
       }),
-    [dispersion, dos, activeUnit, plotCtx.theme, plotCtx.messages, activeYRange, webglThreshold],
+    [
+      dispersion,
+      dos,
+      activeUnit,
+      plotCtx.theme,
+      plotCtx.messages,
+      localXRange,
+      activeYRange,
+      webglThreshold,
+    ],
   );
+
+  const hasDispersion = Boolean(
+    dispersion && dispersion.qDistances.length > 0 && dispersion.branches.length > 0,
+  );
+  const hasDos = Boolean(dos && dos.frequencies.length > 0 && dos.series.length > 0);
+  const hasData = hasDispersion || hasDos;
+
+  usePlotlyHoverShape(
+    hostRef,
+    built.baseShapes,
+    { axis: 'y', value: activeHover, color: plotCtx.theme.accent },
+    hasData,
+  );
+
+  const handleReset = useCallback(() => {
+    setLocalXRange(null);
+    commitYRange(null);
+    setResetRevision((r) => r + 1);
+  }, [commitYRange, setLocalXRange]);
 
   const handleRelayout = useCallback(
     (event: Record<string, unknown>) => {
-      const parsed = extractRelayoutYRange(event);
-      if (parsed === 'reset') commitYRange(null);
-      else if (parsed) commitYRange(parsed);
+      const parsedY = extractRelayoutYRange(event, activeYRange ?? built.defaultYRange);
+      const parsedX = hasDispersion ? extractRelayoutXRange(event) : null;
+      if (parsedY === 'reset' || parsedX === 'reset') {
+        handleReset();
+        return;
+      }
+      if (parsedX) setLocalXRange(parsedX);
+      if (parsedY) commitYRange(parsedY);
     },
-    [commitYRange],
+    [activeYRange, built.defaultYRange, commitYRange, handleReset, hasDispersion, setLocalXRange],
   );
+
+  const handleHover = useCallback(
+    (event: Record<string, unknown>) => {
+      const y = extractHoverYValue(event);
+      if (y !== null) commitHover(y);
+    },
+    [commitHover],
+  );
+
+  const handleUnhover = useCallback(() => {
+    commitHover(null);
+  }, [commitHover]);
 
   const setMergedRef = useCallback(
     (handle: PlotlyHostHandle | null) => {
@@ -164,24 +299,23 @@ export function PhononBandDosChart({
     [ref],
   );
 
-  const hasDispersion = Boolean(
-    dispersion && dispersion.qDistances.length > 0 && dispersion.branches.length > 0,
-  );
-  const hasDos = Boolean(dos && dos.frequencies.length > 0 && dos.series.length > 0);
-  const hasData = hasDispersion || hasDos;
-
   const defaultTitle =
     hasDispersion && hasDos
       ? plotCtx.messages.phonon.dispersionDosTitle
       : hasDispersion
         ? plotCtx.messages.phonon.dispersionTitle
         : plotCtx.messages.phonon.dosTitle;
+  const enableHoverSync =
+    (hasDispersion && hasDos) || Boolean(sync) || Boolean(onHoverFrequencyChange);
 
   return (
     <ChartShell
       title={title ?? (bare ? undefined : defaultTitle)}
       subtitle={subtitle}
       bare={bare}
+      bordered={bordered}
+      loading={loading}
+      allowFullscreen={allowFullscreen}
       height={height}
       showControls={showControls}
       toolbarSlot={toolbarSlot}
@@ -192,14 +326,7 @@ export function PhononBandDosChart({
       plotly={plotly}
       className={className}
       style={style}
-      onResetView={
-        hasData
-          ? () => {
-              commitYRange(null);
-              void hostRef.current?.resetZoom();
-            }
-          : undefined
-      }
+      onResetView={hasData ? handleReset : undefined}
       onExportPng={
         hasData
           ? () => void hostRef.current?.exportPng({ filename: 'phonon-band-dos.png' })
@@ -235,8 +362,12 @@ export function PhononBandDosChart({
           layout={built.layout}
           modules={built.modules}
           plotly={plotCtx.plotly}
+          revision={resetRevision}
           onRelayout={handleRelayout}
-          onDoubleClick={() => commitYRange(null)}
+          onDoubleClick={handleReset}
+          onHover={enableHoverSync ? handleHover : undefined}
+          onUnhover={enableHoverSync ? handleUnhover : undefined}
+          onError={onError}
         />
       ) : (
         <ChartEmptyState />

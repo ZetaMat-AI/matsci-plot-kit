@@ -143,18 +143,19 @@ export function PhaseDiagramSyncProvider({
 
   const setVisibleStatuses = useCallback(
     (next: PhaseStatusVisibility) => {
-      if (!next.stable && !next.metastable && !next.other) return;
+      const normalized =
+        !next.stable && !next.metastable && !next.other ? DEFAULT_PHASE_STATUS_VISIBILITY : next;
       const cur = stateRef.current.visibleStatuses;
       if (
-        cur.stable === next.stable &&
-        cur.metastable === next.metastable &&
-        cur.other === next.other
+        cur.stable === normalized.stable &&
+        cur.metastable === normalized.metastable &&
+        cur.other === normalized.other
       ) {
         return;
       }
-      stateRef.current.visibleStatuses = next;
-      if (controlledVisibleStatuses === undefined) setUncontrolledStatuses(next);
-      onVisibleStatusesChange?.(next);
+      stateRef.current.visibleStatuses = normalized;
+      if (controlledVisibleStatuses === undefined) setUncontrolledStatuses(normalized);
+      onVisibleStatusesChange?.(normalized);
     },
     [controlledVisibleStatuses, onVisibleStatusesChange],
   );

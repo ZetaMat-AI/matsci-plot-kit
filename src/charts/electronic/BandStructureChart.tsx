@@ -10,7 +10,11 @@ import {
 } from 'react';
 import { assignRef } from '../../core/domUtils';
 import { PlotlyHost, type PlotlyHostHandle } from '../../core/plotly';
-import { extractHoverYValue, extractRelayoutYRange } from '../../core/plotly/plotlyEvents';
+import {
+  extractHoverYValue,
+  extractRelayoutXRange,
+  extractRelayoutYRange,
+} from '../../core/plotly/plotlyEvents';
 import { usePlotlyHoverShape } from '../../core/plotly/usePlotlyHoverShape';
 import {
   ChartEmptyState,
@@ -37,6 +41,9 @@ export interface BandStructureChartProps extends MatsciPlotLocalOverrides {
   subtitle?: ReactNode;
   height?: number | string;
   bare?: boolean;
+  bordered?: boolean;
+  loading?: boolean;
+  allowFullscreen?: boolean;
   showControls?: boolean;
   showEnergyRangeInput?: boolean;
   showBandEdgeMarkers?: boolean;
@@ -47,6 +54,7 @@ export interface BandStructureChartProps extends MatsciPlotLocalOverrides {
   /** Controlled hover energy line in eV. */
   hoverEnergy?: number | null;
   onHoverEnergyChange?: (energy: number | null) => void;
+  onError?: (error: Error) => void;
   webglThreshold?: number;
   toolbarSlot?: ReactNode;
   headerExtra?: ReactNode;
@@ -63,6 +71,9 @@ export function BandStructureChart({
   subtitle,
   height = 380,
   bare = false,
+  bordered = false,
+  loading = false,
+  allowFullscreen = true,
   showControls = true,
   showEnergyRangeInput = true,
   showBandEdgeMarkers = true,
@@ -71,6 +82,7 @@ export function BandStructureChart({
   onYRangeChange,
   hoverEnergy: controlledHoverEnergy,
   onHoverEnergyChange,
+  onError,
   webglThreshold,
   toolbarSlot,
   headerExtra,
@@ -87,6 +99,8 @@ export function BandStructureChart({
   const sync = useEnergyRangeSync();
   const hostRef = useRef<PlotlyHostHandle | null>(null);
   const [localYRange, setLocalYRange] = useState<NumericRange | null>(null);
+  const [localXRange, setLocalXRange] = useState<NumericRange | null>(null);
+  const [resetRevision, setResetRevision] = useState(0);
   const [hiddenChannels, setHiddenChannels] = useState<ReadonlySet<ElectronicBandChannelKey>>(
     () => new Set(),
   );
@@ -94,6 +108,16 @@ export function BandStructureChart({
   useEffect(() => {
     if (data) {
       warnInvalidSchema('BandStructureChart', () => validateBandStructureData(data));
+    }
+  }, [data]);
+
+  const prevDataRef = useRef(data);
+  useEffect(() => {
+    if (prevDataRef.current !== data) {
+      prevDataRef.current = data;
+      setLocalYRange(null);
+      setLocalXRange(null);
+      setHiddenChannels((prev) => (prev.size === 0 ? prev : new Set()));
     }
   }, [data]);
 
@@ -129,6 +153,7 @@ export function BandStructureChart({
         band: data,
         theme: plotCtx.theme,
         messages: plotCtx.messages,
+        xRange: localXRange,
         yRange: activeYRange,
         hiddenChannels,
         showBandEdgeMarkers,
@@ -139,6 +164,7 @@ export function BandStructureChart({
       data,
       plotCtx.theme,
       plotCtx.messages,
+      localXRange,
       activeYRange,
       hiddenChannels,
       showBandEdgeMarkers,
@@ -169,13 +195,24 @@ export function BandStructureChart({
     });
   }, []);
 
+  const handleReset = useCallback(() => {
+    setLocalXRange(null);
+    commitYRange(null);
+    setResetRevision((r) => r + 1);
+  }, [commitYRange]);
+
   const handleRelayout = useCallback(
     (event: Record<string, unknown>) => {
-      const parsed = extractRelayoutYRange(event);
-      if (parsed === 'reset') commitYRange(null);
-      else if (parsed) commitYRange(parsed);
+      const parsedY = extractRelayoutYRange(event, activeYRange ?? built.defaultYRange);
+      const parsedX = extractRelayoutXRange(event);
+      if (parsedY === 'reset' || parsedX === 'reset') {
+        handleReset();
+        return;
+      }
+      if (parsedX) setLocalXRange(parsedX);
+      if (parsedY) commitYRange(parsedY);
     },
-    [commitYRange],
+    [activeYRange, built.defaultYRange, commitYRange, handleReset],
   );
 
   const handleHover = useCallback(
@@ -205,6 +242,9 @@ export function BandStructureChart({
       title={title ?? (bare ? undefined : plotCtx.messages.electronic.bandTitle)}
       subtitle={subtitle}
       bare={bare}
+      bordered={bordered}
+      loading={loading}
+      allowFullscreen={allowFullscreen}
       height={height}
       showControls={showControls}
       toolbarSlot={toolbarSlot}
@@ -215,14 +255,7 @@ export function BandStructureChart({
       plotly={plotly}
       className={className}
       style={style}
-      onResetView={
-        hasData
-          ? () => {
-              commitYRange(null);
-              void hostRef.current?.resetZoom();
-            }
-          : undefined
-      }
+      onResetView={hasData ? handleReset : undefined}
       onExportPng={
         hasData
           ? () => void hostRef.current?.exportPng({ filename: 'band-structure.png' })
@@ -247,6 +280,7 @@ export function BandStructureChart({
               label={plotCtx.messages.electronic.energyRange}
               value={displayedRange}
               onCommit={commitYRange}
+              step={0.1}
               minPlaceholder={plotCtx.messages.common.min}
               maxPlaceholder={plotCtx.messages.common.max}
             />
@@ -263,10 +297,12 @@ export function BandStructureChart({
           layout={built.layout}
           modules={built.modules}
           plotly={plotCtx.plotly}
+          revision={resetRevision}
           onRelayout={handleRelayout}
-          onDoubleClick={() => commitYRange(null)}
+          onDoubleClick={handleReset}
           onHover={sync || onHoverEnergyChange ? handleHover : undefined}
           onUnhover={sync || onHoverEnergyChange ? handleUnhover : undefined}
+          onError={onError}
         />
       ) : (
         <ChartEmptyState />

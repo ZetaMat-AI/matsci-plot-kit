@@ -3,12 +3,13 @@ import { clsx } from 'clsx';
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useState,
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { useMatsciPlot } from '../provider/MatsciPlotProvider';
+import { MatsciPlotProvider, useMatsciPlot } from '../provider/MatsciPlotProvider';
 import type { MatsciPlotLocalOverrides } from '../provider/types';
 import { themeToCssVariables } from '../theme/resolveTheme';
 import { mergeChartIcons, type MatsciPlotIcons } from './Icons';
@@ -71,6 +72,7 @@ export function ChartShell({
   const plotCtx = useMatsciPlot({ locale, theme, texts, plotly });
   const icons = useMemo(() => mergeChartIcons(iconOverrides), [iconOverrides]);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const titleId = useId();
 
   const toggleFullscreen = useCallback(() => {
     setIsFullscreen((prev) => !prev);
@@ -78,18 +80,29 @@ export function ChartShell({
 
   useEffect(() => {
     if (!isFullscreen || typeof window === 'undefined') return;
+    const prevOverflow = typeof document !== 'undefined' ? document.body.style.overflow : undefined;
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = 'hidden';
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setIsFullscreen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (typeof document !== 'undefined' && prevOverflow !== undefined) {
+        document.body.style.overflow = prevOverflow;
+      }
+    };
   }, [isFullscreen]);
 
   const hasBuiltinActions =
-    showControls && Boolean(onResetView || onExportPng || onExportSvg || allowFullscreen);
+    !bare && showControls && Boolean(onResetView || onExportPng || onExportSvg || allowFullscreen);
   const showHeader = Boolean(title || subtitle || headerExtra || toolbarSlot || hasBuiltinActions);
+  const hasLocalOverrides =
+    locale !== undefined || theme !== undefined || texts !== undefined || plotly !== undefined;
 
   const rootStyle = useMemo<CSSProperties | undefined>(() => {
     const customVars = theme ? themeToCssVariables(plotCtx.theme) : undefined;
@@ -99,15 +112,18 @@ export function ChartShell({
 
   const bodyStyle = useMemo<CSSProperties | undefined>(() => {
     if (isFullscreen) {
-      return { height: '100%' };
+      return { flex: '1 1 0%', minHeight: 0 };
     }
     if (height === undefined) return undefined;
     return { height: typeof height === 'number' ? `${height}px` : height };
   }, [height, isFullscreen]);
 
-  return (
+  const shellContent = (
     <div className={clsx('mpk-root', className)} style={rootStyle}>
       <section
+        role={isFullscreen ? 'dialog' : undefined}
+        aria-modal={isFullscreen ? true : undefined}
+        aria-labelledby={title ? titleId : undefined}
         data-slot="chart-shell"
         data-bare={bare ? 'true' : undefined}
         data-bordered={bordered && !bare ? 'true' : undefined}
@@ -116,7 +132,11 @@ export function ChartShell({
         {showHeader ? (
           <header data-slot="chart-header">
             <div data-slot="chart-title-group">
-              {title ? <h3 data-slot="chart-title">{title}</h3> : null}
+              {title ? (
+                <h3 id={titleId} data-slot="chart-title">
+                  {title}
+                </h3>
+              ) : null}
               {subtitle ? <p data-slot="chart-subtitle">{subtitle}</p> : null}
             </div>
             <BaseTooltip.Provider delay={180} timeout={0}>
@@ -182,5 +202,15 @@ export function ChartShell({
         {footer ? <footer data-slot="chart-footer">{footer}</footer> : null}
       </section>
     </div>
+  );
+
+  if (!hasLocalOverrides) {
+    return shellContent;
+  }
+
+  return (
+    <MatsciPlotProvider locale={locale} theme={theme} messages={texts} plotly={plotly}>
+      {shellContent}
+    </MatsciPlotProvider>
   );
 }

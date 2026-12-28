@@ -52,7 +52,14 @@ export interface ThreeSceneEngineOptions {
 
 export interface ThreeCapturePngOptions {
   background?: string;
-  overlay?: (ctx: CanvasRenderingContext2D, width: number, height: number) => void;
+  /** Optional top banner height in CSS pixels (scaled by pixelRatio) reserved above the 3D viewport for legends. */
+  headerHeightPx?: number;
+  overlay?: (
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    pixelRatio: number,
+  ) => void;
 }
 
 /**
@@ -190,8 +197,10 @@ export class ThreeSceneEngine {
 
   async initControls(): Promise<OrbitControlsLike | null> {
     if (this.isDisposed) return null;
+    if (this.controls) return this.controls;
     const OrbitControlsCtor = await loadOrbitControls();
     if (this.isDisposed) return null;
+    if (this.controls) return this.controls;
 
     const controls = new OrbitControlsCtor(this.camera, this.renderer.domElement);
     controls.enableDamping = true;
@@ -207,6 +216,29 @@ export class ThreeSceneEngine {
     this.controls = controls;
     this.requestRender();
     return controls;
+  }
+
+  updateCameraFraming(framing: {
+    cameraPosition?: readonly [number, number, number];
+    cameraTarget?: readonly [number, number, number];
+    minDistance?: number;
+    maxDistance?: number;
+    reset?: boolean;
+  }): void {
+    if (this.isDisposed) return;
+    if (framing.cameraPosition) this.options.cameraPosition = framing.cameraPosition;
+    if (framing.cameraTarget) this.options.cameraTarget = framing.cameraTarget;
+    if (framing.minDistance !== undefined) {
+      this.options.minDistance = framing.minDistance;
+      if (this.controls) this.controls.minDistance = framing.minDistance;
+    }
+    if (framing.maxDistance !== undefined) {
+      this.options.maxDistance = framing.maxDistance;
+      if (this.controls) this.controls.maxDistance = framing.maxDistance;
+    }
+    if (framing.reset) {
+      this.resetCamera();
+    }
   }
 
   setBackground(hexColor: number): void {
@@ -254,8 +286,11 @@ export class ThreeSceneEngine {
     if (this.isDisposed) return;
     this.camera.position.set(...this.options.cameraPosition);
     if (this.controls) {
+      const prevDamping = this.controls.enableDamping;
+      this.controls.enableDamping = false;
       this.controls.target.set(...this.options.cameraTarget);
       this.controls.update();
+      this.controls.enableDamping = prevDamping;
     } else {
       this.camera.lookAt(...this.options.cameraTarget);
     }
@@ -298,15 +333,17 @@ export class ThreeSceneEngine {
     // Synchronous render guarantees a fresh drawing buffer without permanent preserveDrawingBuffer overhead.
     this.renderNow();
     const glCanvas = this.renderer.domElement;
-    if (!options?.overlay && !options?.background) {
+    if (!options?.overlay && !options?.background && !options?.headerHeightPx) {
       return glCanvas.toDataURL('image/png');
     }
     if (typeof document === 'undefined') {
       return glCanvas.toDataURL('image/png');
     }
+    const pixelRatio = this.viewport.pixelRatio || 1;
+    const headerOffsetPx = Math.max(0, Math.round((options.headerHeightPx ?? 0) * pixelRatio));
     const outCanvas = document.createElement('canvas');
     outCanvas.width = glCanvas.width;
-    outCanvas.height = glCanvas.height;
+    outCanvas.height = glCanvas.height + headerOffsetPx;
     const ctx2d = outCanvas.getContext('2d');
     if (!ctx2d) {
       return glCanvas.toDataURL('image/png');
@@ -315,8 +352,8 @@ export class ThreeSceneEngine {
       ctx2d.fillStyle = options.background;
       ctx2d.fillRect(0, 0, outCanvas.width, outCanvas.height);
     }
-    ctx2d.drawImage(glCanvas, 0, 0);
-    options.overlay?.(ctx2d, outCanvas.width, outCanvas.height);
+    ctx2d.drawImage(glCanvas, 0, headerOffsetPx);
+    options.overlay?.(ctx2d, outCanvas.width, outCanvas.height, pixelRatio);
     return outCanvas.toDataURL('image/png');
   }
 
@@ -366,11 +403,21 @@ export class ThreeSceneEngine {
   private readonly handleContextLost = (event: Event): void => {
     event.preventDefault();
     this.isContextLost = true;
+    if (this.rafId !== null && typeof window !== 'undefined') {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
     this.options.onContextLost?.();
   };
 
   private readonly handleContextRestored = (): void => {
     this.isContextLost = false;
+    applyRendererOutputColorSpace(this.renderer);
+    this.renderer.setClearColor(this.backgroundHex, 1);
+    if (this.viewport.width > 0 && this.viewport.height > 0) {
+      this.renderer.setPixelRatio(this.viewport.pixelRatio);
+      this.renderer.setSize(this.viewport.width, this.viewport.height, false);
+    }
     this.options.onContextRestored?.();
     this.requestRender();
   };

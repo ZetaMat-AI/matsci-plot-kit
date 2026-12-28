@@ -36,6 +36,9 @@ export interface PhononDosChartProps extends MatsciPlotLocalOverrides {
   subtitle?: ReactNode;
   height?: number | string;
   bare?: boolean;
+  bordered?: boolean;
+  loading?: boolean;
+  allowFullscreen?: boolean;
   showControls?: boolean;
   showUnitToggle?: boolean;
   /** Render Y-axis ticks & title. Set false when placed flush to the right of a linked PhononBandChart. */
@@ -47,6 +50,7 @@ export interface PhononDosChartProps extends MatsciPlotLocalOverrides {
   onYRangeChange?: (range: NumericRange | null) => void;
   hoverFrequency?: number | null;
   onHoverFrequencyChange?: (frequency: number | null) => void;
+  onError?: (error: Error) => void;
   toolbarSlot?: ReactNode;
   headerExtra?: ReactNode;
   icons?: Partial<MatsciPlotIcons>;
@@ -62,6 +66,9 @@ export function PhononDosChart({
   subtitle,
   height = 380,
   bare = false,
+  bordered = false,
+  loading = false,
+  allowFullscreen = true,
   showControls = true,
   showUnitToggle = true,
   showYAxisLabels = true,
@@ -72,6 +79,7 @@ export function PhononDosChart({
   onYRangeChange,
   hoverFrequency: controlledHover,
   onHoverFrequencyChange,
+  onError,
   toolbarSlot,
   headerExtra,
   icons,
@@ -86,16 +94,29 @@ export function PhononDosChart({
   const plotCtx = useMatsciPlot({ locale, theme, texts, plotly });
   const sync = useEnergyRangeSync();
   const hostRef = useRef<PlotlyHostHandle | null>(null);
+  const userToggledUnitRef = useRef(false);
   const [localUnit, setLocalUnit] = useState<PhononFrequencyUnit>(
     () => defaultUnit ?? data?.unit ?? 'THz',
   );
   const [localYRange, setLocalYRange] = useState<NumericRange | null>(null);
+  const [resetRevision, setResetRevision] = useState(0);
 
   useEffect(() => {
     if (data) {
       warnInvalidSchema('PhononDosChart', () => validatePhononDosData(data));
     }
   }, [data]);
+
+  const prevDataRef = useRef(data);
+  useEffect(() => {
+    if (prevDataRef.current !== data) {
+      prevDataRef.current = data;
+      setLocalYRange(null);
+      if (!userToggledUnitRef.current && defaultUnit === undefined && data?.unit) {
+        setLocalUnit(data.unit);
+      }
+    }
+  }, [data, defaultUnit]);
 
   const activeUnit = controlledUnit ?? sync?.frequencyUnit ?? localUnit;
   const activeYRange =
@@ -115,6 +136,7 @@ export function PhononDosChart({
 
   const handleUnitChange = useCallback(
     (nextUnit: PhononFrequencyUnit) => {
+      userToggledUnitRef.current = true;
       if (controlledUnit === undefined) {
         if (sync) {
           sync.setFrequencyUnit(nextUnit);
@@ -159,13 +181,18 @@ export function PhononDosChart({
     hasData,
   );
 
+  const handleReset = useCallback(() => {
+    commitYRange(null);
+    setResetRevision((r) => r + 1);
+  }, [commitYRange]);
+
   const handleRelayout = useCallback(
     (event: Record<string, unknown>) => {
-      const parsed = extractRelayoutYRange(event);
-      if (parsed === 'reset') commitYRange(null);
+      const parsed = extractRelayoutYRange(event, activeYRange ?? built.defaultYRange);
+      if (parsed === 'reset') handleReset();
       else if (parsed) commitYRange(parsed);
     },
-    [commitYRange],
+    [activeYRange, built.defaultYRange, commitYRange, handleReset],
   );
 
   const handleHover = useCallback(
@@ -193,6 +220,9 @@ export function PhononDosChart({
       title={title ?? (bare ? undefined : plotCtx.messages.phonon.dosTitle)}
       subtitle={subtitle}
       bare={bare}
+      bordered={bordered}
+      loading={loading}
+      allowFullscreen={allowFullscreen}
       height={height}
       showControls={showControls}
       toolbarSlot={toolbarSlot}
@@ -203,14 +233,7 @@ export function PhononDosChart({
       plotly={plotly}
       className={className}
       style={style}
-      onResetView={
-        hasData
-          ? () => {
-              commitYRange(null);
-              void hostRef.current?.resetZoom();
-            }
-          : undefined
-      }
+      onResetView={hasData ? handleReset : undefined}
       onExportPng={
         hasData ? () => void hostRef.current?.exportPng({ filename: 'phonon-dos.png' }) : undefined
       }
@@ -242,10 +265,12 @@ export function PhononDosChart({
           layout={built.layout}
           modules={built.modules}
           plotly={plotCtx.plotly}
+          revision={resetRevision}
           onRelayout={handleRelayout}
-          onDoubleClick={() => commitYRange(null)}
+          onDoubleClick={handleReset}
           onHover={sync || onHoverFrequencyChange ? handleHover : undefined}
           onUnhover={sync || onHoverFrequencyChange ? handleUnhover : undefined}
+          onError={onError}
         />
       ) : (
         <ChartEmptyState />

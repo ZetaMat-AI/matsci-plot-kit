@@ -45,7 +45,7 @@ export function deriveMechanicalPolarFromStiffness2D(
   const m33 = c11 * c22 - c12 * c12;
   const det = c11 * m11 + c12 * m12 + c16 * m13;
 
-  if (!Number.isFinite(det) || Math.abs(det) < 1e-12) {
+  if (!Number.isFinite(det) || det <= 1e-12 || c11 <= 0 || c22 <= 0 || c66 <= 0) {
     return { stiffnessTensor: tensor };
   }
 
@@ -72,9 +72,10 @@ export function deriveMechanicalPolarFromStiffness2D(
     const c3s = c2 * c * s;
     const cs3 = c * s2 * s;
 
-    const s11Prime = s11 * c4 + (2 * s12 + s66) * c2 * s2 + s22 * s4 + s16 * c3s + s26 * cs3;
-    const s12Prime =
-      (s11 + s22 - s66) * c2 * s2 + s12 * (c4 + s4) + 0.5 * (s26 - s16) * (c3s - cs3);
+    // Exact Voigt engineering compliance rotation (γ_12 = 2 ε_12)
+    const s11Prime =
+      s11 * c4 + (2 * s12 + s66) * c2 * s2 + s22 * s4 + 2 * s16 * c3s + 2 * s26 * cs3;
+    const s12Prime = (s11 + s22 - s66) * c2 * s2 + s12 * (c4 + s4) + (s26 - s16) * (c3s - cs3);
     const s66Prime =
       4 * (s11 + s22 - 2 * s12) * c2 * s2 +
       s66 * (c2 - s2) * (c2 - s2) +

@@ -2,6 +2,7 @@ import { clsx } from 'clsx';
 import {
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   type CSSProperties,
@@ -72,7 +73,7 @@ export function ThreeHost({
   const onSceneReadyRef = useRef(onSceneReady);
   const onErrorRef = useRef(onError);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     engineOptionsRef.current = engineOptions;
     onSceneReadyRef.current = onSceneReady;
     onErrorRef.current = onError;
@@ -98,6 +99,10 @@ export function ThreeHost({
       const engine = new ThreeSceneEngine(container, {
         ...engineOptionsRef.current,
         background: initialBackgroundRef.current,
+        onBeforeRender: (ctx) => engineOptionsRef.current?.onBeforeRender?.(ctx),
+        onAfterRender: (ctx) => engineOptionsRef.current?.onAfterRender?.(ctx),
+        onContextLost: () => engineOptionsRef.current?.onContextLost?.(),
+        onContextRestored: () => engineOptionsRef.current?.onContextRestored?.(),
       });
       engineRef.current = engine;
 
@@ -129,6 +134,26 @@ export function ThreeHost({
       return undefined;
     }
   }, []);
+
+  // Keep camera framing synced if engineOptions framing changes (e.g., Ternary <-> Quaternary)
+  const camPosKey = engineOptions?.cameraPosition?.join(',') ?? '';
+  const camTargetKey = engineOptions?.cameraTarget?.join(',') ?? '';
+  const minDist = engineOptions?.minDistance;
+  const maxDist = engineOptions?.maxDistance;
+  const isFirstFramingSyncRef = useRef(true);
+  useEffect(() => {
+    if (isFirstFramingSyncRef.current) {
+      isFirstFramingSyncRef.current = false;
+      return;
+    }
+    engineRef.current?.updateCameraFraming({
+      cameraPosition: engineOptionsRef.current?.cameraPosition,
+      cameraTarget: engineOptionsRef.current?.cameraTarget,
+      minDistance: minDist,
+      maxDistance: maxDist,
+      reset: true,
+    });
+  }, [camPosKey, camTargetKey, minDist, maxDist]);
 
   // Update background in-place when theme switches without tearing down WebGL context.
   useEffect(() => {

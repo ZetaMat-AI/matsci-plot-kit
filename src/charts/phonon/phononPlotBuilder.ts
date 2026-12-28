@@ -52,7 +52,8 @@ export function computeDefaultPhononFrequencyRange(
         if (sMax > max) max = sMax;
       }
     }
-  } else if (dos && dos.frequencies.length > 0) {
+  }
+  if (min > max && dos && dos.frequencies.length > 0) {
     const scale = getPhononUnitScale(dos.unit, displayUnit);
     const bounds = computeFiniteBounds(dos.frequencies);
     if (bounds) {
@@ -95,7 +96,12 @@ export function computeVisiblePhononDosXRange(
       }
     }
   }
-  if (values.length === 0) return [0, 1];
+  if (values.length === 0) {
+    if (yRange) {
+      return computeVisiblePhononDosXRange(dos, displayUnit, null);
+    }
+    return [0, 1];
+  }
   return [0, computeP98Extent(values)];
 }
 
@@ -105,6 +111,7 @@ export interface BuildPhononPlotOptions {
   unit: PhononFrequencyUnit;
   theme: MatsciPlotThemeTokens;
   messages: MatsciPlotMessages;
+  xRange?: NumericRange | null;
   yRange?: NumericRange | null;
   hoverFrequency?: number | null;
   /** Render Y-axis tick labels and axis title. Set false on a side-by-side linked Phonon DOS panel. */
@@ -126,6 +133,7 @@ export function buildPhononPlot({
   unit,
   theme,
   messages,
+  xRange,
   yRange,
   hoverFrequency,
   showYAxisLabels = true,
@@ -145,33 +153,52 @@ export function buildPhononPlot({
 
   if (hasDispersion && dispersion) {
     const scale = getPhononUnitScale(dispersion.unit, unit);
-    const scaledArrays = dispersion.branches.map((branch) =>
-      scale === 1 ? branch.values : branch.values.map((val) => (val === null ? null : val * scale)),
-    );
-    const batched = batchLineSeriesWithNullGaps(
-      dispersion.qDistances,
-      scaledArrays,
-      dispersion.breakIndices,
-    );
-    const useGl = shouldUseScatterGl(batched.x.length, webglThreshold);
-    if (useGl) usesWebGL = true;
+    const branchGroups = new Map<
+      string,
+      { color: string; label: string; arrays: Array<readonly (number | null)[]> }
+    >();
+    for (const branch of dispersion.branches) {
+      const color = branch.color ?? theme.spinUp;
+      const label = branch.label ?? messages.phonon.dispersionTitle;
+      const key = `${color}|${label}`;
+      let group = branchGroups.get(key);
+      if (!group) {
+        group = { color, label, arrays: [] };
+        branchGroups.set(key, group);
+      }
+      group.arrays.push(
+        scale === 1
+          ? branch.values
+          : branch.values.map((val) => (val === null ? null : val * scale)),
+      );
+    }
 
-    traces.push({
-      type: useGl ? 'scattergl' : 'scatter',
-      mode: 'lines',
-      name: messages.phonon.dispersionTitle,
-      showlegend: false,
-      x: batched.x,
-      y: batched.y,
-      line: {
-        color: theme.spinUp,
-        width: 1.4,
-      },
-      hovertemplate: `%{y:.2f} ${unitLabel}<extra></extra>`,
-      connectgaps: false,
-      xaxis: 'x',
-      yaxis: 'y',
-    });
+    for (const group of branchGroups.values()) {
+      const batched = batchLineSeriesWithNullGaps(
+        dispersion.qDistances,
+        group.arrays,
+        dispersion.breakIndices,
+      );
+      const useGl = shouldUseScatterGl(batched.x.length, webglThreshold);
+      if (useGl) usesWebGL = true;
+
+      traces.push({
+        type: useGl ? 'scattergl' : 'scatter',
+        mode: 'lines',
+        name: group.label,
+        showlegend: false,
+        x: batched.x,
+        y: batched.y,
+        line: {
+          color: group.color,
+          width: 1.4,
+        },
+        hovertemplate: `%{y:.2f} ${unitLabel}<extra></extra>`,
+        connectgaps: false,
+        xaxis: 'x',
+        yaxis: 'y',
+      });
+    }
   }
 
   const dosXAxis = hasBoth ? 'x2' : 'x';
@@ -179,12 +206,19 @@ export function buildPhononPlot({
   if (hasDos && dos) {
     const scale = getPhononUnitScale(dos.unit, unit);
     const scaledFreqs = scale === 1 ? dos.frequencies : dos.frequencies.map((freq) => freq * scale);
+    let nonTotalColorIdx = 0;
 
-    dos.series.forEach((series, index) => {
-      const isTotal = series.isTotal ?? (series.id === 'total' || index === 0);
-      const color =
-        series.color ??
-        (isTotal ? theme.dosTotal : theme.seriesPalette[index % theme.seriesPalette.length]);
+    dos.series.forEach((series) => {
+      const isTotal = series.isTotal ?? series.id.toLowerCase() === 'total';
+      let color = series.color;
+      if (!color) {
+        if (isTotal) {
+          color = theme.dosTotal;
+        } else {
+          color = theme.seriesPalette[nonTotalColorIdx % theme.seriesPalette.length];
+          nonTotalColorIdx += 1;
+        }
+      }
       const name = series.label ?? (isTotal ? messages.phonon.totalDos : series.id);
       const len = Math.min(scaledFreqs.length, series.values.length);
       const freqs = len === scaledFreqs.length ? scaledFreqs : scaledFreqs.slice(0, len);
@@ -194,6 +228,7 @@ export function buildPhononPlot({
         type: 'scatter',
         mode: 'lines',
         name,
+        legendgroup: `dos-${series.id}`,
         x: values,
         y: freqs,
         line: {
@@ -212,16 +247,25 @@ export function buildPhononPlot({
 
   const dispDomainEnd = hasBoth ? 0.72 : 1;
   const dosDomainStart = hasBoth ? 0.755 : 0;
-  const qRange =
+  const qBounds =
     hasDispersion && dispersion && dispersion.qDistances.length > 0
-      ? [dispersion.qDistances[0], dispersion.qDistances[dispersion.qDistances.length - 1]]
-      : undefined;
+      ? computeFiniteBounds(dispersion.qDistances)
+      : null;
+  const qRange = qBounds
+    ? qBounds[0] < qBounds[1]
+      ? [qBounds[0], qBounds[1]]
+      : [qBounds[0], qBounds[0] + 1]
+    : undefined;
+  const activeQRange = xRange ? [xRange[0], xRange[1]] : qRange;
   const qSpan = qRange ? Math.abs(qRange[1] - qRange[0]) || 1 : 1;
   const ticks = mergeHighSymmetryTicks(
     dispersion?.highSymmetryTicks ?? [],
     Math.max(qSpan * 1e-4, 1e-6),
   );
   const dosXRange = hasDos ? computeVisiblePhononDosXRange(dos, unit, activeYRange) : [0, 1];
+  const dosAxisTitle = dos?.densityUnit
+    ? `${messages.phonon.densityAxis} (${dos.densityUnit})`
+    : messages.phonon.densityAxis;
   const hasImaginary = activeYRange[0] < -1e-6;
 
   const baseShapes: Array<Record<string, unknown>> = [];
@@ -315,12 +359,14 @@ export function buildPhononPlot({
       ? {
           ...baseAxis,
           domain: [0, dispDomainEnd],
-          range: qRange,
+          range: activeQRange,
+          autorange: false,
           showgrid: false,
           title: { text: messages.phonon.waveVector, font: { size: 13, color: theme.ink } },
           tickmode: ticks.length > 0 ? 'array' : 'auto',
           tickvals: ticks.map((t) => t.position),
           ticktext: ticks.map((t) => t.label),
+          tickangle: 0,
         }
       : {
           ...baseAxis,
@@ -328,7 +374,7 @@ export function buildPhononPlot({
           range: [dosXRange[0], dosXRange[1]],
           showgrid: true,
           gridcolor: theme.grid,
-          title: { text: messages.phonon.densityAxis, font: { size: 13, color: theme.ink } },
+          title: { text: dosAxisTitle, font: { size: 13, color: theme.ink } },
         },
     yaxis: {
       ...baseAxis,
@@ -349,7 +395,7 @@ export function buildPhononPlot({
             range: [dosXRange[0], dosXRange[1]],
             showgrid: true,
             gridcolor: theme.grid,
-            title: { text: messages.phonon.densityAxis, font: { size: 13, color: theme.ink } },
+            title: { text: dosAxisTitle, font: { size: 13, color: theme.ink } },
           },
           yaxis2: {
             ...baseAxis,

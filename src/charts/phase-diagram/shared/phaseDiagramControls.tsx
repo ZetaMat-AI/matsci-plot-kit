@@ -1,7 +1,8 @@
-import { useCallback, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { formatMessage } from '../../../i18n/registry';
 import type { MatsciPlotMessages } from '../../../i18n/types';
 import { CheckIcon, CloseIcon, EditIcon, ToolbarButton } from '../../../primitives';
+import type { PhaseStabilityStatus } from '../../../schemas/phaseDiagram';
 import type { NumericRange } from '../../../sync/EnergyRangeSyncProvider';
 import {
   DEFAULT_PHASE_STATUS_VISIBILITY,
@@ -16,6 +17,35 @@ const PHASE_THRESHOLD_MAX_MEV = 200;
 
 function formatThresholdText(mev: number): string {
   return Number.isInteger(mev) ? String(mev) : mev.toFixed(1);
+}
+
+/**
+ * Formats energy above hull (eV/atom) so small positive values (< 0.001) retain precision
+ * instead of displaying as `0.000`.
+ */
+export function formatEnergyAboveHull(value: number): string {
+  if (!Number.isFinite(value)) return '0.000';
+  if (value > 0 && value < 0.001) return value.toPrecision(3);
+  return value.toFixed(3);
+}
+
+/**
+ * Dynamically classifies a phase point against the active metastable threshold (meV/atom)
+ * so editing `metastableThresholdMev` immediately re-buckets points without mutating input data.
+ */
+export function classifyPhasePointStatus(
+  point: {
+    status: PhaseStabilityStatus;
+    energyAboveHull: number;
+    hullVertex?: boolean;
+  },
+  thresholdMev: number,
+): PhaseStatusKey {
+  if (point.status === 'stable' || point.hullVertex || point.energyAboveHull <= 1e-6) {
+    return 'stable';
+  }
+  const thresholdEv = Math.max(0, thresholdMev) / 1000;
+  return point.energyAboveHull <= thresholdEv + 1e-9 ? 'metastable' : 'other';
 }
 
 export function getPhaseStatusColor(status: PhaseStatusKey, theme: MatsciPlotThemeTokens): string {
@@ -99,6 +129,15 @@ export function usePhaseDiagramControlsState({
   const [localThreshold, setLocalThreshold] = useState<number>(() => dataThresholdMev ?? 50);
   const [localEnergyRange, setLocalEnergyRange] = useState<NumericRange | null>(null);
 
+  // Sync localThreshold when a new dataset provides a different default threshold
+  const prevDataThresholdRef = useRef(dataThresholdMev);
+  useEffect(() => {
+    if (dataThresholdMev !== undefined && dataThresholdMev !== prevDataThresholdRef.current) {
+      setLocalThreshold(dataThresholdMev);
+    }
+    prevDataThresholdRef.current = dataThresholdMev;
+  }, [dataThresholdMev]);
+
   const selectedId =
     controlledSelectedId !== undefined
       ? controlledSelectedId
@@ -110,7 +149,7 @@ export function usePhaseDiagramControlsState({
   const thresholdMev =
     controlledThreshold !== undefined
       ? controlledThreshold
-      : (sync?.metastableThresholdMev ?? dataThresholdMev ?? localThreshold);
+      : (sync?.metastableThresholdMev ?? localThreshold);
   const energyRange =
     controlledEnergyRange !== undefined
       ? controlledEnergyRange
@@ -129,12 +168,14 @@ export function usePhaseDiagramControlsState({
 
   const commitStatuses = useCallback(
     (next: PhaseStatusVisibility) => {
-      if (!next.stable && !next.metastable && !next.other) return;
+      // Match ml2ddb-frontend: toggling off the last remaining status resets all statuses to visible
+      const normalized =
+        !next.stable && !next.metastable && !next.other ? DEFAULT_PHASE_STATUS_VISIBILITY : next;
       if (controlledStatuses === undefined) {
-        if (sync) sync.setVisibleStatuses(next);
-        else setLocalStatuses(next);
+        if (sync) sync.setVisibleStatuses(normalized);
+        else setLocalStatuses(normalized);
       }
-      onVisibleStatusesChange?.(next);
+      onVisibleStatusesChange?.(normalized);
     },
     [controlledStatuses, onVisibleStatusesChange, sync],
   );
@@ -253,14 +294,27 @@ export function MetastableThresholdEditor({
 }: MetastableThresholdEditorProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(() => formatThresholdText(valueMev));
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (editing && inputRef.current) {
+      inputRef.current.focus();
+      inputRef.current.select();
+    }
+  }, [editing]);
 
   const startEditing = useCallback(() => {
     setDraft(formatThresholdText(valueMev));
     setEditing(true);
   }, [valueMev]);
 
+  const trimmed = draft.trim();
+  const parsedDraft = trimmed === '' ? Number.NaN : Number(trimmed);
+  const isInvalid = !Number.isFinite(parsedDraft) || parsedDraft < minMev || parsedDraft > maxMev;
+
   const commit = useCallback(() => {
-    const parsed = Number(draft);
+    const clean = draft.trim();
+    const parsed = clean === '' ? Number.NaN : Number(clean);
     setEditing(false);
     if (!Number.isFinite(parsed)) return;
     const clamped = Math.max(minMev, Math.min(maxMev, parsed));
@@ -272,8 +326,10 @@ export function MetastableThresholdEditor({
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
       if (event.key === 'Enter') {
+        event.preventDefault();
         commit();
       } else if (event.key === 'Escape') {
+        event.preventDefault();
         setEditing(false);
       }
     },
@@ -296,12 +352,14 @@ export function MetastableThresholdEditor({
     <div data-slot="range-input-group">
       <span>{messages.phaseDiagram.metastableThresholdLabel}</span>
       <input
+        ref={inputRef}
         type="number"
         min={minMev}
         max={maxMev}
-        step={5}
+        step={1}
         data-slot="range-input"
         aria-label={messages.phaseDiagram.metastableThresholdLabel}
+        aria-invalid={isInvalid || undefined}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={handleKeyDown}

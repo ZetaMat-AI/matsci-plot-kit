@@ -2,6 +2,12 @@
 
 All notable changes to `@zetamat-ai/matsci-plot-kit` are documented in this file.
 
+## 0.1.2 - 2026-12-28
+
+Package: `@zetamat-ai/matsci-plot-kit`
+
+- fix: align interactive parity and resolve bugs across all chart domains
+
 ## 0.1.1 - 2026-12-22
 
 Package: `@zetamat-ai/matsci-plot-kit`
